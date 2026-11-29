@@ -5,6 +5,17 @@ using GestionCarp.Core.Search;
 
 namespace GestionCarp.Core.Tests;
 
+/// <summary>
+/// Las pruebas que usan TextExtractor no van en paralelo: OcrHookTests cambia TextExtractor.OcrFallback
+/// (estático) y, si coincidieran, otra prueba recibiría el texto falso del OCR.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TextExtractorCollection
+{
+    public const string Name = "TextExtractor";
+}
+
+[Collection(TextExtractorCollection.Name)]
 public class ContentSearchTests
 {
     private static byte[] Zlib(string text)
@@ -112,6 +123,7 @@ public class ContentSearchTests
     }
 }
 
+[Collection(TextExtractorCollection.Name)]
 public class OcrHookTests
 {
     [Fact]
