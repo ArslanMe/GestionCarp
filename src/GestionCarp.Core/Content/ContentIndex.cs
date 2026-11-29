@@ -103,6 +103,17 @@ public sealed class ContentIndex : IContentLookup
         return pending.Count;
     }
 
+    /// <summary>Olvida los documentos de los que no se sacó texto (para volver a leerlos, por ejemplo al activar el OCR).</summary>
+    public int ForgetEmpty()
+    {
+        lock (_lock)
+        {
+            var empty = _byKey.Where(p => _docs[p.Value]!.Words.Length == 0).Select(p => p.Key).ToList();
+            foreach (var key in empty) Remove(key);
+            return empty.Count;
+        }
+    }
+
     private void Remove(string key)
     {
         if (!_byKey.Remove(key, out int id)) return;

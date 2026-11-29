@@ -44,6 +44,25 @@ public static class DocumentIndexService
     /// <summary>Buscar dentro del texto de los documentos (se puede desactivar: la primera lectura lleva un rato).</summary>
     public static bool ContentEnabled => App.Settings.SearchContent;
 
+    /// <summary>Leer también imágenes y PDF escaneados con el OCR de Windows (más lento; se activa a mano).</summary>
+    public static bool OcrEnabled => App.Settings.SearchOcr && OcrService.IsAvailable;
+
+    /// <summary>Activa o desactiva el OCR. Al activarlo se vuelven a leer los documentos que no tenían texto.</summary>
+    public static async Task<bool> SetOcrEnabledAsync(bool enabled)
+    {
+        if (enabled && !OcrService.IsAvailable) return false;
+        App.Settings.SearchOcr = enabled;
+        App.Settings.Save();
+        TextExtractor.OcrFallback = enabled ? OcrService.Recognize : null;
+        if (enabled && ContentEnabled)
+        {
+            _content.ForgetEmpty();
+            await UpdateAsync();
+        }
+        Changed?.Invoke(null, EventArgs.Empty);
+        return true;
+    }
+
     public static bool IsUpdating => _running;
 
     /// <summary>Progreso de la lectura de documentos (leídos, total).</summary>
@@ -56,6 +75,7 @@ public static class DocumentIndexService
     {
         if (_started) return;
         _started = true;
+        if (OcrEnabled) TextExtractor.OcrFallback = OcrService.Recognize;
         _catalog = await Task.Run(() => DocumentCatalog.Load(FilePath));
         if (ContentEnabled) _content = await Task.Run(() => ContentIndex.Load(ContentPath));
         Changed?.Invoke(null, EventArgs.Empty);
@@ -115,6 +135,13 @@ public static class DocumentIndexService
                     string extensions = string.Join(";", TextExtractor.Extensions.Select(e => e.TrimStart('.')));
                     var ids = index.Search(SearchQuery.Parse("ext:" + extensions + " file: size:<100mb"));
                     var files = ids.Select(id => index.Get(id)).Select(e => (e.FullPath, e.Size, e.Modified)).ToList();
+                    if (OcrEnabled)
+                    {
+                        // Imágenes con OCR: solo las de un tamaño razonable (ni iconos ni fotos enormes de cámara RAW).
+                        string images = string.Join(";", TextExtractor.ImageExtensions.Select(e => e.TrimStart('.')));
+                        files.AddRange(index.Search(SearchQuery.Parse("ext:" + images + " file: size:20kb..25mb"))
+                            .Select(id => index.Get(id)).Select(e => (e.FullPath, e.Size, e.Modified)));
+                    }
                     return content.Update(files, progress, CancellationToken.None);
                 });
                 if (changed > 0) await Task.Run(() => { try { content.Save(ContentPath); } catch (IOException) { } catch (UnauthorizedAccessException) { } });

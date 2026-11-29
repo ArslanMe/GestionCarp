@@ -77,6 +77,13 @@ public sealed class TagStore : ITagLookup
 
     private static string Clean(string path) => Path.TrimEndingDirectorySeparator(path);
 
+    /// <summary>Cuántos elementos tiene cada etiqueta.</summary>
+    public Dictionary<string, int> CountByTag()
+    {
+        lock (_lock)
+            return Colors.ToDictionary(c => c.Id, c => _data.Items.Values.Count(ids => ids.Contains(c.Id)));
+    }
+
     /// <summary>Ids de las etiquetas de un elemento (en el orden de los colores).</summary>
     public IReadOnlyList<string> Get(string path)
     {

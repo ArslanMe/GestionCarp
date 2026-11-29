@@ -134,6 +134,24 @@ public sealed class SearchViewModel : ObservableObject
     /// <summary>La búsqueda usa «doc:», «titulo:» o «autor:».</summary>
     private bool UsesDocuments => System.Text.RegularExpressions.Regex.IsMatch(Query, @"(^|\s|!)(doc|documento|titulo|título|title|autor|author|contenido|content|conteudo|texto|text):", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
+    /// <summary>Leer también imágenes y PDF escaneados con el OCR de Windows.</summary>
+    public bool SearchOcr
+    {
+        get => DocumentIndexService.OcrEnabled;
+        set
+        {
+            if (value == DocumentIndexService.OcrEnabled) return;
+            if (value && !Dialogs.Confirm(L.T("ocr_enable_confirm"))) { OnPropertyChanged(); return; }
+            _ = EnableOcrAsync(value);
+        }
+    }
+
+    private async Task EnableOcrAsync(bool value)
+    {
+        if (!await DocumentIndexService.SetOcrEnabledAsync(value)) Dialogs.Info(L.T("ocr_unavailable"));
+        OnPropertyChanged(nameof(SearchOcr));
+    }
+
     /// <summary>Buscar también dentro del texto de los documentos.</summary>
     public bool SearchContent
     {

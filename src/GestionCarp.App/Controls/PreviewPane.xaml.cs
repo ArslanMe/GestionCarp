@@ -65,6 +65,9 @@ public partial class PreviewPane : UserControl
         NameText.Text = Path.GetFileName(Path.TrimEndingDirectorySeparator(path)) is { Length: > 0 } name ? name : path;
         NameText.ToolTip = path;
         Icon.Text = IconFor(kind);
+        // «Leer texto»: fotos de documentos, capturas y PDF (si son escaneados, con el OCR de Windows).
+        ReadTextButton.Visibility = kind == PreviewKind.Image || path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible : Visibility.Collapsed;
         Picture.Source = null;
         TextView.Text = "";
         TextView.Visibility = Visibility.Collapsed;
@@ -171,6 +174,42 @@ public partial class PreviewPane : UserControl
         PreviewKind.Text => "📄",
         _ => "📎",
     };
+
+    /// <summary>Saca el texto (el que trae el PDF o, si no tiene, por OCR) y lo muestra para leerlo o copiarlo.</summary>
+    private async void OnReadText(object sender, RoutedEventArgs e)
+    {
+        if (FilePath is not { } path) return;
+        string shownPath = path;
+        ReadTextButton.IsEnabled = false;
+        Loading.Visibility = Visibility.Visible;
+        try
+        {
+            string text = await Task.Run(() => GestionCarp.Core.Content.TextExtractor.ExtractWithoutOcr(path));
+            if (text.Trim().Length < 20)
+            {
+                if (!OcrService.IsAvailable)
+                {
+                    Dialogs.Info(GestionCarp.Core.Localization.L.T("ocr_unavailable"));
+                    return;
+                }
+                text = await Task.Run(() => OcrService.RecognizeAsync(path));
+            }
+            if (_shown != shownPath) return; // se eligió otro archivo mientras tanto
+            Picture.Source = null;
+            BigIcon.Visibility = Visibility.Collapsed;
+            TextView.Text = text.Trim().Length > 0 ? text.Trim() : GestionCarp.Core.Localization.L.T("ocr_no_text");
+            TextView.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            Dialogs.Error(ex.Message);
+        }
+        finally
+        {
+            ReadTextButton.IsEnabled = true;
+            Loading.Visibility = Visibility.Collapsed;
+        }
+    }
 
     private void OnOpen(object sender, RoutedEventArgs e)
     {

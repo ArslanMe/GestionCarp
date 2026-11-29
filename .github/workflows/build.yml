@@ -28,10 +28,25 @@ jobs:
           -p:EnableCompressionInSingleFile=true -p:DebugType=none
           -p:Version=0.1.${{ github.run_number }} -o publish
 
+      # Instalador (Inno Setup): acceso directo en el menú Inicio y desinstalación desde Windows.
+      - name: Crear el instalador
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $iscc /Q "/DAppVersion=0.1.${{ github.run_number }}" installer\GestionCarp.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item publish\GestionCarp-Setup.exe | Format-List Name, Length
+
       - uses: actions/upload-artifact@v7
         with:
           name: GestionCarp-win-x64
-          path: publish/GestionCarp.exe
+          path: |
+            publish/GestionCarp.exe
+            publish/GestionCarp-Setup.exe
 
       # En cada actualización de main se publica una versión descargable en "Releases".
       - name: Publicar en Releases
@@ -43,6 +58,9 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
-            Descarga **GestionCarp.exe** y ábrelo. No necesita instalación.
+            **Recomendado:** descarga **GestionCarp-Setup.exe** e instálalo (no pide permisos de administrador): crea el acceso en el menú Inicio y se desinstala desde Configuración → Aplicaciones.
+            **Portable:** o descarga **GestionCarp.exe** y ábrelo directamente, sin instalar nada.
             Si Windows muestra "Windows protegió su PC", pulsa "Más información" → "Ejecutar de todas formas".
-          files: publish/GestionCarp.exe
+          files: |
+            publish/GestionCarp-Setup.exe
+            publish/GestionCarp.exe

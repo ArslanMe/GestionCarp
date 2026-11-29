@@ -6,6 +6,10 @@ para que el reproductor los cargue solo.
 
 ## Funciones (fase 1)
 
+### 🏠 Inicio
+- Panel al abrir la app: espacio de cada disco (aviso si queda poco), carpetas recientes, búsqueda rápida y favoritas,
+  estado de copias y vigilancia, etiquetas y últimas operaciones con deshacer.
+
 ### 📁 Explorador y exportar
 - Árbol completo de cualquier carpeta, con tamaño, número de archivos y subcarpetas.
 - Filtros: profundidad, mostrar u ocultar archivos, ocultos/sistema, carpetas a excluir (`.git; node_modules`)
@@ -93,6 +97,8 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
   LibreOffice y EPUB (título y autor, leídos en segundo plano).
 - **Buscar en el contenido**: `contenido:alquiler` encuentra PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, TXT y
   subtítulos por el texto de dentro (índice de palabras en segundo plano).
+- **OCR**: con el reconocimiento de texto de Windows también se encuentran fotos de documentos, capturas y PDF
+  escaneados (opción «Leer imágenes»), y la vista previa tiene «🔤 Leer texto» para copiar el texto de una imagen.
 - **Etiquetas de colores** (clic derecho → 🏷 Etiquetas, también en el árbol del Explorador): se ven como puntos,
   siguen al archivo al renombrarlo o moverlo y se buscan con `tag:importante`.
 - **Vista previa** del resultado seleccionado (👁 o Alt+P).
@@ -124,7 +130,7 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Vista previa de lo que se copiará, progreso, cancelar y aviso en la bandeja.
 
 ### General
-- **Atajos de teclado**: Ctrl+F, Ctrl+1…0, Ctrl+D, Alt+P, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
+- **Atajos de teclado**: Ctrl+F, Ctrl+1…0, Alt+Inicio, Ctrl+D, Alt+P, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
 - **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.
@@ -138,9 +144,15 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 
 ## Descargar
 
-Descarga `GestionCarp.exe` de la última versión en
-**[Releases](https://github.com/ArslanMe/GestionCarp/releases/latest)** y ábrelo; no hace falta instalar nada.
-Cada actualización de `main` publica una versión nueva automáticamente.
+En **[Releases](https://github.com/ArslanMe/GestionCarp/releases/latest)** hay dos opciones:
+
+- **`GestionCarp-Setup.exe` (recomendado)**: instalador en español, inglés o portugués. No pide permisos de
+  administrador, crea el acceso en el menú Inicio (y en el escritorio si quieres) y se desinstala desde
+  *Configuración → Aplicaciones*. Al desinstalar pregunta si borrar también tus ajustes.
+- **`GestionCarp.exe` (portable)**: se abre directamente, sin instalar nada (por ejemplo, desde una memoria USB).
+
+Las dos se actualizan solas desde *Ayuda → Buscar actualizaciones*. Cada actualización de `main` publica una
+versión nueva automáticamente. Requiere Windows 10 (1809) o Windows 11.
 
 Si Windows muestra «Windows protegió su PC» (el programa no está firmado), pulsa
 **Más información → Ejecutar de todas formas**.

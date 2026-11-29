@@ -5,6 +5,17 @@ using GestionCarp.Core.Search;
 
 namespace GestionCarp.Core.Tests;
 
+/// <summary>
+/// Las pruebas que usan TextExtractor no van en paralelo: OcrHookTests cambia TextExtractor.OcrFallback
+/// (estático) y, si coincidieran, otra prueba recibiría el texto falso del OCR.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TextExtractorCollection
+{
+    public const string Name = "TextExtractor";
+}
+
+[Collection(TextExtractorCollection.Name)]
 public class ContentSearchTests
 {
     private static byte[] Zlib(string text)
@@ -109,5 +120,46 @@ public class ContentSearchTests
         Assert.Equal(1, loaded.Update(now));                            // solo se relee el que cambió
         Assert.Empty(loaded.FindPaths("marzo"));
         Assert.Equal(2, loaded.Count);
+    }
+}
+
+[Collection(TextExtractorCollection.Name)]
+public class OcrHookTests
+{
+    [Fact]
+    public void ScannedFilesUseTheOcrFallbackOnlyWhenThereIsNoText()
+    {
+        using var t = new TempFolder();
+        var photo = t.File("ticket.jpg", "\xFF\xD8 binario");
+        var scanned = t.File("escaneo.pdf", "%PDF-1.4\n1 0 obj << /Subtype /Image >> stream\nxxx\nendstream endobj\n%%EOF");
+        var withText = t.File("notas.txt", "Factura de la tienda con bastante texto escrito.");
+        var calls = new List<string>();
+        try
+        {
+            Assert.Equal("", TextExtractor.Extract(photo));               // sin OCR: nada (y no lee basura binaria)
+            Assert.False(TextExtractor.Supports(photo));
+
+            TextExtractor.OcrFallback = path => { calls.Add(Path.GetFileName(path)); return "TOTAL 23,50 EUR Supermercado"; };
+            Assert.True(TextExtractor.Supports(photo));
+            Assert.Contains("Supermercado", TextExtractor.Extract(photo));
+            Assert.Contains("Supermercado", TextExtractor.Extract(scanned));
+            Assert.Contains("Factura", TextExtractor.Extract(withText));  // tiene texto: no hace falta OCR
+            Assert.Equal(new[] { "ticket.jpg", "escaneo.pdf" }, calls);
+
+            // Al activar el OCR se vuelven a leer los que habían quedado sin texto.
+            TextExtractor.OcrFallback = null;
+            var index = new ContentIndex();
+            var files = new[] { photo, withText }.Select(p => (p, new FileInfo(p).Length, new FileInfo(p).LastWriteTime)).ToList();
+            index.Update(files);
+            Assert.Empty(index.FindPaths("supermercado"));
+            TextExtractor.OcrFallback = _ => "ticket del supermercado";
+            Assert.Equal(1, index.ForgetEmpty());
+            Assert.Equal(1, index.Update(files));
+            Assert.Single(index.FindPaths("supermercado"));
+        }
+        finally
+        {
+            TextExtractor.OcrFallback = null;
+        }
     }
 }

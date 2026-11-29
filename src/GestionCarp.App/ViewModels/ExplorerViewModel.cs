@@ -690,6 +690,7 @@ public sealed class ExplorerViewModel : ObservableObject
             _ = AfterScanAsync(root, options);
             _scanSeconds = watch.Elapsed.TotalSeconds;
             Status = DoneStatus();
+            RememberFolder(path);
         }
         catch (OperationCanceledException)
         {
@@ -706,6 +707,16 @@ public sealed class ExplorerViewModel : ObservableObject
             _cts = null;
             CommandManager.InvalidateRequerySuggested();
         }
+    }
+
+    /// <summary>Apunta la carpeta en «recientes» (las 8 últimas, sin repetir).</summary>
+    private static void RememberFolder(string path)
+    {
+        var list = App.Settings.RecentFolders;
+        list.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase));
+        list.Insert(0, path);
+        if (list.Count > 8) list.RemoveRange(8, list.Count - 8);
+        App.Settings.Save();
     }
 
     private string DoneStatus() => _root is null

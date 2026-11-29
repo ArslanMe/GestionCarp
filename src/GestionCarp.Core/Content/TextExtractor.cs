@@ -25,11 +25,47 @@ public static class TextExtractor
         ".srt", ".ass", ".ssa", ".vtt", ".sub",
     };
 
-    public static bool Supports(string path) => Extensions.Contains(Path.GetExtension(path));
+    /// <summary>Imágenes que se pueden leer con OCR (si está activado).</summary>
+    public static readonly IReadOnlySet<string> ImageExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".gif", ".heic", ".webp",
+    };
+
+    /// <summary>
+    /// Reconocimiento de texto (OCR) para imágenes y PDF escaneados. Lo pone la aplicación (usa el de Windows);
+    /// null = sin OCR.
+    /// </summary>
+    public static Func<string, string>? OcrFallback { get; set; }
+
+    public static bool Supports(string path)
+        => Extensions.Contains(Path.GetExtension(path)) || (OcrFallback is not null && ImageExtensions.Contains(Path.GetExtension(path)));
+
+    public static bool IsImage(string path) => ImageExtensions.Contains(Path.GetExtension(path));
 
     /// <summary>El texto del archivo, o "" si no tiene o no se puede leer.</summary>
     public static string Extract(string path)
     {
+        string text = ExtractWithoutOcr(path);
+        // PDF escaneado (sin texto) o imagen: se intenta con OCR.
+        if (text.Trim().Length < 20 && OcrFallback is { } ocr && (IsImage(path) || Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                string recognized = ocr(path) ?? "";
+                if (recognized.Trim().Length > text.Trim().Length) text = recognized;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // El OCR de Windows puede fallar con archivos raros: se queda sin texto.
+            }
+        }
+        return text.Length > MaxChars ? text[..MaxChars] : text;
+    }
+
+    /// <summary>El texto que trae el archivo (sin reconocer imágenes).</summary>
+    public static string ExtractWithoutOcr(string path)
+    {
+        if (IsImage(path)) return "";
         try
         {
             string text = Path.GetExtension(path).ToLowerInvariant() switch
