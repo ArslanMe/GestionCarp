@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure"
+             xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             x:Class="GestionCarp.Desktop.Views.HomeView">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Item" x:DataType="vm:HomeItem">
+            <Button Command="{Binding Command}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                    Background="Transparent" BorderThickness="0" Padding="6,4" Margin="0,1" ToolTip.Tip="{Binding Detail}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Classes="emoji" Text="{Binding Icon}" FontSize="15" Width="26" VerticalAlignment="Top"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <ProgressBar Classes="size" Value="{Binding Fraction}" IsVisible="{Binding HasBar}" Margin="0,3,0,2"
+                                     Classes.warn="{Binding Warning}"/>
+                        <TextBlock Text="{Binding Detail}" Classes="hint" FontSize="11.5" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="Border.card">
+            <Setter Property="Width" Value="372"/>
+            <Setter Property="MinHeight" Value="150"/>
+            <Setter Property="Margin" Value="0,0,12,12"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+        <Style Selector="ProgressBar.warn">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="16,14,4,8">
+            <DockPanel Margin="0,0,12,14">
+                <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,20,0">
+                    <TextBlock Text="{Binding Greeting}" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Today}" Classes="hint" FontSize="13"/>
+                </StackPanel>
+                <DockPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="460">
+                    <Button DockPanel.Dock="Right" Content="🔎" Command="{Binding QuickSearchCommand}" Margin="6,0,0,0"/>
+                    <TextBox x:Name="QuickBox" Text="{Binding QuickSearch}" Watermark="{l:Tr home_search_placeholder}" FontSize="14" KeyDown="OnQuickKeyDown"/>
+                </DockPanel>
+            </DockPanel>
+
+            <WrapPanel>
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="{l:Tr home_drives}"/>
+                        <ItemsControl ItemsSource="{Binding Drives}" ItemTemplate="{StaticResource Item}"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}" Padding="8,2" VerticalAlignment="Top" Margin="0"/>
+                            <TextBlock Classes="title" Text="{l:Tr home_recent}"/>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Recent}" ItemTemplate="{StaticResource Item}"/>
+                        <TextBlock Classes="hint" Text="{l:Tr home_recent_empty}" IsVisible="{Binding !Recent.Count}"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="{l:Tr home_favorites}"/>
+                        <ItemsControl ItemsSource="{Binding Favorites}" ItemTemplate="{StaticResource Item}"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="{l:Tr home_history}"/>
+                        <ItemsControl ItemsSource="{Binding History}" ItemTemplate="{StaticResource Item}"/>
+                        <TextBlock Classes="hint" Text="{l:Tr home_history_empty}" IsVisible="{Binding !History.Count}"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Classes="title" Text="{l:Tr dhome_preview_title}"/>
+                        <TextBlock Classes="hint" FontSize="12.5" Text="{l:Tr dhome_preview_text}"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

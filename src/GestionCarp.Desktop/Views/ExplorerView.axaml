@@ -1,0 +1,101 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure"
+             xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             x:Class="GestionCarp.Desktop.Views.ExplorerView">
+    <DockPanel Margin="10">
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <StackPanel Spacing="8">
+                <DockPanel>
+                    <TextBlock Classes="label" FontWeight="SemiBold" Text="{l:Tr lbl_folder}"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}"/>
+                        <Button Classes="primary" Content="{l:Tr btn_scan}" Command="{Binding ScanCommand}" IsDefault="True"/>
+                        <Button Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsScanning}"/>
+                    </StackPanel>
+                    <TextBox Text="{Binding RootPath}"/>
+                </DockPanel>
+                <WrapPanel>
+                    <TextBlock Classes="label" Text="{l:Tr exp_depth}"/>
+                    <NumericUpDown Value="{Binding MaxDepth}" Minimum="0" Maximum="99" Width="110" FormatString="0" Margin="0,0,4,0"/>
+                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:Tr exp_depth_all}" Margin="0,0,16,0"/>
+                    <CheckBox Content="{l:Tr exp_show_files}" IsChecked="{Binding IncludeFiles}" Margin="0,0,14,0"/>
+                    <CheckBox Content="{l:Tr exp_hidden}" IsChecked="{Binding IncludeHidden}" Margin="0,0,14,0"/>
+                    <TextBlock Classes="label" Text="{l:Tr exp_exclude}"/>
+                    <TextBox Width="260" Text="{Binding Exclude}"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Classes="hint" Margin="4,8,0,0"/>
+
+        <Grid ColumnDefinitions="5*,8,4*">
+            <Border Classes="card">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <CheckBox Content="{l:Tr dexp_sort_size}" IsChecked="{Binding SortBySize}" Margin="10,0,8,0"/>
+                            <Button Content="📂" Command="{Binding OpenCommand}" ToolTip.Tip="{l:Tr exp_open_explorer}" Margin="0"/>
+                        </StackPanel>
+                        <Grid>
+                            <TextBox Text="{Binding Filter}" Watermark="{l:Tr filter_placeholder}" ToolTip.Tip="{l:Tr filter_tip}"/>
+                            <TextBlock Text="{Binding FilterInfo}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </DockPanel>
+                    <Grid>
+                        <TreeView ItemsSource="{Binding RootNodes}" SelectedItem="{Binding Selected}">
+                            <TreeView.Styles>
+                                <Style Selector="TreeViewItem" x:DataType="vm:TreeItemViewModel">
+                                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                </Style>
+                            </TreeView.Styles>
+                            <TreeView.ItemTemplate>
+                                <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:TreeItemViewModel">
+                                    <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Node.FullPath}">
+                                        <TextBlock Classes="emoji" Text="{Binding Icon}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                        <ProgressBar Classes="size" Width="64" Value="{Binding Fraction}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                        <TextBlock Text="{Binding PercentText}" Width="44" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource AccentTextBrush}"/>
+                                        <TextBlock Text="{Binding Details}" Classes="hint" FontSize="11.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </TreeDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                        <TextBlock Text="{l:Tr exp_empty_hint}" Classes="hint" FontSize="13" TextAlignment="Center"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasTree}"/>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Background="Transparent"/>
+
+            <Border Grid.Column="2" Classes="card">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr exp_export_tab}"/>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock Classes="label" Text="{l:Tr exp_format}"/>
+                        <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" Width="160" Margin="0,0,12,4"/>
+                        <TextBlock Classes="label" Text="{l:Tr exp_levels}"/>
+                        <NumericUpDown Value="{Binding ExportDepth}" Minimum="0" Maximum="99" Width="110" FormatString="0" Margin="0,0,0,4"/>
+                    </WrapPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <CheckBox Content="{l:Tr exp_opt_files}" IsChecked="{Binding ExportFiles}" Margin="0,0,12,0"/>
+                        <CheckBox Content="{l:Tr exp_opt_sizes}" IsChecked="{Binding ShowSizes}" Margin="0,0,12,0"/>
+                        <CheckBox Content="{l:Tr exp_opt_dates}" IsChecked="{Binding ShowDates}" Margin="0,0,12,0"/>
+                        <CheckBox Content="{l:Tr exp_opt_counts}" IsChecked="{Binding ShowCounts}"/>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding ExportTitle}" Classes="hint" Margin="0,0,0,6"/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Classes="primary" Content="{l:Tr exp_copy}" Command="{Binding CopyCommand}"/>
+                        <Button Content="{l:Tr exp_save}" Command="{Binding SaveCommand}"/>
+                    </StackPanel>
+                    <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                             FontFamily="DejaVu Sans Mono, Cascadia Mono, Consolas, monospace" FontSize="12.5"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

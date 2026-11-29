@@ -90,5 +90,8 @@ public static class L
 {
     public static string T(string key) => Loc.Current.Get(key);
 
+    /// <summary>¿Existe este texto en la tabla de traducciones?</summary>
+    public static bool Has(string key) => Strings.Table.ContainsKey(key);
+
     public static string F(string key, params object?[] args) => string.Format(Loc.Current.Culture, T(key), args);
 }

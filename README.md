@@ -151,7 +151,18 @@ En **[Releases](https://github.com/ArslanMe/GestionCarp/releases/latest)** hay d
   *Configuración → Aplicaciones*. Al desinstalar pregunta si borrar también tus ajustes.
 - **`GestionCarp.exe` (portable)**: se abre directamente, sin instalar nada (por ejemplo, desde una memoria USB).
 
-Las dos se actualizan solas desde *Ayuda → Buscar actualizaciones*. Cada actualización de `main` publica una
+Las dos se actualizan solas desde *Ayuda → Buscar actualizaciones*.
+
+### 🐧 Linux (vista previa)
+
+- **`gestioncarp_x.y.z_amd64.deb`**: instalador para Ubuntu, Debian, Linux Mint y derivadas. Ábrelo con el
+  instalador de software o ejecuta `sudo apt install ./gestioncarp_*.deb`. Aparece en el menú de aplicaciones y
+  como comando `gestioncarp`.
+- **`GestionCarp-x86_64.AppImage`**: portable para cualquier distribución. Dale permiso de ejecución
+  (`chmod +x GestionCarp-x86_64.AppImage`) y ábrelo.
+
+La versión de Linux (Avalonia) trae por ahora **Inicio, Explorador, Renombrar y Buscar** (índice de la carpeta
+personal y de los discos montados en `/media`, `/run/media` y `/mnt`); el resto de pestañas irá llegando. Cada actualización de `main` publica una
 versión nueva automáticamente. Requiere Windows 10 (1809) o Windows 11.
 
 Si Windows muestra «Windows protegió su PC» (el programa no está firmado), pulsa
@@ -163,7 +174,8 @@ Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) 
 
 ```bash
 dotnet test
-dotnet run --project src/GestionCarp.App
+dotnet run --project src/GestionCarp.App        # Windows
+dotnet run --project src/GestionCarp.Desktop    # Linux (o cualquier sistema)
 ```
 
 ## Estructura
@@ -171,7 +183,10 @@ dotnet run --project src/GestionCarp.App
 | Proyecto | Contenido |
 |---|---|
 | `src/GestionCarp.Core` | Lógica sin interfaz: análisis y exportación del árbol, reglas, planificador, ejecutor con deshacer, emparejado de subtítulos. |
-| `src/GestionCarp.App` | Interfaz WPF (MVVM). |
+| `src/GestionCarp.App` | Interfaz WPF para Windows (MVVM). |
+| `src/GestionCarp.Desktop` | Interfaz multiplataforma (Avalonia) para Linux; irá sustituyendo a la de WPF. |
+| `packaging/linux` | Script que crea el AppImage y el .deb. |
+| `installer` | Instalador de Windows (Inno Setup). |
 | `tests/GestionCarp.Core.Tests` | Pruebas automáticas de la lógica. |
 
 
