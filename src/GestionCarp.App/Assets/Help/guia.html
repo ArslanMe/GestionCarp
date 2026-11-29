@@ -128,6 +128,8 @@ article{display:none}article.on{display:block}
   </table>
   <p>Opciones de exportación: <span class="ui">Niveles</span>, <span class="ui">Archivos</span>, <span class="ui">Tamaños</span>, <span class="ui">Fechas</span> y <span class="ui">Totales por carpeta</span>. Excel y Word solo se pueden guardar (no copiar).</p>
   <div class="tip">¿Solo te interesa una parte? <b>Selecciona una subcarpeta en el árbol</b>: se exporta solo esa.</div>
+  <h3>💾 Perfiles de exportación</h3>
+  <p>En <span class="ui">Perfil</span> eliges una combinación guardada de formato, niveles y opciones, y se aplica de golpe. Vienen ejemplos (para pegar en un chat, inventario en Excel, informe en Word, Markdown, página web). Ajusta las opciones a tu gusto y pulsa <span class="ui">💾</span> para guardarlas con un nombre; <span class="ui">🗑</span> borra el perfil elegido.</p>
   <h3>¿Qué ocupa más espacio?</h3>
   <ul>
     <li>Cada elemento del árbol tiene una <b>barra</b> con el porcentaje que ocupa dentro de su carpeta.</li>
@@ -369,6 +371,7 @@ article{display:none}article.on{display:block}
     <li>Si quieres, limita qué archivos le interesan (<code>*.jpg; *.mp4</code>) y activa <span class="ui">Incluir subcarpetas</span>.</li>
     <li><b>1. Renombrar</b>: elige un preset de la pestaña Renombrar (por ejemplo, el de series). Déjalo en «no renombrar» si no hace falta.</li>
     <li><b>2. Organizar en carpetas</b>: la misma plantilla que en <a href="#es-organizar">Organizar</a> (<code>{tipo}</code>, <code>{año}/{mes}</code>…). Con el destino vacío se crean dentro de la propia carpeta.</li>
+      <li><b>3. Limpieza programada</b>: una vez al día revisa lo que lleva N días sin usarse (ni descargado ni modificado) y las descargas a medias abandonadas. Elige <span class="ui">Solo avisar</span> o <span class="ui">Mandarlo a la Papelera</span>; <span class="ui">🧹 Abrir en Limpiar</span> hace un análisis completo de la carpeta.</li>
   </ol>
   <ul>
     <li><b>No toca descargas a medias</b>: ignora los <code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… y espera a que el archivo lleve unos segundos sin cambiar y nadie lo esté escribiendo (<span class="ui">Esperar</span>).</li>
@@ -423,6 +426,8 @@ article{display:none}article.on{display:block}
     <tr><td><code>size:&gt;1gb</code> <code>size:10mb..50mb</code></td><td>por tamaño</td></tr>
     <tr><td><code>dm:today</code> <code>dm:7days</code> <code>dm:2024</code></td><td>por fecha de modificación</td></tr>
     <tr><td><code>folder:</code> <code>file:</code></td><td>solo carpetas o solo archivos</td></tr>
+      <tr><td><code>doc:contrato</code></td><td>documentos (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB) cuyo <b>título o autor</b> lo contiene</td></tr>
+    <tr><td><code>titulo:informe</code> <code>autor:pérez</code></td><td>solo en el título o solo en el autor</td></tr>
   </table>
   <p>No distingue mayúsculas ni tildes: <code>cancion</code> encuentra «Canción». Se pueden combinar: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
   <ul>
@@ -433,6 +438,7 @@ article{display:none}article.on{display:block}
     <li>Lo que coincide con lo que escribes se ve <b>en negrita</b> en cada nombre.</li>
     <li><b>Memorias USB y discos externos</b>: al conectarlos se indexan solos en unos segundos (y si ya se indexaron antes, aparecen al instante); al desconectarlos, sus archivos dejan de salir. Se puede desactivar en <span class="ui">📍 Ubicaciones</span>.</li>
     <li><span class="ui">👁</span> (o <kbd>Alt</kbd>+<kbd>P</kbd>) abre la <b>vista previa</b> del resultado seleccionado a la derecha; al moverte con las flechas se va actualizando.</li>
+      <li><b>Buscar dentro de documentos</b>: la primera vez se leen el título y el autor de tus PDF, Word, EPUB… en segundo plano (se ve el progreso abajo) y se guardan; después solo se leen los nuevos. La columna <span class="ui">Título · autor</span> los muestra.</li>
   </ul>
   <h3>⭐ Favoritas e 🕘 historial</h3>
   <ul>
@@ -581,6 +587,8 @@ article{display:none}article.on{display:block}
   </table>
   <p>Export options: <span class="ui">Levels</span>, <span class="ui">Files</span>, <span class="ui">Sizes</span>, <span class="ui">Dates</span> and <span class="ui">Totals per folder</span>. Excel and Word can only be saved (not copied).</p>
   <div class="tip">Only need part of it? <b>Select a subfolder in the tree</b>: only that one is exported.</div>
+  <h3>💾 Export profiles</h3>
+  <p>In <span class="ui">Profile</span> you pick a saved combination of format, levels and options, and it is applied at once. Examples are included (for a chat, Excel inventory, Word report, Markdown, web page). Adjust the options as you like and click <span class="ui">💾</span> to save them with a name; <span class="ui">🗑</span> deletes the selected profile.</p>
   <h3>What takes up the most space?</h3>
   <ul>
     <li>Every item in the tree has a <b>bar</b> with the percentage it takes inside its folder.</li>
@@ -822,6 +830,7 @@ article{display:none}article.on{display:block}
     <li>Optionally limit which files it cares about (<code>*.jpg; *.mp4</code>) and turn on <span class="ui">Include subfolders</span>.</li>
     <li><b>1. Rename</b>: choose a preset from the Rename tab (for example, the series one). Leave it on “do not rename” if not needed.</li>
     <li><b>2. Sort into folders</b>: the same template as in <a href="#en-organizar">Organize</a> (<code>{type}</code>, <code>{year}/{month}</code>…). With an empty destination they are created inside the folder itself.</li>
+      <li><b>3. Scheduled cleanup</b>: once a day it checks what has been unused for N days (neither downloaded nor modified) and abandoned unfinished downloads. Choose <span class="ui">Just notify</span> or <span class="ui">Send it to the Recycle Bin</span>; <span class="ui">🧹 Open in Clean up</span> runs a full scan of the folder.</li>
   </ol>
   <ul>
     <li><b>It never touches half-downloaded files</b>: it ignores <code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… and waits until the file has been unchanged for a few seconds and nobody is writing it (<span class="ui">Wait</span>).</li>
@@ -876,6 +885,8 @@ article{display:none}article.on{display:block}
     <tr><td><code>size:&gt;1gb</code> <code>size:10mb..50mb</code></td><td>by size</td></tr>
     <tr><td><code>dm:today</code> <code>dm:7days</code> <code>dm:2024</code></td><td>by date modified</td></tr>
     <tr><td><code>folder:</code> <code>file:</code></td><td>only folders or only files</td></tr>
+      <tr><td><code>doc:contract</code></td><td>documents (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB) whose <b>title or author</b> contains it</td></tr>
+    <tr><td><code>title:report</code> <code>author:smith</code></td><td>only in the title or only in the author</td></tr>
   </table>
   <p>Case and accents are ignored: <code>cancion</code> finds “Canción”. They can be combined: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
   <ul>
@@ -886,6 +897,7 @@ article{display:none}article.on{display:block}
     <li>The part that matches what you type is shown <b>in bold</b> in each name.</li>
     <li><b>USB sticks and external drives</b>: when connected they are indexed automatically in a few seconds (instantly if they were indexed before); when removed, their files stop showing. You can turn this off in <span class="ui">📍 Locations</span>.</li>
     <li><span class="ui">👁</span> (or <kbd>Alt</kbd>+<kbd>P</kbd>) opens the <b>preview</b> of the selected result on the right; it updates as you move with the arrow keys.</li>
+      <li><b>Search inside documents</b>: the first time, the title and author of your PDF, Word, EPUB… are read in the background (progress shows below) and saved; afterwards only new ones are read. The <span class="ui">Title · author</span> column shows them.</li>
   </ul>
   <h3>⭐ Favorites and 🕘 history</h3>
   <ul>
@@ -1034,6 +1046,8 @@ article{display:none}article.on{display:block}
   </table>
   <p>Opções de exportação: <span class="ui">Níveis</span>, <span class="ui">Arquivos</span>, <span class="ui">Tamanhos</span>, <span class="ui">Datas</span> e <span class="ui">Totais por pasta</span>. Excel e Word só podem ser salvos (não copiados).</p>
   <div class="tip">Só precisa de uma parte? <b>Selecione uma subpasta na árvore</b>: só ela é exportada.</div>
+  <h3>💾 Perfis de exportação</h3>
+  <p>Em <span class="ui">Perfil</span> você escolhe uma combinação salva de formato, níveis e opções, que é aplicada de uma vez. Vêm exemplos (para colar num chat, inventário em Excel, relatório em Word, Markdown, página web). Ajuste as opções e clique em <span class="ui">💾</span> para salvá-las com um nome; <span class="ui">🗑</span> apaga o perfil escolhido.</p>
   <h3>O que ocupa mais espaço?</h3>
   <ul>
     <li>Cada item da árvore tem uma <b>barra</b> com a porcentagem que ocupa dentro da sua pasta.</li>
@@ -1275,6 +1289,7 @@ article{display:none}article.on{display:block}
     <li>Se quiser, limite os arquivos que interessam (<code>*.jpg; *.mp4</code>) e ative <span class="ui">Incluir subpastas</span>.</li>
     <li><b>1. Renomear</b>: escolha um preset da aba Renomear (por exemplo, o de séries). Deixe «não renomear» se não for preciso.</li>
     <li><b>2. Organizar em pastas</b>: o mesmo modelo de <a href="#pt-organizar">Organizar</a> (<code>{tipo}</code>, <code>{ano}/{mês}</code>…). Com o destino vazio, são criadas dentro da própria pasta.</li>
+      <li><b>3. Limpeza programada</b>: uma vez por dia revisa o que está há N dias sem uso (nem baixado nem modificado) e os downloads pela metade abandonados. Escolha <span class="ui">Só avisar</span> ou <span class="ui">Enviar para a Lixeira</span>; <span class="ui">🧹 Abrir em Limpar</span> faz uma análise completa da pasta.</li>
   </ol>
   <ul>
     <li><b>Não mexe em downloads pela metade</b>: ignora <code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… e espera o arquivo ficar alguns segundos sem mudar e sem ninguém escrevendo nele (<span class="ui">Esperar</span>).</li>
@@ -1329,6 +1344,8 @@ article{display:none}article.on{display:block}
     <tr><td><code>size:&gt;1gb</code> <code>size:10mb..50mb</code></td><td>por tamanho</td></tr>
     <tr><td><code>dm:today</code> <code>dm:7days</code> <code>dm:2024</code></td><td>por data de modificação</td></tr>
     <tr><td><code>folder:</code> <code>file:</code></td><td>só pastas ou só arquivos</td></tr>
+      <tr><td><code>doc:contrato</code></td><td>documentos (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB) cujo <b>título ou autor</b> o contém</td></tr>
+    <tr><td><code>titulo:relatorio</code> <code>autor:silva</code></td><td>só no título ou só no autor</td></tr>
   </table>
   <p>Não diferencia maiúsculas nem acentos: <code>cancao</code> encontra «Canção». Podem ser combinados: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
   <ul>
@@ -1339,6 +1356,7 @@ article{display:none}article.on{display:block}
     <li>O que corresponde ao que você digita aparece <b>em negrito</b> em cada nome.</li>
     <li><b>Pendrives e HDs externos</b>: ao conectá-los são indexados sozinhos em alguns segundos (na hora, se já tinham sido indexados); ao desconectá-los, os arquivos deixam de aparecer. Dá para desativar em <span class="ui">📍 Locais</span>.</li>
     <li><span class="ui">👁</span> (ou <kbd>Alt</kbd>+<kbd>P</kbd>) abre a <b>pré-visualização</b> do resultado selecionado à direita; ela se atualiza ao mover com as setas.</li>
+      <li><b>Buscar dentro de documentos</b>: na primeira vez, o título e o autor dos seus PDF, Word, EPUB… são lidos em segundo plano (o progresso aparece embaixo) e salvos; depois só os novos são lidos. A coluna <span class="ui">Título · autor</span> os mostra.</li>
   </ul>
   <h3>⭐ Favoritas e 🕘 histórico</h3>
   <ul>

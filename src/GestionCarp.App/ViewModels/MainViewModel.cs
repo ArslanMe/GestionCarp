@@ -29,8 +29,8 @@ public sealed class MainViewModel : ObservableObject
         Compare = new CompareViewModel(service);
         Duplicates = new DuplicatesViewModel();
         Organize = new OrganizeViewModel(service);
-        Watch = new WatchViewModel(service);
         Cleanup = new CleanupViewModel();
+        Watch = new WatchViewModel(service, folder => { Cleanup.Start(folder); SelectedTab = TabCleanup; });
         Explorer = new ExplorerViewModel(
             sendToRenamer: paths =>
             {

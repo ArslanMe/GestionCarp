@@ -43,6 +43,12 @@ public sealed class SearchViewModel : ObservableObject
         _sendToRenamer = sendToRenamer;
         _exploreFolder = exploreFolder;
         SearchIndexService.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(OnIndexChanged);
+        DocumentIndexService.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            UpdateIndexText();
+            // Si se está buscando por documentos, se refresca cuando el catálogo cambia.
+            if (UsesDocuments && !DocumentIndexService.IsUpdating) RunSearch(incremental: false);
+        });
         SearchIndexService.DriveChanged += (_, e) => Application.Current?.Dispatcher.BeginInvoke(() =>
             DriveMessage = L.F(e.Connected ? "search_drive_connected" : "search_drive_removed", e.Root));
         _liveRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
@@ -117,6 +123,9 @@ public sealed class SearchViewModel : ObservableObject
     /// <summary>Aviso cuando se conecta o se desconecta una memoria USB o disco extraíble.</summary>
     public string DriveMessage { get => _driveMessage; private set => SetProperty(ref _driveMessage, value); }
 
+    /// <summary>La búsqueda usa «doc:», «titulo:» o «autor:».</summary>
+    private bool UsesDocuments => System.Text.RegularExpressions.Regex.IsMatch(Query, @"(^|\s|!)(doc|documento|titulo|título|title|autor|author):", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     public SearchSort Sort => _sort;
     public bool Descending => _descending;
 
@@ -124,6 +133,7 @@ public sealed class SearchViewModel : ObservableObject
     public void OnActivated()
     {
         if (!SearchIndexService.HasStarted) _ = SearchIndexService.StartAsync();
+        _ = DocumentIndexService.StartAsync();
     }
 
     private static IReadOnlyList<SearchResultRow> Rows(object? parameter) => parameter switch
@@ -148,7 +158,7 @@ public sealed class SearchViewModel : ObservableObject
         _cts?.Cancel();
         var cts = _cts = new CancellationTokenSource();
         string text = Query;
-        var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath);
+        var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath, documents: DocumentIndexService.Catalog);
         bool refine = incremental && !MatchPath && SearchQuery.IsRefinement(_lastQuery, text) && _lastIds.Length > 0 && _sort == SearchSort.Name && !_descending;
         var previous = _lastIds;
         var sort = _sort;
@@ -210,6 +220,12 @@ public sealed class SearchViewModel : ObservableObject
                 : L.F("search_updating", index.Count, SearchIndexService.BuildingRoot ?? "", SearchIndexService.BuildProgress);
         else if (index is not null)
             IndexText = L.F("search_indexed", index.Count, SearchIndexService.RootsDescription(L.T("search_usb")));
+        if (DocumentIndexService.IsUpdating && index is not null)
+            IndexText += " · " + (DocumentIndexService.Progress.Total > 0
+                ? L.F("search_docs_reading", DocumentIndexService.Progress.Done, DocumentIndexService.Progress.Total)
+                : L.T("search_docs_checking"));
+        else if (DocumentIndexService.Catalog.Count > 0 && index is not null)
+            IndexText += " · " + L.F("search_docs_count", DocumentIndexService.Catalog.WithMetadata);
         else
             IndexText = SearchIndexService.HasStarted ? L.T("search_preparing") : L.T("search_not_started");
     }
@@ -342,6 +358,16 @@ public sealed class SearchResultRow
     public bool IsDirectory => Entry.IsDirectory;
     public string SizeText => Entry.IsDirectory ? "" : SizeFormatter.Format(Entry.Size);
     public string ModifiedText => Entry.Modified == DateTime.MinValue ? "" : Entry.Modified.ToString("g", CultureInfo.CurrentCulture);
+
+    /// <summary>«Título · Autor» de los documentos (vacío en lo demás).</summary>
+    public string DocumentText
+    {
+        get
+        {
+            if (Entry.IsDirectory || !DocumentCatalog.IsDocument(Entry.Name) || DocumentIndexService.Catalog.Get(Entry.FullPath) is not { } doc) return "";
+            return doc.Title.Length > 0 && doc.Author.Length > 0 ? doc.Title + " · " + doc.Author : doc.Title + doc.Author;
+        }
+    }
 
     public string Icon => Entry.IsDirectory ? "📁" : MediaFiles.Categorize(Entry.Name) switch
     {

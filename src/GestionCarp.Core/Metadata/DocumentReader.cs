@@ -88,13 +88,13 @@ internal static class DocumentReader
         string text;
         using (var fs = File.OpenRead(path))
         {
-            var head = new byte[Math.Min(fs.Length, 2 * 1024 * 1024)];
+            var head = new byte[Math.Min(fs.Length, 1024 * 1024)];
             fs.ReadExactly(head);
             if (head.Length < 5 || Encoding.ASCII.GetString(head, 0, 5) != "%PDF-") return MediaMetadata.Empty;
             byte[] tail = Array.Empty<byte>();
             if (fs.Length > head.Length)
             {
-                long start = Math.Max(head.Length, fs.Length - 512 * 1024);
+                long start = Math.Max(head.Length, fs.Length - 256 * 1024);
                 fs.Position = start;
                 tail = new byte[fs.Length - start];
                 fs.ReadExactly(tail);

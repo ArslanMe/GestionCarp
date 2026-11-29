@@ -32,9 +32,24 @@ public sealed class WatchRule
 
     public OrganizeAction OrganizeAction { get; set; } = OrganizeAction.Move;
 
+    /// <summary>Limpieza programada: revisar una vez al día lo que lleva mucho sin usarse.</summary>
+    public bool CleanupEnabled { get; set; }
+
+    /// <summary>Días sin crearse ni modificarse para considerarlo olvidado.</summary>
+    public int CleanupDays { get; set; } = 90;
+
+    /// <summary>true = mandarlo a la Papelera solo; false = solo avisar.</summary>
+    public bool CleanupToRecycleBin { get; set; }
+
+    /// <summary>Última revisión (para hacerla una vez al día).</summary>
+    public DateTime? LastCleanup { get; set; }
+
     public string EffectiveDestination => string.IsNullOrWhiteSpace(Destination) ? Folder : Destination;
 
     public bool HasAction => Organize || RenamePreset.Trim().Length > 0;
+
+    /// <summary>Hay algo que hacer: procesar lo que llega o la limpieza programada.</summary>
+    public bool IsActive => Enabled && (HasAction || CleanupEnabled);
 
     /// <summary>¿Este archivo le interesa a la regla? (filtros, subcarpetas y archivos temporales).</summary>
     public bool Accepts(string path)

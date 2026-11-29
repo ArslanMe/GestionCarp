@@ -122,6 +122,15 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
+                    <DataGridTextColumn Header="{l:Tr search_col_doc}" Binding="{Binding DocumentText}" Width="1.5*" CanUserSort="False">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding DocumentText}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
                     <DataGridTextColumn Header="{l:Tr xl_size}" Binding="{Binding SizeText}" Width="95" SortMemberPath="SizeText">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">

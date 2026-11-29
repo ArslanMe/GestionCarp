@@ -21,6 +21,8 @@ para que el reproductor los cargue solo.
   tamaño, fechas, resolución, duración, cámara…
 - **🕓 Cambios en el tiempo**: guarda una instantánea en cada análisis y muestra qué es nuevo, qué se borró y qué
   creció o encogió desde la vez anterior (o desde la fecha que elijas).
+- **Perfiles de exportación**: guarda combinaciones de formato y opciones (inventario en Excel, informe en Word…)
+  y aplícalas con un clic.
 - **Usar como plantilla**: lleva las carpetas a la pestaña *Crear carpetas* para repetir la estructura en otro sitio.
 
   ```
@@ -87,6 +89,8 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - El mismo filtro en el árbol del Explorador y en la lista del Renombrador.
 - Resalta en negrita lo que coincide. Indexa solas las **memorias USB y discos externos** al conectarlos (y deja de
   mostrarlos al desconectarlos).
+- **Buscar dentro de documentos**: `doc:contrato`, `titulo:informe`, `autor:pérez` en PDF, Word, Excel, PowerPoint,
+  LibreOffice y EPUB (título y autor, leídos en segundo plano).
 - **Vista previa** del resultado seleccionado (👁 o Alt+P).
 - **Favoritas** (⭐, Ctrl+D para guardar la búsqueda actual) e **historial** (🕘) de las últimas búsquedas.
 
@@ -100,6 +104,7 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Lo que llega a una carpeta (por ejemplo *Descargas*) se **renombra con un preset** y/o se **organiza** solo en
   subcarpetas, cuando termina de descargarse o copiarse (ignora `.crdownload`, `.part`…).
 - Registro de actividad, «Procesar lo que ya hay», pausa y deshacer con Ctrl+Z.
+- **Limpieza programada**: una vez al día avisa (o manda a la Papelera) lo que lleva N días sin usarse.
 - Sigue vigilando desde la **bandeja del sistema** al cerrar la ventana, con avisos, y puede **iniciar con Windows**.
 
 ### 🧹 Limpiar

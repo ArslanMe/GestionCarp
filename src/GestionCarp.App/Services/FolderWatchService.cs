@@ -34,14 +34,21 @@ public sealed class FolderWatchService : IDisposable
     private bool _paused;
     private int _ticks;
 
-    public FolderWatchService(RenameService service)
+    private readonly Action _rulesChanged;
+
+    /// <param name="rulesChanged">Para guardar los ajustes cuando cambia algo de una regla (fecha de la última limpieza).</param>
+    public FolderWatchService(RenameService service, Action rulesChanged)
     {
         _service = service;
+        _rulesChanged = rulesChanged;
         _timer.Tick += (_, _) => Tick();
     }
 
     /// <summary>Se procesaron archivos (en el hilo de la interfaz).</summary>
     public event Action<WatchOutcome, bool>? Processed;
+
+    /// <summary>Resultado de una limpieza programada: archivos olvidados, si se mandaron a la Papelera y cuántos.</summary>
+    public event Action<WatchRule, List<StaleFile>, IReadOnlyCollection<string>, bool>? CleanupChecked;
 
     /// <summary>Cambió lo que se vigila o cuántos archivos esperan.</summary>
     public event Action? StateChanged;
@@ -97,7 +104,8 @@ public sealed class FolderWatchService : IDisposable
             }
         }
 
-        if (_watched.Count > 0 || _rules.Any(r => r.Enabled)) _timer.Start(); else _timer.Stop();
+        if (_watched.Count > 0 || _rules.Any(r => r.IsActive)) _timer.Start(); else _timer.Stop();
+        _ticks = 0;
         StateChanged?.Invoke();
     }
 
@@ -109,6 +117,13 @@ public sealed class FolderWatchService : IDisposable
 
         if (_paused || _busy) return;
         var now = DateTime.Now;
+
+        // Limpieza programada: se mira al arrancar y luego cada ~5 minutos si a alguna regla le toca (una vez al día).
+        if (_ticks % 150 == 1)
+        {
+            var due = _rules.FirstOrDefault(r => WatchCleanup.IsDue(r, now));
+            if (due is not null) { _ = CheckCleanupAsync(due, manual: false); return; }
+        }
         var work = new List<(Watched Watched, List<string> Files)>();
         foreach (var w in _watched)
         {
@@ -143,6 +158,38 @@ public sealed class FolderWatchService : IDisposable
                 foreach (var result in outcome.Results) _service.Record(result);
                 Processed?.Invoke(outcome, manual);
             }
+        }
+        finally
+        {
+            _busy = false;
+            StateChanged?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Revisa lo que lleva mucho sin usarse en la carpeta de la regla: avisa o lo manda a la Papelera
+    /// (en memorias USB y unidades de red solo avisa, porque ahí no hay Papelera).
+    /// </summary>
+    public async Task CheckCleanupAsync(WatchRule rule, bool manual)
+    {
+        if (_busy) return;
+        _busy = true;
+        StateChanged?.Invoke();
+        try
+        {
+            var now = DateTime.Now;
+            var stale = await Task.Run(() => WatchCleanup.FindStale(rule, now));
+            IReadOnlyCollection<string> recycled = Array.Empty<string>();
+            bool toBin = rule.CleanupToRecycleBin && RecycleBin.HasRecycleBin(rule.Folder);
+            if (toBin && stale.Count > 0)
+            {
+                var tracker = _watched.FirstOrDefault(w => w.Rule.Id == rule.Id)?.Tracker;
+                foreach (var file in stale) tracker?.Suppress(file.Path, now.AddMinutes(2));
+                recycled = await Task.Run(() => RecycleBin.Send(stale.Select(f => f.Path).ToList()));
+            }
+            rule.LastCleanup = now;
+            _rulesChanged();
+            if (stale.Count > 0 || manual) CleanupChecked?.Invoke(rule, stale, recycled, manual);
         }
         finally
         {
