@@ -7,6 +7,8 @@
             <!-- Nombre y botones -->
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                    <Button x:Name="ReadTextButton" Content="{l:Tr prev_read_text}" Click="OnReadText" Padding="8,2" Margin="0,0,4,0"
+                            ToolTip="{l:Tr prev_read_text_tip}" Visibility="Collapsed"/>
                     <Button Content="{l:Tr prev_open}" Click="OnOpen" Padding="8,2" Margin="0,0,4,0"/>
                     <Button Content="📂" Click="OnOpenLocation" ToolTip="{l:Tr exp_open_explorer}" MinWidth="32" Padding="6,2" Margin="0"/>
                 </StackPanel>

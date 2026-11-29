@@ -37,18 +37,18 @@ public sealed class MainViewModel : ObservableObject
             sendToRenamer: paths =>
             {
                 Renamer.AddPaths(paths);
-                SelectedTab = 1;
+                SelectedTab = TabRename;
             },
             sendToSubtitles: folder =>
             {
                 Subtitles.FolderPath = folder;
                 Subtitles.Analyze();
-                SelectedTab = 2;
+                SelectedTab = TabSubtitles;
             },
             sendToStructure: (text, destination) =>
             {
                 Structure.LoadTemplate(text, destination);
-                SelectedTab = 3;
+                SelectedTab = TabStructure;
             },
             sendToCleanup: folder =>
             {
@@ -60,6 +60,8 @@ public sealed class MainViewModel : ObservableObject
             sendToRenamer: paths => { Renamer.AddPaths(paths); SelectedTab = TabRename; },
             exploreFolder: folder => { Explorer.RootPath = folder; _ = Explorer.ScanAsync(); SelectedTab = TabExplorer; });
 
+        Home = new HomeViewModel(this, service);
+        Application.Current?.Dispatcher.BeginInvoke(Home.Refresh, System.Windows.Threading.DispatcherPriority.Background);
         ExitCommand = new RelayCommand(TrayService.Exit);
         GoToTabCommand = new RelayCommand(p => { if (int.TryParse(p as string, out int tab)) SelectedTab = tab; });
         FocusSearchCommand = new RelayCommand(() => FocusSearchRequested?.Invoke(this, SelectedTab));
@@ -75,11 +77,13 @@ public sealed class MainViewModel : ObservableObject
             TabWatch => Watch.AddCommand,
             TabCleanup => Cleanup.BrowseCommand,
             TabBackup => Backup.AddCommand,
+            TabHome => Explorer.BrowseCommand,
             _ => Search.LocationsCommand,
         }));
         RefreshCommand = new RelayCommand(() =>
         {
-            if (SelectedTab == TabRename) Renamer.Refresh();
+            if (SelectedTab == TabHome) Home.Refresh();
+            else if (SelectedTab == TabRename) Renamer.Refresh();
             else if (SelectedTab == TabStructure) Structure.Refresh();
             else Run(SelectedTab switch
             {
@@ -116,17 +120,18 @@ public sealed class MainViewModel : ObservableObject
         AboutCommand = new RelayCommand(ShowAbout);
         HelpCommand = new RelayCommand(() => HelpService.Open(SelectedTab switch
         {
-            0 => "explorador",
-            1 => "renombrar",
-            2 => "subtitulos",
-            3 => "crear",
-            4 => "comparar",
-            5 => "duplicados",
-            6 => "buscar",
-            7 => "organizar",
-            8 => "vigilar",
-            9 => "limpiar",
-            10 => "copias",
+            TabExplorer => "explorador",
+            TabRename => "renombrar",
+            TabSubtitles => "subtitulos",
+            TabStructure => "crear",
+            TabCompare => "comparar",
+            TabDuplicates => "duplicados",
+            TabSearch => "buscar",
+            TabOrganize => "organizar",
+            TabWatch => "vigilar",
+            TabCleanup => "limpiar",
+            TabBackup => "copias",
+            TabHome => "inicio",
             _ => "inicio",
         }));
 
@@ -146,6 +151,7 @@ public sealed class MainViewModel : ObservableObject
             Watch.OnLanguageChanged();
             Cleanup.OnLanguageChanged();
             Backup.OnLanguageChanged();
+            Home.Refresh();
             App.RefreshShellIntegration();
         };
     }
@@ -161,9 +167,11 @@ public sealed class MainViewModel : ObservableObject
     public WatchViewModel Watch { get; }
     public CleanupViewModel Cleanup { get; }
     public BackupViewModel Backup { get; }
+    public HomeViewModel Home { get; }
 
-    // Posición de cada pestaña (Ctrl+1 … Ctrl+9, Ctrl+0).
-    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6, TabOrganize = 7, TabWatch = 8, TabCleanup = 9, TabBackup = 10;
+    // Posición de cada pestaña. Inicio es la primera (Alt+Inicio); Ctrl+1 … Ctrl+0 van del Explorador a Limpiar.
+    public const int TabHome = 0, TabExplorer = 1, TabRename = 2, TabSubtitles = 3, TabStructure = 4, TabCompare = 5, TabDuplicates = 6,
+        TabSearch = 7, TabOrganize = 8, TabWatch = 9, TabCleanup = 10, TabBackup = 11;
 
     public ICommand ExitCommand { get; }
     public ICommand SetLanguageCommand { get; }
@@ -214,6 +222,7 @@ public sealed class MainViewModel : ObservableObject
         set
         {
             if (!SetProperty(ref _selectedTab, value)) return;
+            if (value == TabHome) Home.Refresh();
             if (value == TabSearch) Search.OnActivated();
             if (value == TabWatch) Watch.OnActivated();
         }
@@ -275,20 +284,20 @@ public sealed class MainViewModel : ObservableObject
         {
             case "renombrar":
                 Renamer.AddPaths(paths);
-                SelectedTab = 1;
+                SelectedTab = TabRename;
                 break;
             case "subtitulos":
                 Subtitles.FolderPath = folder;
                 Subtitles.Analyze();
-                SelectedTab = 2;
+                SelectedTab = TabSubtitles;
                 break;
             case "crear":
                 Structure.Destination = folder;
-                SelectedTab = 3;
+                SelectedTab = TabStructure;
                 break;
             case "comparar":
                 Compare.AddFolder(folder);
-                SelectedTab = 4;
+                SelectedTab = TabCompare;
                 break;
             case "organizar":
                 Organize.Source = folder;
@@ -298,12 +307,12 @@ public sealed class MainViewModel : ObservableObject
             case "duplicados":
                 foreach (var p in paths.Where(Directory.Exists)) Duplicates.AddFolder(p, search: false);
                 _ = Duplicates.SearchAsync();
-                SelectedTab = 5;
+                SelectedTab = TabDuplicates;
                 break;
             default:
                 Explorer.RootPath = folder;
                 _ = Explorer.ScanAsync();
-                SelectedTab = 0;
+                SelectedTab = TabExplorer;
                 break;
         }
     }
