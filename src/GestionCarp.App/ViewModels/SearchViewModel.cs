@@ -35,17 +35,24 @@ public sealed class SearchViewModel : ObservableObject
     private string _lastQuery = "";
     private int[] _lastIds = Array.Empty<int>();
     private SearchResultRow? _selected;
+    private string _driveMessage = "";
+    private readonly DispatcherTimer _historyTimer;
 
     public SearchViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> exploreFolder)
     {
         _sendToRenamer = sendToRenamer;
         _exploreFolder = exploreFolder;
         SearchIndexService.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(OnIndexChanged);
+        SearchIndexService.DriveChanged += (_, e) => Application.Current?.Dispatcher.BeginInvoke(() =>
+            DriveMessage = L.F(e.Connected ? "search_drive_connected" : "search_drive_removed", e.Root));
         _liveRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         _liveRefresh.Tick += (_, _) => { _liveRefresh.Stop(); RunSearch(incremental: false); };
+        // Una búsqueda que se deja quieta unos segundos pasa al historial.
+        _historyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _historyTimer.Tick += (_, _) => { _historyTimer.Stop(); RememberQuery(); };
 
-        OpenCommand = new RelayCommand(p => Open(Rows(p)), p => Rows(p).Count > 0);
-        OpenLocationCommand = new RelayCommand(p => OpenLocation(Rows(p)), p => Rows(p).Count > 0);
+        OpenCommand = new RelayCommand(p => { RememberQuery(); Open(Rows(p)); }, p => Rows(p).Count > 0);
+        OpenLocationCommand = new RelayCommand(p => { RememberQuery(); OpenLocation(Rows(p)); }, p => Rows(p).Count > 0);
         CopyPathCommand = new RelayCommand(p => CopyText(Rows(p).Select(r => r.FullPath)), p => Rows(p).Count > 0);
         CopyNameCommand = new RelayCommand(p => CopyText(Rows(p).Select(r => r.Name)), p => Rows(p).Count > 0);
         SendToRenamerCommand = new RelayCommand(p => _sendToRenamer(Rows(p).Select(r => r.FullPath).ToList()), p => Rows(p).Count > 0);
@@ -75,6 +82,8 @@ public sealed class SearchViewModel : ObservableObject
         {
             if (!SetProperty(ref _query, value ?? "")) return;
             RunSearch(incremental: true);
+            _historyTimer.Stop();
+            if (_query.Trim().Length > 0) _historyTimer.Start();
         }
     }
 
@@ -91,6 +100,22 @@ public sealed class SearchViewModel : ObservableObject
     public bool IsBuilding => SearchIndexService.IsBuilding;
     public bool HasIndex => SearchIndexService.Index is not null;
     public SearchResultRow? Selected { get => _selected; set => SetProperty(ref _selected, value); }
+
+    /// <summary>Panel de vista previa a la derecha de los resultados (Alt+P).</summary>
+    public bool ShowPreview
+    {
+        get => App.Settings.SearchPreview;
+        set
+        {
+            if (App.Settings.SearchPreview == value) return;
+            App.Settings.SearchPreview = value;
+            App.Settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Aviso cuando se conecta o se desconecta una memoria USB o disco extraíble.</summary>
+    public string DriveMessage { get => _driveMessage; private set => SetProperty(ref _driveMessage, value); }
 
     public SearchSort Sort => _sort;
     public bool Descending => _descending;
@@ -140,7 +165,7 @@ public sealed class SearchViewModel : ObservableObject
             if (cts.IsCancellationRequested || task.IsCanceled || task.IsFaulted) return;
             _lastQuery = text;
             _lastIds = task.Result;
-            Results = new ResultList(index, task.Result);
+            Results = new ResultList(index, task.Result, query.IsEmpty ? null : query);
             UpdateResultText(task.Result.Length, watch.Elapsed.TotalMilliseconds);
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -182,9 +207,9 @@ public sealed class SearchViewModel : ObservableObject
         if (SearchIndexService.IsBuilding)
             IndexText = index is null
                 ? L.F("search_building_first", SearchIndexService.BuildProgress)
-                : L.F("search_updating", index.Count, SearchIndexService.BuildProgress);
+                : L.F("search_updating", index.Count, SearchIndexService.BuildingRoot ?? "", SearchIndexService.BuildProgress);
         else if (index is not null)
-            IndexText = L.F("search_indexed", index.Count, string.Join(", ", index.Roots));
+            IndexText = L.F("search_indexed", index.Count, SearchIndexService.RootsDescription(L.T("search_usb")));
         else
             IndexText = SearchIndexService.HasStarted ? L.T("search_preparing") : L.T("search_not_started");
     }
@@ -193,6 +218,67 @@ public sealed class SearchViewModel : ObservableObject
     {
         UpdateIndexText();
         UpdateResultText(Results.Count, 0);
+    }
+
+    // ---------- Favoritas e historial ----------
+
+    /// <summary>Las búsquedas favoritas (las de ejemplo hasta que se guarde alguna).</summary>
+    public IReadOnlyList<FavoriteSearch> Favorites => App.Settings.SearchFavorites ?? SavedSearches.Defaults(L.T);
+
+    /// <summary>Las últimas búsquedas, la más reciente primero.</summary>
+    public IReadOnlyList<string> History => App.Settings.SearchHistory ?? new List<string>();
+
+    /// <summary>Repite una búsqueda guardada.</summary>
+    public void Apply(string query, bool? matchPath = null)
+    {
+        if (matchPath is { } path) MatchPath = path;
+        Query = query;
+        RememberQuery();
+    }
+
+    private void RememberQuery()
+    {
+        _historyTimer.Stop();
+        if (Query.Trim().Length == 0) return;
+        var updated = SavedSearches.AddToHistory(App.Settings.SearchHistory, Query);
+        if (App.Settings.SearchHistory is { } old && old.SequenceEqual(updated)) return;
+        App.Settings.SearchHistory = updated;
+        App.Settings.Save();
+    }
+
+    public void ClearHistory()
+    {
+        App.Settings.SearchHistory = new List<string>();
+        App.Settings.Save();
+    }
+
+    /// <summary>Guarda la búsqueda actual en favoritas (Ctrl+D). Pide un nombre.</summary>
+    public void SaveCurrentAsFavorite()
+    {
+        string query = Query.Trim();
+        if (query.Length == 0)
+        {
+            Dialogs.Info(L.T("fav_nothing"));
+            return;
+        }
+        var name = Dialogs.Prompt(L.T("fav_save_title"), L.F("fav_save_prompt", query), query);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        App.Settings.SearchFavorites = SavedSearches.SaveFavorite(Favorites,
+            new FavoriteSearch { Name = name.Trim(), Query = query, MatchPath = MatchPath });
+        App.Settings.Save();
+        ResultText = L.F("fav_saved", name.Trim());
+    }
+
+    public void DeleteFavorite(FavoriteSearch favorite)
+    {
+        App.Settings.SearchFavorites = Favorites.Where(f => !ReferenceEquals(f, favorite) && f.Name != favorite.Name).ToList();
+        App.Settings.Save();
+    }
+
+    public void RestoreDefaultFavorites()
+    {
+        App.Settings.SearchFavorites = null;
+        App.Settings.Save();
     }
 
     // ---------- Acciones ----------
@@ -226,10 +312,11 @@ public sealed class SearchViewModel : ObservableObject
 
     private void EditLocations()
     {
-        var window = new Views.LocationsWindow(SearchIndexService.Roots, SearchIndexService.Excludes);
+        var window = new Views.LocationsWindow(App.Settings.SearchRoots, App.Settings.SearchRemovable, SearchIndexService.Excludes);
         if (Application.Current.MainWindow is { IsLoaded: true } owner) window.Owner = owner;
         if (window.ShowDialog() != true) return;
-        App.Settings.SearchRoots = window.Roots.ToList();
+        App.Settings.SearchRoots = window.CustomRoots?.ToList();
+        App.Settings.SearchRemovable = window.IncludeRemovable;
         App.Settings.SearchExcludes = window.Excludes.ToList();
         App.Settings.Save();
         _ = SearchIndexService.RebuildAsync();
@@ -239,10 +326,17 @@ public sealed class SearchViewModel : ObservableObject
 /// <summary>Una fila de resultados (se crea solo cuando se muestra).</summary>
 public sealed class SearchResultRow
 {
-    public SearchResultRow(IndexEntry entry) => Entry = entry;
+    public SearchResultRow(IndexEntry entry, SearchQuery? query)
+    {
+        Entry = entry;
+        NameParts = Behaviors.Highlight.Split(entry.Name, query?.Highlights(entry.Name) ?? Array.Empty<(int, int)>());
+    }
 
     public IndexEntry Entry { get; }
     public string Name => Entry.Name;
+
+    /// <summary>El nombre partido en trozos, con lo que coincide marcado para resaltarlo.</summary>
+    public IReadOnlyList<Behaviors.TextPart> NameParts { get; }
     public string Folder => Entry.Folder;
     public string FullPath => Entry.FullPath;
     public bool IsDirectory => Entry.IsDirectory;
@@ -267,18 +361,20 @@ public sealed class SearchResultRow
 /// </summary>
 public sealed class ResultList : IList, INotifyCollectionChanged
 {
-    public static readonly ResultList Empty = new(null, Array.Empty<int>());
+    public static readonly ResultList Empty = new(null, Array.Empty<int>(), null);
 
     private readonly int[] _ids;
+    private readonly SearchQuery? _query;
     private readonly Dictionary<int, SearchResultRow> _cache = new();
 
-    public ResultList(FileIndex? index, int[] ids)
+    public ResultList(IndexSet? index, int[] ids, SearchQuery? query)
     {
         Index = index;
         _ids = ids;
+        _query = query;
     }
 
-    public FileIndex? Index { get; }
+    public IndexSet? Index { get; }
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged { add { } remove { } }
 
@@ -292,7 +388,7 @@ public sealed class ResultList : IList, INotifyCollectionChanged
             if (!_cache.TryGetValue(position, out var row))
             {
                 if (_cache.Count > 4000) _cache.Clear();
-                row = new SearchResultRow(Index.Get(_ids[position]));
+                row = new SearchResultRow(Index.Get(_ids[position]), _query);
                 _cache[position] = row;
             }
             return row;

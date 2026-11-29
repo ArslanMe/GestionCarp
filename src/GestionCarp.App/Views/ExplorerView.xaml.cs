@@ -8,7 +8,44 @@ namespace GestionCarp.App.Views;
 
 public partial class ExplorerView : UserControl
 {
-    public ExplorerView() => InitializeComponent();
+    public ExplorerView()
+    {
+        InitializeComponent();
+        Map.BlockClicked += node => (DataContext as ExplorerViewModel)?.OnMapClicked(node);
+        Map.BlockDoubleClicked += node => (DataContext as ExplorerViewModel)?.OnMapDoubleClicked(node);
+        Map.HoverChanged += node => (DataContext as ExplorerViewModel)?.OnMapHover(node);
+        Map.BlockRightClicked += ShowMapMenu;
+    }
+
+    /// <summary>Menú del clic derecho en un bloque del mapa.</summary>
+    private void ShowMapMenu(GestionCarp.Core.Tree.TreeNode node)
+    {
+        if (DataContext is not ExplorerViewModel vm) return;
+        var menu = new ContextMenu { PlacementTarget = Map };
+        var open = new MenuItem { Header = GestionCarp.Core.Localization.L.T("map_open_location") };
+        open.Click += (_, _) => vm.OpenMapLocation(node);
+        var select = new MenuItem { Header = GestionCarp.Core.Localization.L.T("map_select") };
+        select.Click += (_, _) => vm.OnMapClicked(node);
+        var zoom = new MenuItem { Header = GestionCarp.Core.Localization.L.T("map_zoom_in") };
+        zoom.Click += (_, _) => vm.OnMapDoubleClicked(node);
+        menu.Items.Add(open);
+        menu.Items.Add(select);
+        menu.Items.Add(zoom);
+        menu.IsOpen = true;
+    }
+
+    private void OnChangeDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is ExplorerViewModel vm && ChangesGrid.SelectedItem is ChangeRow row && vm.OpenChangeCommand.CanExecute(row))
+            vm.OpenChangeCommand.Execute(row);
+    }
+
+    /// <summary>Al seleccionar desde el mapa, el árbol se desplaza hasta el elemento.</summary>
+    private void OnTreeItemSelected(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is TreeViewItem item) item.BringIntoView();
+        e.Handled = true;
+    }
 
     /// <summary>Ctrl+F / F3: ir al filtro del árbol.</summary>
     public void FocusFilter()

@@ -40,9 +40,26 @@ public sealed class UndoHistory
     public RenameResult UndoLast()
     {
         var batch = Last ?? throw new InvalidOperationException(L.T("hist_empty"));
-        var result = batch.CopiedFiles.Count > 0 ? UndoCopy(batch)
-            : batch.CreatedPaths.Count > 0 ? Structure.StructureBuilder.Undo(batch)
-            : RenameExecutor.Undo(batch);
+        RenameResult result;
+        if (batch.CopiedFiles.Count > 0)
+        {
+            result = UndoCopy(batch);
+        }
+        else if (batch.Operations.Count > 0)
+        {
+            // Primero se recrean las carpetas borradas (los archivos tienen que volver a ellas)...
+            foreach (var folder in batch.RemovedFolders.OrderBy(f => f.Length))
+            {
+                try { Directory.CreateDirectory(folder); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            result = RenameExecutor.Undo(batch);
+            // ...y después se quitan las carpetas que se crearon para organizar, si quedaron vacías.
+            if (result.Success) Organize.Organizer.RemoveEmpty(batch.CreatedPaths);
+        }
+        else
+        {
+            result = Structure.StructureBuilder.Undo(batch);
+        }
         if (result.Success)
         {
             _batches.RemoveAt(_batches.Count - 1);

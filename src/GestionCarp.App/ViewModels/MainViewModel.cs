@@ -28,6 +28,8 @@ public sealed class MainViewModel : ObservableObject
         Structure = new StructureViewModel(service);
         Compare = new CompareViewModel(service);
         Duplicates = new DuplicatesViewModel();
+        Organize = new OrganizeViewModel(service);
+        Watch = new WatchViewModel(service);
         Explorer = new ExplorerViewModel(
             sendToRenamer: paths =>
             {
@@ -50,7 +52,7 @@ public sealed class MainViewModel : ObservableObject
             sendToRenamer: paths => { Renamer.AddPaths(paths); SelectedTab = TabRename; },
             exploreFolder: folder => { Explorer.RootPath = folder; _ = Explorer.ScanAsync(); SelectedTab = TabExplorer; });
 
-        ExitCommand = new RelayCommand(() => Application.Current.Shutdown());
+        ExitCommand = new RelayCommand(TrayService.Exit);
         GoToTabCommand = new RelayCommand(p => { if (int.TryParse(p as string, out int tab)) SelectedTab = tab; });
         FocusSearchCommand = new RelayCommand(() => FocusSearchRequested?.Invoke(this, SelectedTab));
         OpenFolderCommand = new RelayCommand(() => Run(SelectedTab switch
@@ -61,6 +63,8 @@ public sealed class MainViewModel : ObservableObject
             TabStructure => Structure.BrowseCommand,
             TabCompare => Compare.BrowseLeftCommand,
             TabDuplicates => Duplicates.AddFolderCommand,
+            TabOrganize => Organize.BrowseCommand,
+            TabWatch => Watch.AddCommand,
             _ => Search.LocationsCommand,
         }));
         RefreshCommand = new RelayCommand(() =>
@@ -73,6 +77,7 @@ public sealed class MainViewModel : ObservableObject
                 TabSubtitles => Subtitles.AnalyzeCommand,
                 TabCompare => Compare.CompareCommand,
                 TabDuplicates => Duplicates.SearchCommand,
+                TabOrganize => Organize.AnalyzeCommand,
                 _ => Search.ReindexCommand,
             });
         });
@@ -84,6 +89,8 @@ public sealed class MainViewModel : ObservableObject
             TabCompare => Compare.CompareCommand,
             TabDuplicates => Duplicates.SearchCommand,
             TabSearch => Search.OpenLocationCommand,
+            TabOrganize => Organize.RunCommand,
+            TabWatch => Watch.ProcessNowCommand,
             _ => Explorer.ScanCommand,
         }, SelectedTab == TabSearch ? Search.Selected : null));
         UndoCommand = new RelayCommand(() => _service.UndoWithConfirmation(), () => _service.CanUndo);
@@ -103,6 +110,8 @@ public sealed class MainViewModel : ObservableObject
             4 => "comparar",
             5 => "duplicados",
             6 => "buscar",
+            7 => "organizar",
+            8 => "vigilar",
             _ => "inicio",
         }));
 
@@ -118,6 +127,8 @@ public sealed class MainViewModel : ObservableObject
             Compare.OnLanguageChanged();
             Duplicates.OnLanguageChanged();
             Search.OnLanguageChanged();
+            Organize.OnLanguageChanged();
+            Watch.OnLanguageChanged();
             App.RefreshShellIntegration();
         };
     }
@@ -129,9 +140,11 @@ public sealed class MainViewModel : ObservableObject
     public CompareViewModel Compare { get; }
     public DuplicatesViewModel Duplicates { get; }
     public SearchViewModel Search { get; }
+    public OrganizeViewModel Organize { get; }
+    public WatchViewModel Watch { get; }
 
-    // Posición de cada pestaña (Ctrl+1 … Ctrl+7).
-    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6;
+    // Posición de cada pestaña (Ctrl+1 … Ctrl+9).
+    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6, TabOrganize = 7, TabWatch = 8;
 
     public ICommand ExitCommand { get; }
     public ICommand SetLanguageCommand { get; }
@@ -183,6 +196,7 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!SetProperty(ref _selectedTab, value)) return;
             if (value == TabSearch) Search.OnActivated();
+            if (value == TabWatch) Watch.OnActivated();
         }
     }
 
@@ -256,6 +270,11 @@ public sealed class MainViewModel : ObservableObject
             case "comparar":
                 Compare.AddFolder(folder);
                 SelectedTab = 4;
+                break;
+            case "organizar":
+                Organize.Source = folder;
+                _ = Organize.AnalyzeAsync();
+                SelectedTab = TabOrganize;
                 break;
             case "duplicados":
                 foreach (var p in paths.Where(Directory.Exists)) Duplicates.AddFolder(p, search: false);

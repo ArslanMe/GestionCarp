@@ -27,6 +27,8 @@
         <KeyBinding Key="D5" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="4"/>
         <KeyBinding Key="D6" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="5"/>
         <KeyBinding Key="D7" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="6"/>
+        <KeyBinding Key="D8" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="7"/>
+        <KeyBinding Key="D9" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="8"/>
     </Window.InputBindings>
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
@@ -62,6 +64,7 @@
                 <MenuItem Header="{l:Tr tab_compare}" Command="{Binding GoToTabCommand}" CommandParameter="4" InputGestureText="Ctrl+5"/>
                 <MenuItem Header="{l:Tr tab_duplicates}" Command="{Binding GoToTabCommand}" CommandParameter="5" InputGestureText="Ctrl+6"/>
                 <MenuItem Header="{l:Tr tab_search}" Command="{Binding GoToTabCommand}" CommandParameter="6" InputGestureText="Ctrl+7"/>
+                <MenuItem Header="{l:Tr tab_organize}" Command="{Binding GoToTabCommand}" CommandParameter="7" InputGestureText="Ctrl+8"/>
             </MenuItem>
             <MenuItem Header="{l:Tr menu_language}">
                 <MenuItem Header="Español" IsChecked="{Binding IsSpanish, Mode=OneWay}"
@@ -106,6 +109,12 @@
             </TabItem>
             <TabItem Header="{l:Tr tab_search}" Padding="12,4">
                 <views:SearchView x:Name="SearchTab" DataContext="{Binding Search}"/>
+            </TabItem>
+            <TabItem Header="{l:Tr tab_organize}" Padding="12,4">
+                <views:OrganizeView DataContext="{Binding Organize}"/>
+            </TabItem>
+            <TabItem Header="{l:Tr tab_watch}" Padding="12,4">
+                <views:WatchView DataContext="{Binding Watch}"/>
             </TabItem>
         </TabControl>
     </DockPanel>

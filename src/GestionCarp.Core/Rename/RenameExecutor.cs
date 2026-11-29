@@ -24,6 +24,9 @@ public sealed class RenameBatch
 
     /// <summary>Archivos copiados (por ejemplo, al completar una carpeta desde «Comparar»).</summary>
     public List<CopiedFile> CopiedFiles { get; set; } = new();
+
+    /// <summary>Carpetas vacías que se borraron al organizar; al deshacer se vuelven a crear.</summary>
+    public List<string> RemovedFolders { get; set; } = new();
 }
 
 public sealed class RenameResult

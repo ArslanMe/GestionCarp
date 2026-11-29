@@ -2,33 +2,54 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
 using GestionCarp.Core.Search;
 
 namespace GestionCarp.App.Services;
 
 /// <summary>
-/// Índice de búsqueda de toda la aplicación: lo carga del disco (al instante), lo actualiza en segundo plano,
-/// lo mantiene al día con los avisos de Windows y lo guarda al cerrar.
+/// Índice de búsqueda de toda la aplicación, con un índice por unidad (o carpeta):
+/// se carga del disco al instante, se actualiza en segundo plano, se mantiene al día con los avisos de Windows
+/// y detecta las memorias USB y discos externos que se conectan o desconectan.
 /// </summary>
 public static class SearchIndexService
 {
-    private static readonly string IndexPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "indice-busqueda.bin");
+    private sealed class Part
+    {
+        public required string Root { get; init; }
+        public required string CachePath { get; init; }
+        public bool Removable { get; init; }
+        public FileIndex? Index { get; set; }
+        public IndexWatcher? Watcher { get; set; }
+        public bool Dirty { get; set; }
+    }
 
-    private static IndexWatcher? _watcher;
-    private static CancellationTokenSource? _buildCts;
-    private static bool _dirty;
-    private static bool _started;
+    private static readonly string CacheFolder = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "indices");
 
-    public static FileIndex? Index { get; private set; }
-    public static bool IsBuilding { get; private set; }
+    private static readonly Dictionary<string, Part> Parts = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly SemaphoreSlim BuildLock = new(1, 1);
+    private static DispatcherTimer? _driveTimer;
+    private static int _pendingBuilds;
+
+    public static IndexSet? Index { get; private set; }
+    public static bool HasStarted { get; private set; }
+    public static bool IsBuilding => _pendingBuilds > 0;
     public static int BuildProgress { get; private set; }
-    public static string? BuildFolder { get; private set; }
+    public static string? BuildingRoot { get; private set; }
 
-    /// <summary>Hay un índice nuevo, ha avanzado la creación o se aplicaron cambios del disco.</summary>
+    /// <summary>Cambió el índice (nueva unidad, actualización, avance o cambios en disco).</summary>
     public static event EventHandler? Changed;
+
+    /// <summary>Se conectó o desconectó una unidad (raíz, conectada).</summary>
+    public static event EventHandler<(string Root, bool Connected)>? DriveChanged;
+
+    // ---------- Qué se indexa ----------
 
     /// <summary>Carpetas del sistema que no merece la pena indexar (se pueden cambiar en «Ubicaciones»).</summary>
     public static IReadOnlyList<string> DefaultExcludes()
@@ -48,100 +69,217 @@ public static class SearchIndexService
             .ToList();
     }
 
-    /// <summary>Por defecto, todas las unidades fijas (como Everything).</summary>
-    public static IReadOnlyList<string> DefaultRoots()
-        => DriveInfo.GetDrives()
-            .Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
-            .Select(d => d.RootDirectory.FullName)
-            .ToList();
+    /// <summary>Unidades fijas conectadas (incluye los discos duros externos USB, que Windows ve como fijos).</summary>
+    public static IReadOnlyList<string> FixedDrives() => Drives(DriveType.Fixed);
 
-    public static IReadOnlyList<string> Roots => App.Settings.SearchRoots is { Count: > 0 } roots ? roots : DefaultRoots();
-    public static IReadOnlyList<string> Excludes => App.Settings.SearchExcludes ?? DefaultExcludes();
+    /// <summary>Memorias USB y tarjetas de memoria conectadas.</summary>
+    public static IReadOnlyList<string> RemovableDrives() => Drives(DriveType.Removable);
 
-    /// <summary>Prepara el índice: lo carga si estaba guardado y luego lo actualiza en segundo plano.</summary>
-    public static async Task StartAsync()
+    private static IReadOnlyList<string> Drives(DriveType type)
     {
-        if (_started) return;
-        _started = true;
-        var roots = Roots;
-        var cached = await Task.Run(() => FileIndex.Load(IndexPath));
-        if (cached is not null && cached.Roots.Select(Normalize).OrderBy(r => r)
-                .SequenceEqual(roots.Select(Normalize).OrderBy(r => r), StringComparer.OrdinalIgnoreCase))
-        {
-            Use(cached);
-        }
-        // Al arrancar se actualiza siempre (los cambios hechos con la aplicación cerrada no se vieron).
-        _ = RebuildAsync();
-    }
-
-    public static bool HasStarted => _started;
-
-    /// <summary>Vuelve a crear el índice desde cero, sin dejar de usar el anterior mientras tanto.</summary>
-    public static async Task RebuildAsync()
-    {
-        _buildCts?.Cancel();
-        var cts = _buildCts = new CancellationTokenSource();
-        IsBuilding = true;
-        BuildProgress = 0;
-        Changed?.Invoke(null, EventArgs.Empty);
-
-        var roots = Roots.ToList();
-        var excludes = Excludes.ToList();
-        var progress = new Progress<IndexProgress>(p =>
-        {
-            if (cts.IsCancellationRequested) return;
-            BuildProgress = p.Items;
-            BuildFolder = p.CurrentFolder;
-            Changed?.Invoke(null, EventArgs.Empty);
-        });
-
         try
         {
+            return DriveInfo.GetDrives()
+                .Where(d => d.DriveType == type && SafeReady(d))
+                .Select(d => d.RootDirectory.FullName)
+                .ToList();
+        }
+        catch (IOException)
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    private static bool SafeReady(DriveInfo drive)
+    {
+        try { return drive.IsReady; } catch { return false; }
+    }
+
+    /// <summary>Lo elegido en «Ubicaciones» (o todas las unidades fijas), más las USB conectadas si está activado.</summary>
+    public static IReadOnlyList<(string Root, bool Removable)> DesiredRoots()
+    {
+        var roots = new List<(string, bool)>();
+        var main = App.Settings.SearchRoots is { Count: > 0 } custom ? custom : FixedDrives();
+        roots.AddRange(main.Where(Directory.Exists).Select(r => (r, false)));
+        if (App.Settings.SearchRemovable)
+            roots.AddRange(RemovableDrives().Select(r => (r, true)));
+        return roots.DistinctBy(r => Normalize(r.Item1), StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public static IReadOnlyList<string> Excludes => App.Settings.SearchExcludes ?? DefaultExcludes();
+
+    /// <summary>Unidades indexadas, marcando las extraíbles: «C:\, D:\, E:\ (USB)».</summary>
+    public static string RootsDescription(string usbLabel)
+        => string.Join(", ", Parts.Values.Where(p => p.Index is not null).Select(p => p.Removable ? $"{p.Root} {usbLabel}" : p.Root));
+
+    // ---------- Ciclo de vida ----------
+
+    public static Task StartAsync()
+    {
+        if (HasStarted) return Task.CompletedTask;
+        HasStarted = true;
+        Sync(refreshAll: true);
+        // Cada 3 segundos se mira si se conectó o desconectó alguna unidad.
+        _driveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _driveTimer.Tick += (_, _) => Sync(refreshAll: false);
+        _driveTimer.Start();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Vuelve a indexar todo (botón «Reindexar» o cambio de ubicaciones).</summary>
+    public static Task RebuildAsync()
+    {
+        if (!HasStarted) return StartAsync();
+        Sync(refreshAll: true);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Ajusta las partes a las unidades que tocan y programa las actualizaciones.</summary>
+    private static void Sync(bool refreshAll)
+    {
+        var desired = DesiredRoots();
+        var desiredRoots = new HashSet<string>(desired.Select(d => Normalize(d.Root)), StringComparer.OrdinalIgnoreCase);
+        bool changed = false;
+
+        foreach (var part in Parts.Values.Where(p => !desiredRoots.Contains(Normalize(p.Root))).ToList())
+        {
+            // Unidad desconectada (o quitada de «Ubicaciones»): sus archivos dejan de salir.
+            part.Watcher?.Dispose();
+            if (part.Dirty && part.Index is not null) SafeSave(part.Index, part.CachePath);
+            Parts.Remove(part.Root);
+            changed = true;
+            if (part.Removable) DriveChanged?.Invoke(null, (part.Root, false));
+        }
+
+        foreach (var (root, removable) in desired)
+        {
+            if (Parts.TryGetValue(root, out var existing))
+            {
+                if (refreshAll) _ = BuildAsync(existing);
+                continue;
+            }
+            var part = new Part { Root = root, Removable = removable, CachePath = CachePathFor(root, removable) };
+            Parts[root] = part;
+            changed = true;
+            if (removable) DriveChanged?.Invoke(null, (root, true));
+            _ = LoadThenBuildAsync(part);
+        }
+
+        if (changed) UpdateSnapshot();
+    }
+
+    private static async Task LoadThenBuildAsync(Part part)
+    {
+        var cached = await Task.Run(() => FileIndex.Load(part.CachePath));
+        if (cached is not null && cached.Roots.Count == 1
+            && string.Equals(Normalize(cached.Roots[0]), Normalize(part.Root), StringComparison.OrdinalIgnoreCase)
+            && Parts.ContainsKey(part.Root))
+        {
+            Use(part, cached);
+        }
+        // Siempre se actualiza (los cambios hechos con la unidad desconectada o la app cerrada no se vieron).
+        await BuildAsync(part);
+    }
+
+    private static async Task BuildAsync(Part part)
+    {
+        Interlocked.Increment(ref _pendingBuilds);
+        Changed?.Invoke(null, EventArgs.Empty);
+        await BuildLock.WaitAsync(); // de una en una, para no saturar los discos
+        try
+        {
+            if (!Parts.ContainsKey(part.Root)) return; // se desconectó mientras esperaba
+            BuildingRoot = part.Root;
+            BuildProgress = 0;
+            var excludes = Excludes.ToList();
+            var progress = new Progress<IndexProgress>(p =>
+            {
+                BuildProgress = p.Items;
+                Changed?.Invoke(null, EventArgs.Empty);
+            });
+
             var index = await Task.Factory.StartNew(() =>
             {
                 Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; // que no entorpezca el uso del equipo
-                return FileIndex.Build(roots, excludes, includeHidden: true, ignoreAccents: true, progress, cts.Token);
-            }, cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                return FileIndex.Build(new[] { part.Root }, excludes, includeHidden: true, ignoreAccents: true, progress);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
-            if (cts.IsCancellationRequested) return;
-            Use(index);
-            await Task.Run(() => SafeSave(index));
+            if (!Parts.ContainsKey(part.Root)) return;
+            Use(part, index);
+            await Task.Run(() => SafeSave(index, part.CachePath));
+            part.Dirty = false;
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // Unidad retirada a mitad: se ignora, el siguiente repaso la quitará.
         }
         finally
         {
-            if (ReferenceEquals(_buildCts, cts))
-            {
-                IsBuilding = false;
-                Changed?.Invoke(null, EventArgs.Empty);
-            }
+            BuildingRoot = null;
+            BuildLock.Release();
+            Interlocked.Decrement(ref _pendingBuilds);
+            Changed?.Invoke(null, EventArgs.Empty);
         }
     }
 
-    private static void Use(FileIndex index)
+    private static void Use(Part part, FileIndex index)
     {
-        _watcher?.Dispose();
-        Index = index;
-        _dirty = false;
-        _watcher = new IndexWatcher(index);
-        _watcher.Changed += (_, _) => { _dirty = true; Changed?.Invoke(null, EventArgs.Empty); };
-        _watcher.Overflowed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => _ = RebuildAsync());
+        part.Watcher?.Dispose();
+        part.Index = index;
+        part.Dirty = false;
+        part.Watcher = new IndexWatcher(index);
+        part.Watcher.Changed += (_, _) =>
+        {
+            part.Dirty = true;
+            Application.Current?.Dispatcher.BeginInvoke(() => Changed?.Invoke(null, EventArgs.Empty));
+        };
+        part.Watcher.Overflowed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() => _ = BuildAsync(part));
+        UpdateSnapshot();
+    }
+
+    private static void UpdateSnapshot()
+    {
+        var ready = Parts.Values.Where(p => p.Index is not null).OrderBy(p => p.Root, StringComparer.OrdinalIgnoreCase).Select(p => p.Index!).ToList();
+        Index = ready.Count == 0 ? null : new IndexSet(ready);
         Changed?.Invoke(null, EventArgs.Empty);
     }
 
     /// <summary>Al cerrar: guarda los cambios aplicados desde la última vez.</summary>
     public static void SaveIfNeeded()
     {
-        if (_dirty && Index is { } index) SafeSave(index);
+        foreach (var part in Parts.Values.Where(p => p.Dirty && p.Index is not null))
+            SafeSave(part.Index!, part.CachePath);
     }
 
-    private static void SafeSave(FileIndex index)
+    private static void SafeSave(FileIndex index, string path)
     {
-        try { index.Save(IndexPath); _dirty = false; }
+        try { index.Save(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    private static string Normalize(string path) => Path.GetFullPath(path).TrimEnd('\\', '/');
+    /// <summary>
+    /// Archivo de caché de cada unidad. En las extraíbles se incluye la etiqueta y el tamaño del volumen,
+    /// para no confundir dos memorias USB que reciban la misma letra.
+    /// </summary>
+    private static string CachePathFor(string root, bool removable)
+    {
+        string key = Normalize(root);
+        if (removable)
+        {
+            try
+            {
+                var drive = new DriveInfo(root);
+                key += "|" + drive.VolumeLabel + "|" + drive.TotalSize;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        }
+        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key.ToLowerInvariant())))[..20];
+        return Path.Combine(CacheFolder, hash + ".bin");
+    }
+
+    private static string Normalize(string path)
+    {
+        try { return Path.GetFullPath(path).TrimEnd('\\', '/'); }
+        catch (ArgumentException) { return path; }
+    }
 }

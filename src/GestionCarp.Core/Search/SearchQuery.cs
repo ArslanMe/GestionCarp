@@ -89,6 +89,39 @@ public sealed class SearchQuery
     public bool IsMatch(string name, bool isDirectory = false, long size = 0, DateTime? modified = null, string? fullPath = null)
         => IsMatch(new SimpleCandidate(name, isDirectory, size, modified ?? DateTime.MinValue, fullPath ?? name, IgnoreAccents));
 
+    /// <summary>
+    /// Tramos (inicio, longitud) del nombre que coinciden con las palabras buscadas, para resaltarlos
+    /// en negrita como hace Everything. Solo palabras normales y la parte fija de los comodines.
+    /// </summary>
+    public IReadOnlyList<(int Start, int Length)> Highlights(string name)
+    {
+        string normalized = Normalize(name, IgnoreAccents);
+        if (normalized.Length != name.Length) return Array.Empty<(int, int)>(); // no se puede alinear con el original
+        var marks = new bool[name.Length];
+        foreach (var term in _groups.SelectMany(g => g))
+        {
+            foreach (var literal in term.HighlightTexts())
+            {
+                if (literal.Length == 0) continue;
+                int at = 0;
+                while ((at = normalized.IndexOf(literal, at, StringComparison.Ordinal)) >= 0)
+                {
+                    for (int i = at; i < at + literal.Length; i++) marks[i] = true;
+                    at += literal.Length;
+                }
+            }
+        }
+        var ranges = new List<(int, int)>();
+        for (int i = 0; i < marks.Length; i++)
+        {
+            if (!marks[i]) continue;
+            int start = i;
+            while (i < marks.Length && marks[i]) i++;
+            ranges.Add((start, i - start));
+        }
+        return ranges;
+    }
+
     /// <summary>Minúsculas y, opcionalmente, sin tildes («Canción» → «cancion»).</summary>
     public static string Normalize(string text, bool ignoreAccents = true)
     {
@@ -158,6 +191,11 @@ public sealed class SearchQuery
 
         public bool IsMatch(ISearchCandidate item) => Matches(item) != Negated;
 
+        /// <summary>Textos a resaltar en el nombre (ninguno si es una negación o no mira el nombre).</summary>
+        public IEnumerable<string> HighlightTexts() => Negated ? Array.Empty<string>() : Literals();
+
+        protected virtual IEnumerable<string> Literals() => Array.Empty<string>();
+
         protected abstract bool Matches(ISearchCandidate item);
 
         public static Term? Parse(string raw, bool ignoreAccents, bool matchPath)
@@ -212,6 +250,13 @@ public sealed class SearchQuery
 
         protected override bool Matches(ISearchCandidate item)
             => (_inPath ? item.NormalizedPath : item.NormalizedName).Contains(_text, StringComparison.Ordinal);
+
+        protected override IEnumerable<string> Literals()
+        {
+            // En una búsqueda de ruta («\series\lost») se resalta el último trozo si cae en el nombre.
+            string last = _text.Split('\\', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+            return new[] { _inPath ? last : _text };
+        }
     }
 
     private sealed class WildcardTerm : Term
@@ -229,6 +274,8 @@ public sealed class SearchQuery
             if (!inPath && normalized.StartsWith('*') && inner.IndexOfAny(new[] { '*', '?' }) < 0) _suffix = inner;
             string head = normalized.Length > 1 ? normalized[..^1] : "";
             if (!inPath && normalized.EndsWith('*') && head.IndexOfAny(new[] { '*', '?' }) < 0) _prefix = head;
+            string lastSegment = normalized.Split('\\').Last();
+            _literals = lastSegment.Split(new[] { '*', '?' }, StringSplitOptions.RemoveEmptyEntries);
             string regex = Regex.Escape(normalized).Replace(@"\*", ".*").Replace(@"\?", ".");
             // Como en Everything: con comodines el patrón debe coincidir con el nombre completo
             // (o con el final de la ruta si incluye «\»).
@@ -236,6 +283,10 @@ public sealed class SearchQuery
         }
 
         public override bool UsesPath => _inPath;
+
+        protected override IEnumerable<string> Literals() => _literals;
+
+        private string[] _literals = Array.Empty<string>();
 
         protected override bool Matches(ISearchCandidate item)
         {

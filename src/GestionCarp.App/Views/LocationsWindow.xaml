@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:GestionCarp.App.Localization"
         Title="{l:Tr search_locations_title}" Icon="/Assets/app.ico"
-        Width="560" Height="520" MinWidth="440" MinHeight="420"
+        Width="580" Height="580" MinWidth="460" MinHeight="460"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
         Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
@@ -14,7 +14,9 @@
         </StackPanel>
 
         <TextBlock DockPanel.Dock="Top" Text="{l:Tr search_locations_roots}" Style="{StaticResource SectionTitle}"/>
-        <DockPanel DockPanel.Dock="Top" Height="150" Margin="0,0,0,12">
+        <CheckBox x:Name="AutoFixed" DockPanel.Dock="Top" Content="{l:Tr search_locations_auto}" Margin="0,0,0,6"
+                  Checked="OnAutoChanged" Unchecked="OnAutoChanged"/>
+        <DockPanel x:Name="CustomPanel" DockPanel.Dock="Top" Height="130" Margin="0,0,0,8">
             <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
                 <Button Content="{l:Tr dup_add_folder}" Click="OnAddFolder" Margin="0,0,0,4"/>
                 <Button Content="{l:Tr search_add_drives}" Click="OnAddDrives" Margin="0,0,0,4"/>
@@ -22,6 +24,8 @@
             </StackPanel>
             <ListBox x:Name="RootList"/>
         </DockPanel>
+        <CheckBox x:Name="Removable" DockPanel.Dock="Top" Content="{l:Tr search_locations_removable}" Margin="0,0,0,4"/>
+        <TextBlock DockPanel.Dock="Top" Text="{l:Tr search_locations_removable_hint}" Style="{StaticResource Hint}" Margin="24,0,0,14"/>
 
         <TextBlock DockPanel.Dock="Top" Text="{l:Tr search_locations_excludes}" Style="{StaticResource SectionTitle}"/>
         <TextBlock DockPanel.Dock="Top" Text="{l:Tr search_locations_excludes_hint}" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
