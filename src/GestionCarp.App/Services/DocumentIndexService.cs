@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using GestionCarp.Core.Content;
 using GestionCarp.Core.Search;
 
 namespace GestionCarp.App.Services;
@@ -18,7 +19,11 @@ public static class DocumentIndexService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "indices", "documentos.bin");
 
     private static readonly DispatcherTimer Debounce = new() { Interval = TimeSpan.FromSeconds(20) };
+    private static readonly string ContentPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "indices", "contenido.bin");
+
     private static DocumentCatalog _catalog = new();
+    private static ContentIndex _content = new();
     private static bool _started;
     private static bool _running;
     private static bool _again;
@@ -29,6 +34,15 @@ public static class DocumentIndexService
     }
 
     public static DocumentCatalog Catalog => _catalog;
+
+    /// <summary>Palabras del contenido de los documentos («contenido:»).</summary>
+    public static ContentIndex Content => _content;
+
+    /// <summary>Qué se está leyendo: títulos o el texto de dentro.</summary>
+    public static bool ReadingContent { get; private set; }
+
+    /// <summary>Buscar dentro del texto de los documentos (se puede desactivar: la primera lectura lleva un rato).</summary>
+    public static bool ContentEnabled => App.Settings.SearchContent;
 
     public static bool IsUpdating => _running;
 
@@ -43,6 +57,7 @@ public static class DocumentIndexService
         if (_started) return;
         _started = true;
         _catalog = await Task.Run(() => DocumentCatalog.Load(FilePath));
+        if (ContentEnabled) _content = await Task.Run(() => ContentIndex.Load(ContentPath));
         Changed?.Invoke(null, EventArgs.Empty);
         SearchIndexService.Changed += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
         {
@@ -50,6 +65,24 @@ public static class DocumentIndexService
             if (!SearchIndexService.IsBuilding) { Debounce.Stop(); Debounce.Start(); }
         });
         if (SearchIndexService.Index is not null && !SearchIndexService.IsBuilding) await UpdateAsync();
+    }
+
+    /// <summary>Activar o desactivar la búsqueda en el contenido (al desactivarla se borra el índice para no ocupar).</summary>
+    public static async Task SetContentEnabledAsync(bool enabled)
+    {
+        App.Settings.SearchContent = enabled;
+        App.Settings.Save();
+        if (enabled)
+        {
+            _content = await Task.Run(() => ContentIndex.Load(ContentPath));
+            await UpdateAsync();
+        }
+        else
+        {
+            _content = new ContentIndex();
+            try { File.Delete(ContentPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
     }
 
     private static async Task UpdateAsync()
@@ -71,10 +104,26 @@ public static class DocumentIndexService
                 return catalog.Update(docs, progress, CancellationToken.None);
             });
             if (read > 0) await Task.Run(() => { try { catalog.Save(FilePath); } catch (IOException) { } catch (UnauthorizedAccessException) { } });
+
+            // Después, el texto de dentro (más lento: se lee todo el documento).
+            if (ContentEnabled)
+            {
+                ReadingContent = true;
+                var content = _content;
+                int changed = await Task.Run(() =>
+                {
+                    string extensions = string.Join(";", TextExtractor.Extensions.Select(e => e.TrimStart('.')));
+                    var ids = index.Search(SearchQuery.Parse("ext:" + extensions + " file: size:<100mb"));
+                    var files = ids.Select(id => index.Get(id)).Select(e => (e.FullPath, e.Size, e.Modified)).ToList();
+                    return content.Update(files, progress, CancellationToken.None);
+                });
+                if (changed > 0) await Task.Run(() => { try { content.Save(ContentPath); } catch (IOException) { } catch (UnauthorizedAccessException) { } });
+            }
         }
         finally
         {
             _running = false;
+            ReadingContent = false;
             Progress = default;
             Changed?.Invoke(null, EventArgs.Empty);
         }

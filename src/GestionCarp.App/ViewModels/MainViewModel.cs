@@ -22,6 +22,7 @@ public sealed class MainViewModel : ObservableObject
         string historyPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "historial.json");
         var service = _service = new RenameService(new UndoHistory(historyPath));
+        TagService.Initialize(service);
 
         Renamer = new RenamerViewModel(service);
         Subtitles = new SubtitlesViewModel(service);
@@ -30,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
         Duplicates = new DuplicatesViewModel();
         Organize = new OrganizeViewModel(service);
         Cleanup = new CleanupViewModel();
+        Backup = new BackupViewModel();
         Watch = new WatchViewModel(service, folder => { Cleanup.Start(folder); SelectedTab = TabCleanup; });
         Explorer = new ExplorerViewModel(
             sendToRenamer: paths =>
@@ -72,6 +74,7 @@ public sealed class MainViewModel : ObservableObject
             TabOrganize => Organize.BrowseCommand,
             TabWatch => Watch.AddCommand,
             TabCleanup => Cleanup.BrowseCommand,
+            TabBackup => Backup.AddCommand,
             _ => Search.LocationsCommand,
         }));
         RefreshCommand = new RelayCommand(() =>
@@ -100,6 +103,7 @@ public sealed class MainViewModel : ObservableObject
             TabOrganize => Organize.RunCommand,
             TabWatch => Watch.ProcessNowCommand,
             TabCleanup => Cleanup.DeleteCommand,
+            TabBackup => Backup.RunCommand,
             _ => Explorer.ScanCommand,
         }, SelectedTab == TabSearch ? Search.Selected : null));
         UndoCommand = new RelayCommand(() => _service.UndoWithConfirmation(), () => _service.CanUndo);
@@ -122,6 +126,7 @@ public sealed class MainViewModel : ObservableObject
             7 => "organizar",
             8 => "vigilar",
             9 => "limpiar",
+            10 => "copias",
             _ => "inicio",
         }));
 
@@ -140,6 +145,7 @@ public sealed class MainViewModel : ObservableObject
             Organize.OnLanguageChanged();
             Watch.OnLanguageChanged();
             Cleanup.OnLanguageChanged();
+            Backup.OnLanguageChanged();
             App.RefreshShellIntegration();
         };
     }
@@ -154,9 +160,10 @@ public sealed class MainViewModel : ObservableObject
     public OrganizeViewModel Organize { get; }
     public WatchViewModel Watch { get; }
     public CleanupViewModel Cleanup { get; }
+    public BackupViewModel Backup { get; }
 
     // Posición de cada pestaña (Ctrl+1 … Ctrl+9, Ctrl+0).
-    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6, TabOrganize = 7, TabWatch = 8, TabCleanup = 9;
+    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6, TabOrganize = 7, TabWatch = 8, TabCleanup = 9, TabBackup = 10;
 
     public ICommand ExitCommand { get; }
     public ICommand SetLanguageCommand { get; }

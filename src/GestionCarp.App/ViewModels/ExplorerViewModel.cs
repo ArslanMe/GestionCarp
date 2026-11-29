@@ -82,6 +82,10 @@ public sealed class ExplorerViewModel : ObservableObject
         _sendToStructure = sendToStructure;
         _display = new TreeDisplay(OnNodeSelected);
         _filterTimer.Tick += (_, _) => { _filterTimer.Stop(); ApplyTreeFilter(); };
+        TagService.Store.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            foreach (var node in RootNodes) node.RefreshTags();
+        });
 
         BrowseCommand = new RelayCommand(Browse, () => !IsScanning);
         ScanCommand = new RelayCommand(() => _ = ScanAsync(), () => !IsScanning && !string.IsNullOrWhiteSpace(RootPath));
@@ -798,6 +802,9 @@ public sealed class ExplorerViewModel : ObservableObject
         => string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim() is { Length: > 0 } s ? s : L.T("exp_root_name");
 
     private TreeNode? SelectedOrRoot => _selectedNode?.Node ?? _root;
+
+    /// <summary>Lo seleccionado en el árbol (para el menú de etiquetas).</summary>
+    public IReadOnlyCollection<string> SelectedPaths => _selectedNode is { } n ? new[] { n.Node.FullPath } : Array.Empty<string>();
 
     private void SendToRenamer()
     {

@@ -91,6 +91,10 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
   mostrarlos al desconectarlos).
 - **Buscar dentro de documentos**: `doc:contrato`, `titulo:informe`, `autor:pérez` en PDF, Word, Excel, PowerPoint,
   LibreOffice y EPUB (título y autor, leídos en segundo plano).
+- **Buscar en el contenido**: `contenido:alquiler` encuentra PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, TXT y
+  subtítulos por el texto de dentro (índice de palabras en segundo plano).
+- **Etiquetas de colores** (clic derecho → 🏷 Etiquetas, también en el árbol del Explorador): se ven como puntos,
+  siguen al archivo al renombrarlo o moverlo y se buscan con `tag:importante`.
 - **Vista previa** del resultado seleccionado (👁 o Alt+P).
 - **Favoritas** (⭐, Ctrl+D para guardar la búsqueda actual) e **historial** (🕘) de las últimas búsquedas.
 
@@ -112,6 +116,12 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
   descargas a medias, comprimidos ya descomprimidos, instaladores, archivos grandes olvidados y carpetas vacías.
 - Lo seguro viene marcado; el resto se revisa con la vista previa. Todo va a la **Papelera** (avisa en USB/red, donde
   Windows borra definitivamente).
+
+### 🔄 Copias de seguridad
+- Copia una carpeta a un disco externo y la pone al día **sola al conectarlo** (lo reconoce por nombre y tamaño,
+  sea cual sea la letra). Solo copia lo nuevo o cambiado.
+- Nunca pierde nada: lo borrado y las versiones anteriores se apartan en `_GestionCarp_borrados\fecha` del disco.
+- Vista previa de lo que se copiará, progreso, cancelar y aviso en la bandeja.
 
 ### General
 - **Atajos de teclado**: Ctrl+F, Ctrl+1…0, Ctrl+D, Alt+P, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).

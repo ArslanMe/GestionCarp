@@ -135,7 +135,7 @@
                                 ToolTip="{l:Tr exp_send_cleanup_tip}"/>
                     </WrapPanel>
                     <Grid>
-                        <TreeView ItemsSource="{Binding RootNodes}"
+                        <TreeView x:Name="Tree" ItemsSource="{Binding RootNodes}"
                                   VirtualizingPanel.IsVirtualizing="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling">
                             <TreeView.ItemContainerStyle>
@@ -151,6 +151,10 @@
                                     <StackPanel Orientation="Horizontal" ToolTip="{Binding Node.FullPath}">
                                         <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                        <ItemsControl ItemsSource="{Binding TagBrushes}" VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="9" Height="9" Fill="{Binding}" Margin="0,0,3,0"/></DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                         <ProgressBar Style="{StaticResource SizeBar}" Width="64" Margin="12,0,6,0" VerticalAlignment="Center"
                                                      Value="{Binding Fraction, Mode=OneWay}"/>
                                         <TextBlock Text="{Binding PercentText}" Width="44" FontSize="11.5" VerticalAlignment="Center"

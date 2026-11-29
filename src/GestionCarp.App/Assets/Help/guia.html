@@ -73,6 +73,7 @@ article{display:none}article.on{display:block}
     <li><a href="#es-organizar">🗂 Organizar</a></li>
     <li><a href="#es-vigilar">👁 Vigilar carpetas</a></li>
     <li><a href="#es-limpiar">🧹 Limpiar</a></li>
+    <li><a href="#es-copias">🔄 Copias de seguridad</a></li>
     <li><a href="#es-buscar">🔎 Buscar</a></li>
     <li><a href="#es-atajos">⌨️ Atajos de teclado</a></li>
     <li><a href="#es-deshacer">↶ Deshacer y seguridad</a></li>
@@ -405,6 +406,23 @@ article{display:none}article.on{display:block}
   <div class="tip warn">En <b>memorias USB y unidades de red</b> Windows no tiene Papelera: ahí se borra definitivamente. GestionCarp te avisa antes.</div>
 </section>
 
+<section id="es-copias">
+  <h2>🔄 Copias de seguridad</h2>
+  <p>Copia una carpeta a un disco externo y la mantiene al día: <b>cada vez que conectas ese disco, se copia sola</b> lo nuevo o cambiado.</p>
+  <ol class="steps">
+    <li>Abre la pestaña <span class="ui">🔄 Copias</span> y pulsa <span class="ui">＋ Nueva copia…</span>.</li>
+    <li>Elige la carpeta que quieres proteger (por ejemplo, <i>Fotos</i>) y después una carpeta del disco externo.</li>
+    <li>Pulsa <span class="ui">▶ Copiar ahora</span> la primera vez. A partir de ahí, al conectar el disco se copia sin hacer nada.</li>
+  </ol>
+  <ul>
+    <li>El disco se reconoce por su <b>nombre y tamaño</b>: da igual que Windows le ponga otra letra.</li>
+    <li><b>Nunca se pierde nada</b>: lo que borras del origen y las versiones anteriores de lo que cambias se apartan en <code>_GestionCarp_borrados\fecha</code> dentro del disco.</li>
+    <li>Cada archivo se copia a un temporal y luego se coloca: si desconectas el disco a mitad, no queda nada roto.</li>
+    <li><span class="ui">🔍 Ver qué se copiará</span> enseña cuántos archivos nuevos, cambiados y apartados hay antes de empezar.</li>
+    <li>Funciona también con la ventana cerrada, desde la bandeja del sistema, y te avisa al terminar.</li>
+  </ul>
+</section>
+
 <section id="es-buscar">
   <h2>🔎 Buscar</h2>
   <p>Funciona como <b>Everything</b>: escribes y la lista se va quedando solo con lo que coincide, al instante, sin pulsar nada.</p>
@@ -428,6 +446,8 @@ article{display:none}article.on{display:block}
     <tr><td><code>folder:</code> <code>file:</code></td><td>solo carpetas o solo archivos</td></tr>
       <tr><td><code>doc:contrato</code></td><td>documentos (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB) cuyo <b>título o autor</b> lo contiene</td></tr>
     <tr><td><code>titulo:informe</code> <code>autor:pérez</code></td><td>solo en el título o solo en el autor</td></tr>
+      <tr><td><code>contenido:alquiler</code></td><td>documentos con esa palabra <b>en el texto</b> (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, TXT, subtítulos)</td></tr>
+    <tr><td><code>tag:importante</code> <code>tag:rojo</code> <code>tag:</code></td><td>lo que tiene esa etiqueta (o cualquiera)</td></tr>
   </table>
   <p>No distingue mayúsculas ni tildes: <code>cancion</code> encuentra «Canción». Se pueden combinar: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
   <ul>
@@ -444,6 +464,13 @@ article{display:none}article.on{display:block}
   <ul>
     <li><span class="ui">⭐</span> guarda búsquedas para repetirlas con un clic. Pulsa <kbd>Ctrl</kbd>+<kbd>D</kbd> (o <span class="ui">Guardar la búsqueda actual…</span>) y ponle un nombre. Vienen algunas de ejemplo: vídeos de más de 1 GB, modificado hoy, subtítulos, fotos de este año…</li>
     <li><span class="ui">🕘</span> muestra tus últimas 30 búsquedas. Se guarda la búsqueda final (no cada letra), cuando abres un resultado o la dejas quieta un par de segundos.</li>
+  </ul>
+  <h3>🏷 Etiquetas de colores</h3>
+  <ul>
+    <li>Clic derecho en un resultado (o en el árbol del Explorador) → <span class="ui">🏷 Etiquetas</span> → elige un color. Se ven como puntitos junto al nombre.</li>
+    <li>Vienen 7: Importante, Pendiente, Revisar, Hecho, Trabajo, Personal y Archivo. Cámbiales el nombre en <span class="ui">Cambiar nombres…</span>.</li>
+    <li>Siguen al archivo cuando GestionCarp lo renombra, organiza o mueve.</li>
+    <li><span class="ui">Buscar en el contenido</span> (abajo a la derecha) activa o desactiva la lectura del texto de los documentos.</li>
   </ul>
   <div class="tip">El mismo filtro instantáneo está en el <b>Explorador</b> (filtra el árbol y despliega las carpetas donde está lo encontrado) y en el <b>Renombrador</b> (filtra la lista; «Renombrar» sigue aplicándose a toda la lista).</div>
 </section>
@@ -532,6 +559,7 @@ article{display:none}article.on{display:block}
     <li><a href="#en-organizar">🗂 Organize</a></li>
     <li><a href="#en-vigilar">👁 Watch folders</a></li>
     <li><a href="#en-limpiar">🧹 Clean up</a></li>
+    <li><a href="#en-copias">🔄 Backups</a></li>
     <li><a href="#en-buscar">🔎 Search</a></li>
     <li><a href="#en-atajos">⌨️ Keyboard shortcuts</a></li>
     <li><a href="#en-deshacer">↶ Undo and safety</a></li>
@@ -864,6 +892,23 @@ article{display:none}article.on{display:block}
   <div class="tip warn">On <b>USB drives and network drives</b> Windows has no Recycle Bin: deletion there is permanent. GestionCarp warns you first.</div>
 </section>
 
+<section id="en-copias">
+  <h2>🔄 Backups</h2>
+  <p>Copies a folder to an external drive and keeps it up to date: <b>every time you plug in that drive, it copies</b> what is new or changed.</p>
+  <ol class="steps">
+    <li>Open the <span class="ui">🔄 Backups</span> tab and click <span class="ui">＋ New backup…</span>.</li>
+    <li>Choose the folder to protect (for example, <i>Photos</i>) and then a folder on the external drive.</li>
+    <li>Click <span class="ui">▶ Back up now</span> the first time. From then on, plugging in the drive is enough.</li>
+  </ol>
+  <ul>
+    <li>The drive is recognized by its <b>name and size</b>: it doesn't matter if Windows gives it another letter.</li>
+    <li><b>Nothing is ever lost</b>: what you delete from the source and previous versions of changed files are set aside in <code>_GestionCarp_borrados\date</code> on the drive.</li>
+    <li>Each file is copied to a temporary file and then put in place: unplugging the drive halfway leaves nothing broken.</li>
+    <li><span class="ui">🔍 See what will be copied</span> shows how many new, changed and set-aside files there are before starting.</li>
+    <li>It also works with the window closed, from the system tray, and notifies you when done.</li>
+  </ul>
+</section>
+
 <section id="en-buscar">
   <h2>🔎 Search</h2>
   <p>It works like <b>Everything</b>: as you type, the list keeps only what matches, instantly, without pressing anything.</p>
@@ -887,6 +932,8 @@ article{display:none}article.on{display:block}
     <tr><td><code>folder:</code> <code>file:</code></td><td>only folders or only files</td></tr>
       <tr><td><code>doc:contract</code></td><td>documents (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB) whose <b>title or author</b> contains it</td></tr>
     <tr><td><code>title:report</code> <code>author:smith</code></td><td>only in the title or only in the author</td></tr>
+      <tr><td><code>content:rent</code></td><td>documents with that word <b>in their text</b> (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, TXT, subtitles)</td></tr>
+    <tr><td><code>tag:important</code> <code>tag:red</code> <code>tag:</code></td><td>items with that tag (or any)</td></tr>
   </table>
   <p>Case and accents are ignored: <code>cancion</code> finds “Canción”. They can be combined: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
   <ul>
@@ -903,6 +950,13 @@ article{display:none}article.on{display:block}
   <ul>
     <li><span class="ui">⭐</span> saves searches to repeat them with one click. Press <kbd>Ctrl</kbd>+<kbd>D</kbd> (or <span class="ui">Save current search…</span>) and give it a name. Some examples are included: videos over 1 GB, modified today, subtitles, photos from this year…</li>
     <li><span class="ui">🕘</span> shows your last 30 searches. The final search is kept (not every letter), when you open a result or leave it for a couple of seconds.</li>
+  </ul>
+  <h3>🏷 Color tags</h3>
+  <ul>
+    <li>Right-click a result (or the Explorer tree) → <span class="ui">🏷 Tags</span> → pick a color. They show as dots next to the name.</li>
+    <li>There are 7: Important, To do, Review, Done, Work, Personal and Archive. Rename them in <span class="ui">Rename tags…</span>.</li>
+    <li>They follow the file when GestionCarp renames, organizes or moves it.</li>
+    <li><span class="ui">Search contents</span> (bottom right) turns reading the text of documents on or off.</li>
   </ul>
   <div class="tip">The same instant filter is in the <b>Explorer</b> (filters the tree and expands the folders containing what was found) and in the <b>Renamer</b> (filters the list; “Rename” still applies to the whole list).</div>
 </section>
@@ -991,6 +1045,7 @@ article{display:none}article.on{display:block}
     <li><a href="#pt-organizar">🗂 Organizar</a></li>
     <li><a href="#pt-vigilar">👁 Vigiar pastas</a></li>
     <li><a href="#pt-limpiar">🧹 Limpar</a></li>
+    <li><a href="#pt-copias">🔄 Cópias de segurança</a></li>
     <li><a href="#pt-buscar">🔎 Buscar</a></li>
     <li><a href="#pt-atajos">⌨️ Atalhos de teclado</a></li>
     <li><a href="#pt-deshacer">↶ Desfazer e segurança</a></li>
@@ -1323,6 +1378,23 @@ article{display:none}article.on{display:block}
   <div class="tip warn">Em <b>pendrives e unidades de rede</b> o Windows não tem Lixeira: ali se apaga definitivamente. O GestionCarp avisa antes.</div>
 </section>
 
+<section id="pt-copias">
+  <h2>🔄 Cópias de segurança</h2>
+  <p>Copia uma pasta para um disco externo e a mantém em dia: <b>cada vez que você conecta esse disco, copia sozinha</b> o que é novo ou mudou.</p>
+  <ol class="steps">
+    <li>Abra a aba <span class="ui">🔄 Cópias</span> e clique em <span class="ui">＋ Nova cópia…</span>.</li>
+    <li>Escolha a pasta a proteger (por exemplo, <i>Fotos</i>) e depois uma pasta do disco externo.</li>
+    <li>Clique em <span class="ui">▶ Copiar agora</span> na primeira vez. Depois, basta conectar o disco.</li>
+  </ol>
+  <ul>
+    <li>O disco é reconhecido pelo <b>nome e tamanho</b>: não importa se o Windows der outra letra.</li>
+    <li><b>Nada se perde</b>: o que você apaga da origem e as versões anteriores do que muda ficam em <code>_GestionCarp_borrados\data</code> dentro do disco.</li>
+    <li>Cada arquivo é copiado para um temporário e depois colocado: se desconectar o disco no meio, nada fica quebrado.</li>
+    <li><span class="ui">🔍 Ver o que será copiado</span> mostra quantos arquivos novos, alterados e separados há antes de começar.</li>
+    <li>Funciona também com a janela fechada, na bandeja do sistema, e avisa ao terminar.</li>
+  </ul>
+</section>
+
 <section id="pt-buscar">
   <h2>🔎 Buscar</h2>
   <p>Funciona como o <b>Everything</b>: você digita e a lista vai ficando só com o que corresponde, na hora, sem clicar em nada.</p>
@@ -1346,6 +1418,8 @@ article{display:none}article.on{display:block}
     <tr><td><code>folder:</code> <code>file:</code></td><td>só pastas ou só arquivos</td></tr>
       <tr><td><code>doc:contrato</code></td><td>documentos (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB) cujo <b>título ou autor</b> o contém</td></tr>
     <tr><td><code>titulo:relatorio</code> <code>autor:silva</code></td><td>só no título ou só no autor</td></tr>
+      <tr><td><code>conteudo:aluguel</code></td><td>documentos com essa palavra <b>no texto</b> (PDF, Word, Excel, PowerPoint, LibreOffice, EPUB, TXT, legendas)</td></tr>
+    <tr><td><code>tag:importante</code> <code>tag:vermelho</code> <code>tag:</code></td><td>o que tem essa etiqueta (ou qualquer uma)</td></tr>
   </table>
   <p>Não diferencia maiúsculas nem acentos: <code>cancao</code> encontra «Canção». Podem ser combinados: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
   <ul>
@@ -1362,6 +1436,13 @@ article{display:none}article.on{display:block}
   <ul>
     <li><span class="ui">⭐</span> salva pesquisas para repeti-las com um clique. Pressione <kbd>Ctrl</kbd>+<kbd>D</kbd> (ou <span class="ui">Salvar a pesquisa atual…</span>) e dê um nome. Vêm alguns exemplos: vídeos com mais de 1 GB, modificado hoje, legendas, fotos deste ano…</li>
     <li><span class="ui">🕘</span> mostra suas últimas 30 pesquisas. Fica salva a pesquisa final (não cada letra), quando você abre um resultado ou a deixa parada alguns segundos.</li>
+  </ul>
+  <h3>🏷 Etiquetas de cores</h3>
+  <ul>
+    <li>Botão direito num resultado (ou na árvore do Explorador) → <span class="ui">🏷 Etiquetas</span> → escolha uma cor. Aparecem como pontinhos ao lado do nome.</li>
+    <li>São 7: Importante, Pendente, Revisar, Feito, Trabalho, Pessoal e Arquivo. Mude os nomes em <span class="ui">Mudar nomes…</span>.</li>
+    <li>Acompanham o arquivo quando o GestionCarp o renomeia, organiza ou move.</li>
+    <li><span class="ui">Buscar no conteúdo</span> (embaixo à direita) ativa ou desativa a leitura do texto dos documentos.</li>
   </ul>
   <div class="tip">O mesmo filtro instantâneo está no <b>Explorador</b> (filtra a árvore e expande as pastas onde está o encontrado) e no <b>Renomeador</b> (filtra a lista; «Renomear» continua valendo para a lista toda).</div>
 </section>
