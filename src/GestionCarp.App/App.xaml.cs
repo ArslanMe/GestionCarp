@@ -25,6 +25,7 @@ public partial class App : Application
         Settings = AppSettings.Load();
         Loc.Current.Language = Loc.FromCode(string.IsNullOrEmpty(Settings.Language) ? null : Settings.Language);
         Loc.Current.ApplyCulture();
+        ThemeService.Initialize(ThemeService.Parse(Settings.Theme));
         Updater.CleanupPreviousVersion();
         RefreshShellIntegration();
 

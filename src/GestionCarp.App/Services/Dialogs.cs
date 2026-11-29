@@ -70,6 +70,8 @@ public static class Dialogs
             FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
             FontSize = 13,
         };
+        window.SetResourceReference(Window.BackgroundProperty, "CardBrush");
+        window.SetResourceReference(Window.ForegroundProperty, "TextBrush");
         ok.Click += (_, _) => window.DialogResult = true;
         window.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
         return window.ShowDialog() == true ? input.Text.Trim() : null;

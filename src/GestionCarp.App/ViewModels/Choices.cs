@@ -89,6 +89,22 @@ public static class Choices
         new Choice(KeepPolicy.ShortestPath, "keep_shortest"),
     };
 
+    public static IReadOnlyList<Choice> TreeSorts { get; } = new[]
+    {
+        new Choice(false, "tree_sort_name"),
+        new Choice(true, "tree_sort_size"),
+    };
+
+    public static IReadOnlyList<Choice> MinSizes { get; } = new[]
+    {
+        new Choice(0L, "size_all"),
+        new Choice(1L << 20, "size_1mb"),
+        new Choice(10L << 20, "size_10mb"),
+        new Choice(100L << 20, "size_100mb"),
+        new Choice(500L << 20, "size_500mb"),
+        new Choice(1L << 30, "size_1gb"),
+    };
+
     public static IReadOnlyList<Choice> SubtitleModes { get; } = new[]
     {
         new Choice(SubtitleMatchMode.ByEpisode, "submode_episode"),

@@ -20,7 +20,7 @@
                 <Button Content="{l:Tr btn_undo}" Command="{Binding UndoCommand}" ToolTip="{Binding UndoDescription}"/>
                 <Button Content="{l:Tr struct_create}" Command="{Binding CreateCommand}" Style="{StaticResource PrimaryButton}" Margin="0"/>
             </StackPanel>
-            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
         </DockPanel>
 
         <Grid>
@@ -49,19 +49,19 @@
                 <Grid>
                     <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                               CanUserSortColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                              HeadersVisibility="Column" GridLinesVisibility="None" Background="White" BorderThickness="0">
+                              HeadersVisibility="Column" GridLinesVisibility="None" BorderThickness="0">
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow">
                                 <Setter Property="ToolTip" Value="{Binding Message}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static st:StructureStatus.Create}">
-                                        <Setter Property="Background" Value="{StaticResource ReadyRowBrush}"/>
+                                        <Setter Property="Background" Value="{DynamicResource ReadyRowBrush}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static st:StructureStatus.Error}">
-                                        <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                                        <Setter Property="Background" Value="{DynamicResource ErrorRowBrush}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static st:StructureStatus.Skipped}">
-                                        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

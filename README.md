@@ -13,6 +13,8 @@ para que el reproductor los cargue solo.
 - Exportación en **texto (árbol)**, **Markdown**, **JSON**, **HTML** (página con carpetas plegables),
   **Excel** (.xlsx, una fila por elemento con filtros) y **Word** (.docx), con tamaños, fechas y totales opcionales.
   Botón **Copiar al portapapeles** y **Guardar como…**. Si seleccionas una subcarpeta, se exporta solo esa.
+- **¿Qué ocupa más?**: barras con el porcentaje de cada carpeta y archivo, orden por tamaño, filtro de tamaño mínimo
+  y estadísticas por tipo de archivo con los 25 archivos más grandes.
 - **Usar como plantilla**: lleva las carpetas a la pestaña *Crear carpetas* para repetir la estructura en otro sitio.
 
   ```
@@ -29,6 +31,7 @@ para que el reproductor los cargue solo.
     sustituyendo el nombre, reinicio por carpeta para temporadas).
   - **Plantilla de series**: `{serie} - T{temp:00}E{ep:00} - {titulo}` → `Mi Serie - T01E05 - Piloto`.
     Detecta temporada y episodio en el nombre (o la temporada en carpetas como `Temporada 2`).
+    Con **títulos reales** de TVMaze: `bb.S05E14.1080p.mkv` → `Breaking Bad - T05E14 - Ozymandias.mkv`.
   - **Limpiar nombres**: `[Grupo] Mi.Serie.S01E02.1080p.WEB-DL.x264-XYZ` → `Mi Serie S01E02`.
   - **Metadatos**: `{fecha:yyyy-MM-dd HH.mm.ss}` o `{pista:00} - {titulo}` con datos internos de fotos (EXIF de
     JPEG, PNG), música (MP3, FLAC, M4A) y vídeo (MP4, MOV): fecha, cámara, resolución, artista, álbum, duración…
@@ -67,9 +70,18 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Marca automáticamente las copias sobrantes (conservando la más antigua, la más reciente o la de ruta más corta)
   y las envía a la **Papelera de reciclaje**.
 
+### 🔎 Buscar (al estilo de Everything)
+- Resultados **instantáneos mientras escribes**: un índice de nombres de archivo (guardado en disco y actualizado
+  solo con los avisos de Windows) permite filtrar cientos de miles de archivos en milisegundos.
+- Sintaxis de Everything: espacio = Y, `|` = O, `!` = NO, `"frase"`, `*.mkv`, `\carpeta\`, `ext:`, `size:`, `dm:`,
+  `folder:`, `file:`. Ignora mayúsculas y tildes.
+- El mismo filtro en el árbol del Explorador y en la lista del Renombrador.
+
 ### General
+- **Atajos de teclado**: Ctrl+F, Ctrl+1…7, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
+- **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.
 - Interfaz en **español, inglés y portugués** (menú *Idioma*); el cambio es inmediato y se recuerda.
 - **Buscar actualizaciones** (menú *Ayuda*): compara tu versión con la última publicada en GitHub y, si hay una
   nueva, la descarga, sustituye el programa y lo reinicia. Puede comprobarse automáticamente al iniciar.
@@ -89,7 +101,7 @@ Si Windows muestra «Windows protegió su PC» (el programa no está firmado), p
 
 ## Compilar desde el código
 
-Requiere el [SDK de .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0).
+Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) (la versión exacta está en `global.json`).
 
 ```bash
 dotnet test

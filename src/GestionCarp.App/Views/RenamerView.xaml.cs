@@ -11,6 +11,22 @@ public partial class RenamerView : UserControl
 
     private RenamerViewModel? ViewModel => DataContext as RenamerViewModel;
 
+    /// <summary>Ctrl+F / F3: ir al filtro de la lista.</summary>
+    public void FocusFilter()
+    {
+        FilterBox.Focus();
+        FilterBox.SelectAll();
+    }
+
+    private void OnFilterKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && ViewModel is { } vm)
+        {
+            vm.ListFilter = "";
+            e.Handled = true;
+        }
+    }
+
     private void OnDragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;

@@ -30,6 +30,8 @@ public sealed class RenamerViewModel : ObservableObject
     private string _addFilter = "";
     private string _summary = "";
     private bool _suspendRefresh;
+    private string _listFilter = "";
+    private GestionCarp.Core.Search.SearchQuery? _listQuery;
 
     public RenamerViewModel(RenameService service)
     {
@@ -37,6 +39,8 @@ public sealed class RenamerViewModel : ObservableObject
         _service.FilesChanged += (_, executed) => OnFilesChanged(executed);
         _service.HistoryChanged += (_, _) => OnPropertyChanged(nameof(UndoDescription));
 
+        System.Windows.Data.CollectionViewSource.GetDefaultView(Items).Filter = item =>
+            _listQuery is null || (item is RenameRowViewModel row && _listQuery.IsMatch(row.OriginalName, row.IsDirectory, fullPath: row.Path));
         Rules.CollectionChanged += OnRulesChanged;
         Items.CollectionChanged += (_, _) =>
         {
@@ -57,6 +61,8 @@ public sealed class RenamerViewModel : ObservableObject
         MoveItemsUpCommand = new RelayCommand(p => MoveItems(p as IList, -1), p => p is IList { Count: > 0 });
         MoveItemsDownCommand = new RelayCommand(p => MoveItems(p as IList, 1), p => p is IList { Count: > 0 });
 
+        SearchShowCommand = new RelayCommand(p => { if (p is SeriesTemplateRule rule) SearchShow(rule); }, p => p is SeriesTemplateRule);
+        ClearShowCommand = new RelayCommand(p => { if (p is SeriesTemplateRule rule) { rule.ShowId = null; rule.ShowName = ""; } }, p => p is SeriesTemplateRule);
         LoadPresetCommand = new RelayCommand(LoadPreset, () => SelectedPreset is not null);
         SavePresetCommand = new RelayCommand(SavePreset, () => Rules.Count > 0);
         DeletePresetCommand = new RelayCommand(DeletePreset, () => SelectedPreset is not null);
@@ -84,6 +90,8 @@ public sealed class RenamerViewModel : ObservableObject
     public ICommand SortCommand { get; }
     public ICommand MoveItemsUpCommand { get; }
     public ICommand MoveItemsDownCommand { get; }
+    public ICommand SearchShowCommand { get; }
+    public ICommand ClearShowCommand { get; }
     public ICommand LoadPresetCommand { get; }
     public ICommand SavePresetCommand { get; }
     public ICommand DeletePresetCommand { get; }
@@ -135,6 +143,23 @@ public sealed class RenamerViewModel : ObservableObject
     public string AddFilter { get => _addFilter; set => SetProperty(ref _addFilter, value); }
 
     public string Summary { get => _summary; private set => SetProperty(ref _summary, value); }
+
+    /// <summary>Filtra lo que se ve en la lista (renombrar sigue afectando a toda la lista).</summary>
+    public string ListFilter
+    {
+        get => _listFilter;
+        set
+        {
+            if (!SetProperty(ref _listFilter, value ?? "")) return;
+            _listQuery = _listFilter.Trim().Length == 0 ? null : GestionCarp.Core.Search.SearchQuery.Parse(_listFilter);
+            System.Windows.Data.CollectionViewSource.GetDefaultView(Items).Refresh();
+            OnPropertyChanged(nameof(FilterInfo));
+        }
+    }
+
+    public string FilterInfo => _listQuery is null
+        ? ""
+        : L.F("filter_showing", Items.Count(i => _listQuery.IsMatch(i.OriginalName, i.IsDirectory, fullPath: i.Path)), Items.Count);
     public string UndoDescription => _service.UndoDescription;
 
     // ---------- Reglas ----------
@@ -163,6 +188,58 @@ public sealed class RenamerViewModel : ObservableObject
         return string.IsNullOrEmpty(folder) ? "" : Path.GetFileName(folder) + " - ";
     }
 
+    // ---------- Títulos reales (TVMaze) ----------
+
+    private void SearchShow(SeriesTemplateRule rule)
+    {
+        var window = new Views.ShowSearchWindow(GuessSeriesName(rule));
+        if (System.Windows.Application.Current.MainWindow is { IsLoaded: true } owner) window.Owner = owner;
+        if (window.ShowDialog() != true || window.SelectedShow is not { } show) return;
+
+        rule.ShowId = show.Id;
+        rule.ShowName = show.Name;
+        // Sin marcador de título la serie elegida no tendría efecto: se añade al final.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(rule.Template, @"\{(titulo|título|title)(:[^}]*)?\}", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            rule.Template = rule.Template.TrimEnd() + (Loc.Current.Language == AppLanguage.English ? " - {title}" : " - {titulo}");
+        Refresh();
+    }
+
+    /// <summary>Propone qué buscar: el nombre escrito, el de la serie elegida, o lo que va antes del episodio en el primer archivo.</summary>
+    private string GuessSeriesName(SeriesTemplateRule rule)
+    {
+        if (rule.SeriesName.Trim().Length > 0) return rule.SeriesName.Trim();
+        if (rule.ShowName.Length > 0) return rule.ShowName;
+        var first = Items.FirstOrDefault(i => !i.IsDirectory);
+        if (first is null) return "";
+        string stem = Path.GetFileNameWithoutExtension(first.OriginalName);
+        var match = GestionCarp.Core.Subtitles.EpisodeDetector.Match(stem);
+        string guess = match is { Start: > 0 } m ? stem[..m.Start] : "";
+        guess = NameCleaner.Tidy(NameCleaner.ReplaceSeparators(NameCleaner.RemoveReleaseTags(NameCleaner.RemoveBrackets(guess))));
+        if (guess.Length > 0) return guess;
+        string folder = first.Folder;
+        if (GestionCarp.Core.Subtitles.EpisodeDetector.SeasonFromFolder(Path.GetFileName(folder)) is not null)
+            folder = Path.GetDirectoryName(folder) ?? folder;
+        return Path.GetFileName(folder);
+    }
+
+    /// <summary>Al cargar un preset con una serie elegida, se descargan sus títulos en segundo plano.</summary>
+    private async void EnsureEpisodeGuides()
+    {
+        foreach (var rule in Rules.OfType<SeriesTemplateRule>().Where(r => r.ShowId is not null).ToList())
+        {
+            if (GestionCarp.Core.Series.EpisodeGuideCache.Get(rule.ShowId!.Value) is not null) continue;
+            try
+            {
+                await TvMazeService.GetGuideAsync(rule.ShowId.Value, rule.ShowName);
+                Refresh();
+            }
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or System.Threading.Tasks.TaskCanceledException or System.Text.Json.JsonException)
+            {
+                Summary = L.F("show_error", ex.Message);
+            }
+        }
+    }
+
     // ---------- Presets ----------
 
     private void ReloadPresetNames(string? select = null)
@@ -186,6 +263,7 @@ public sealed class RenamerViewModel : ObservableObject
         }
         SelectedRule = Rules.FirstOrDefault();
         Refresh();
+        EnsureEpisodeGuides();
     }
 
     private void LoadPreset()

@@ -79,11 +79,8 @@ internal static class OfficeExporter
         string relative = level == 0 ? node.Name : (parentPath.Length == 0 ? node.Name : parentPath + "/" + node.Name);
         rows.Add((level, node, level == 0 ? node.Name : relative));
         if (!node.IsDirectory || (options.MaxDepth > 0 && level + 1 > options.MaxDepth)) return;
-        foreach (var child in node.Children)
-        {
-            if (!child.IsDirectory && !options.IncludeFiles) continue;
+        foreach (var child in TreeExporter.VisibleChildren(node, options))
             Collect(child, level + 1, level == 0 ? "" : relative, options, rows);
-        }
     }
 
     private static string Column(int index) => ((char)('A' + index)).ToString();
@@ -113,6 +110,8 @@ internal static class OfficeExporter
             ShowDates = options.ShowDates,
             ShowCounts = options.ShowCounts,
             MaxDepth = options.MaxDepth,
+            MinSize = options.MinSize,
+            SortBySize = options.SortBySize,
         };
         var lines = TreeExporter.Export(root, textOptions).TrimEnd().Split(Environment.NewLine);
 

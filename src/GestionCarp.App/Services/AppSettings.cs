@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
@@ -14,6 +15,15 @@ public sealed class AppSettings
     public string Language { get; set; } = "";
 
     public bool CheckUpdatesOnStartup { get; set; } = true;
+
+    /// <summary>"system" (según Windows), "light" u "dark".</summary>
+    public string Theme { get; set; } = "system";
+
+    /// <summary>Dónde busca la pestaña «Buscar». Null = todas las unidades fijas.</summary>
+    public List<string>? SearchRoots { get; set; }
+
+    /// <summary>Carpetas que no se indexan. Null = las del sistema (Windows, Archivos de programa…).</summary>
+    public List<string>? SearchExcludes { get; set; }
 
     /// <summary>El usuario activó «GestionCarp» en el menú contextual del Explorador.</summary>
     public bool ExplorerMenu { get; set; }

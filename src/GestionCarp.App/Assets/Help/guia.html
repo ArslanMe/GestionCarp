@@ -70,8 +70,10 @@ article{display:none}article.on{display:block}
     <li><a href="#es-comparar">⚖️ Comparar carpetas</a></li>
     <li><a href="#es-duplicados">👯 Duplicados</a></li>
     <li><a href="#es-integracion">Menú contextual de Windows</a></li>
+    <li><a href="#es-buscar">🔎 Buscar</a></li>
+    <li><a href="#es-atajos">⌨️ Atajos de teclado</a></li>
     <li><a href="#es-deshacer">↶ Deshacer y seguridad</a></li>
-    <li><a href="#es-ajustes">Idioma y actualizaciones</a></li>
+    <li><a href="#es-ajustes">Tema, idioma y actualizaciones</a></li>
     <li><a href="#es-faq">Preguntas frecuentes</a></li>
   </ol>
 </nav>
@@ -79,7 +81,7 @@ article{display:none}article.on{display:block}
 <section id="es-inicio">
   <h1>Guía de GestionCarp</h1>
   <p class="lead">Explora carpetas, comparte su estructura, renombra archivos por lotes y deja los subtítulos listos para el reproductor.</p>
-  <p>La aplicación tiene seis pestañas:</p>
+  <p>La aplicación tiene siete pestañas:</p>
   <table>
     <tr><th>Pestaña</th><th>Para qué sirve</th></tr>
     <tr><td class="ui">📁 Explorador y exportar</td><td>Ver el árbol de una carpeta y copiarlo o guardarlo (texto, Markdown, JSON, HTML, Excel, Word).</td></tr>
@@ -88,6 +90,7 @@ article{display:none}article.on{display:block}
     <tr><td class="ui">🧱 Crear carpetas</td><td>Crear de golpe una estructura de carpetas escrita o pegada como texto.</td></tr>
     <tr><td class="ui">⚖️ Comparar</td><td>Ver qué falta o qué es distinto entre dos carpetas y copiar lo que falta.</td></tr>
     <tr><td class="ui">👯 Duplicados</td><td>Encontrar archivos idénticos y liberar espacio enviando las copias a la Papelera.</td></tr>
+    <tr><td class="ui">🔎 Buscar</td><td>Encontrar cualquier archivo de tus discos al instante mientras escribes.</td></tr>
   </table>
   <div class="tip">Puedes <b>arrastrar</b> carpetas y archivos desde el Explorador de Windows a cualquier pestaña. Pulsa <kbd>F1</kbd> para abrir esta guía en el apartado de la pestaña en la que estés.</div>
   <div class="tip">Nada se cambia en el disco sin que veas antes una <b>vista previa</b> y lo confirmes, y todo se puede <b>deshacer</b>.</div>
@@ -121,6 +124,13 @@ article{display:none}article.on{display:block}
   </table>
   <p>Opciones de exportación: <span class="ui">Niveles</span>, <span class="ui">Archivos</span>, <span class="ui">Tamaños</span>, <span class="ui">Fechas</span> y <span class="ui">Totales por carpeta</span>. Excel y Word solo se pueden guardar (no copiar).</p>
   <div class="tip">¿Solo te interesa una parte? <b>Selecciona una subcarpeta en el árbol</b>: se exporta solo esa.</div>
+  <h3>¿Qué ocupa más espacio?</h3>
+  <ul>
+    <li>Cada elemento del árbol tiene una <b>barra</b> con el porcentaje que ocupa dentro de su carpeta.</li>
+    <li><span class="ui">Ordenar: Por tamaño</span> pone primero lo más grande.</li>
+    <li><span class="ui">Mostrar: ≥ 100 MB</span> (u otro tamaño) oculta lo pequeño, en el árbol y en lo que exportas.</li>
+    <li>La pestaña <span class="ui">📊 Estadísticas</span> muestra el espacio por tipo de archivo (vídeos, música, imágenes…) y los 25 archivos más grandes, con un botón <span class="ui">📂</span> para abrir su carpeta.</li>
+  </ul>
   <h3>Botones bajo el árbol</h3>
   <ul>
     <li><span class="ui">Renombrar archivos de esta carpeta</span>: los envía a la pestaña Renombrar.</li>
@@ -183,6 +193,14 @@ article{display:none}article.on{display:block}
   <div class="ex"><code>breaking.bad.s01e05.gray.matter.720p.mkv</code><span>→</span><code>breaking bad - T01E05 - gray matter.mkv</code></div>
   <div class="ex"><code>Mi Serie/Temporada 3/Cap 4.mkv</code><span>→</span><code>Mi Serie - T03E04.mkv</code></div>
   <div class="tip warn">Si en un nombre no se encuentra el episodio, esa fila sale en rojo y no se toca.</div>
+  <h3>📺 Títulos reales de los episodios</h3>
+  <ol class="steps">
+    <li>En la regla, pulsa <span class="ui">🔎 Buscar en TVMaze…</span>. Se propone el nombre de la serie a partir de tus archivos.</li>
+    <li>Elige la serie correcta (fíjate en el año y la cadena) y pulsa <span class="ui">Usar esta serie</span>.</li>
+    <li>Desde ese momento, <code>{titulo}</code> pone el título oficial de cada episodio.</li>
+  </ol>
+  <div class="ex"><code>bb.S05E14.1080p.WEB-DL.mkv</code><span>→</span><code>Breaking Bad - T05E14 - Ozymandias.mkv</code></div>
+  <p>Los títulos vienen de <b>TVMaze.com</b> (gratis, sin registro) y están en el idioma original de la serie, normalmente inglés. Solo hace falta internet al buscar. Si guardas la regla en un preset, recuerda la serie elegida.</p>
 </section>
 
 <section id="es-metadatos">
@@ -287,6 +305,57 @@ article{display:none}article.on{display:block}
   <div class="tip">En <b>Windows 11</b> estas opciones están dentro de <span class="ui">Mostrar más opciones</span> (o <kbd>Mayús</kbd> + clic derecho). No hace falta ser administrador; para quitarlas, desmarca la misma opción.</div>
 </section>
 
+<section id="es-buscar">
+  <h2>🔎 Buscar</h2>
+  <p>Funciona como <b>Everything</b>: escribes y la lista se va quedando solo con lo que coincide, al instante, sin pulsar nada.</p>
+  <ol class="steps">
+    <li>Abre la pestaña <span class="ui">🔎 Buscar</span> (o pulsa <kbd>Ctrl</kbd>+<kbd>F</kbd> desde cualquier pestaña sin buscador propio).</li>
+    <li>La primera vez se crea el <b>índice</b>: GestionCarp anota los nombres de tus archivos. Puede tardar unos minutos; después se guarda, se abre al momento y se mantiene al día solo.</li>
+    <li>Escribe. Con <kbd>↓</kbd> pasas a los resultados; <kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> abre la carpeta que lo contiene, <kbd>Esc</kbd> borra la búsqueda.</li>
+  </ol>
+  <table>
+    <tr><th>Escribe</th><th>Para encontrar</th></tr>
+    <tr><td><code>lost s01</code></td><td>las dos palabras, en cualquier orden (espacio = Y)</td></tr>
+    <tr><td><code>cap01|cap02</code></td><td>una u otra (<code>|</code> = O)</td></tr>
+    <tr><td><code>serie !sample</code></td><td>sin la palabra «sample» (<code>!</code> = NO)</td></tr>
+    <tr><td><code>"mi serie"</code></td><td>la frase exacta</td></tr>
+    <tr><td><code>*.mkv</code> <code>cap??.srt</code></td><td>comodines: <code>*</code> cualquier texto, <code>?</code> un carácter</td></tr>
+    <tr><td><code>\series\</code></td><td>lo que está dentro de una carpeta «series»</td></tr>
+    <tr><td><code>d:</code></td><td>lo que está en la unidad D:</td></tr>
+    <tr><td><code>ext:mkv;mp4</code></td><td>por extensión</td></tr>
+    <tr><td><code>size:&gt;1gb</code> <code>size:10mb..50mb</code></td><td>por tamaño</td></tr>
+    <tr><td><code>dm:today</code> <code>dm:7days</code> <code>dm:2024</code></td><td>por fecha de modificación</td></tr>
+    <tr><td><code>folder:</code> <code>file:</code></td><td>solo carpetas o solo archivos</td></tr>
+  </table>
+  <p>No distingue mayúsculas ni tildes: <code>cancion</code> encuentra «Canción». Se pueden combinar: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
+  <ul>
+    <li>Haz clic en una <b>columna</b> para ordenar (otro clic invierte el orden).</li>
+    <li><b>Clic derecho</b>: abrir, abrir la carpeta, copiar la ruta (<kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>C</kbd>) o el nombre (<kbd>Ctrl</kbd>+<kbd>C</kbd>), enviar al renombrador o explorar la carpeta.</li>
+    <li><span class="ui">📍 Ubicaciones</span>: por defecto se indexan todas las unidades, <b>excepto las carpetas del sistema</b> (Windows, Archivos de programa, AppData…). Puedes añadir o quitar unidades y carpetas.</li>
+    <li>Marca <span class="ui">Ruta completa</span> para que las palabras se busquen también en la carpeta.</li>
+  </ul>
+  <div class="tip">El mismo filtro instantáneo está en el <b>Explorador</b> (filtra el árbol y despliega las carpetas donde está lo encontrado) y en el <b>Renombrador</b> (filtra la lista; «Renombrar» sigue aplicándose a toda la lista).</div>
+</section>
+
+<section id="es-atajos">
+  <h2>⌨️ Atajos de teclado</h2>
+  <table>
+    <tr><th>Tecla</th><th>Qué hace</th></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> o <kbd>F3</kbd></td><td>Ir al buscador: filtra el árbol o la lista, o abre la pestaña Buscar</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>7</kbd></td><td>Cambiar de pestaña</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Elegir carpeta (en la pestaña actual)</td></tr>
+    <tr><td><kbd>F5</kbd></td><td>Analizar / volver a comparar / actualizar</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Acción principal: Renombrar, Renombrar subtítulos, Crear… (en Buscar: abrir la carpeta)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Deshacer la última operación</td></tr>
+    <tr><td><kbd>Supr</kbd></td><td>Quitar de la lista del Renombrador (no borra archivos)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Borrar la búsqueda o el filtro</td></tr>
+    <tr><td><kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>En Buscar: abrir / abrir la carpeta</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>C</kbd></td><td>En Buscar: copiar la ruta completa</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Esta guía, en el apartado de la pestaña actual</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td>Salir</td></tr>
+  </table>
+</section>
+
 <section id="es-deshacer">
   <h2>↶ Deshacer y seguridad</h2>
   <ul>
@@ -298,8 +367,9 @@ article{display:none}article.on{display:block}
 </section>
 
 <section id="es-ajustes">
-  <h2>Idioma y actualizaciones</h2>
+  <h2>Tema, idioma y actualizaciones</h2>
   <ul>
+    <li><span class="ui">Ver</span>: <b>tema claro, oscuro o según Windows</b> (cambia solo cuando Windows cambia). Se aplica al momento.</li>
     <li><span class="ui">Idioma</span>: Español, English o Português. El cambio es inmediato y se recuerda.</li>
     <li><span class="ui">Ayuda → Buscar actualizaciones…</span>: compara tu versión con la última publicada; si hay una nueva, la descarga, sustituye el programa y lo reinicia. Con <span class="ui">Buscar actualizaciones al iniciar</span> lo comprueba sola (si no hay internet, no avisa).</li>
     <li><span class="ui">Ayuda → Acerca de</span>: versión instalada, autor y licencia.</li>
@@ -346,8 +416,10 @@ article{display:none}article.on{display:block}
     <li><a href="#en-comparar">⚖️ Compare folders</a></li>
     <li><a href="#en-duplicados">👯 Duplicates</a></li>
     <li><a href="#en-integracion">Windows context menu</a></li>
+    <li><a href="#en-buscar">🔎 Search</a></li>
+    <li><a href="#en-atajos">⌨️ Keyboard shortcuts</a></li>
     <li><a href="#en-deshacer">↶ Undo and safety</a></li>
-    <li><a href="#en-ajustes">Language and updates</a></li>
+    <li><a href="#en-ajustes">Theme, language and updates</a></li>
     <li><a href="#en-faq">FAQ</a></li>
   </ol>
 </nav>
@@ -355,7 +427,7 @@ article{display:none}article.on{display:block}
 <section id="en-inicio">
   <h1>GestionCarp guide</h1>
   <p class="lead">Explore folders, share their structure, batch-rename files and get subtitles ready for your player.</p>
-  <p>The app has six tabs:</p>
+  <p>The app has seven tabs:</p>
   <table>
     <tr><th>Tab</th><th>What it is for</th></tr>
     <tr><td class="ui">📁 Explorer and export</td><td>See a folder's tree and copy or save it (text, Markdown, JSON, HTML, Excel, Word).</td></tr>
@@ -364,6 +436,7 @@ article{display:none}article.on{display:block}
     <tr><td class="ui">🧱 Create folders</td><td>Create a whole folder structure typed or pasted as text.</td></tr>
     <tr><td class="ui">⚖️ Compare</td><td>See what is missing or different between two folders and copy what is missing.</td></tr>
     <tr><td class="ui">👯 Duplicates</td><td>Find identical files and free up space by sending the copies to the Recycle Bin.</td></tr>
+    <tr><td class="ui">🔎 Search</td><td>Find any file on your drives instantly as you type.</td></tr>
   </table>
   <div class="tip">You can <b>drag</b> folders and files from Windows Explorer onto any tab. Press <kbd>F1</kbd> to open this guide at the section for the tab you are on.</div>
   <div class="tip">Nothing changes on disk until you have seen a <b>preview</b> and confirmed it, and everything can be <b>undone</b>.</div>
@@ -397,6 +470,13 @@ article{display:none}article.on{display:block}
   </table>
   <p>Export options: <span class="ui">Levels</span>, <span class="ui">Files</span>, <span class="ui">Sizes</span>, <span class="ui">Dates</span> and <span class="ui">Totals per folder</span>. Excel and Word can only be saved (not copied).</p>
   <div class="tip">Only need part of it? <b>Select a subfolder in the tree</b>: only that one is exported.</div>
+  <h3>What takes up the most space?</h3>
+  <ul>
+    <li>Every item in the tree has a <b>bar</b> with the percentage it takes inside its folder.</li>
+    <li><span class="ui">Sort: By size</span> puts the biggest first.</li>
+    <li><span class="ui">Show: ≥ 100 MB</span> (or another size) hides small items, in the tree and in the export.</li>
+    <li>The <span class="ui">📊 Statistics</span> tab shows the space by file type (videos, music, images…) and the 25 largest files, with a <span class="ui">📂</span> button to open their folder.</li>
+  </ul>
   <h3>Buttons under the tree</h3>
   <ul>
     <li><span class="ui">Rename files in this folder</span>: sends them to the Rename tab.</li>
@@ -459,6 +539,14 @@ article{display:none}article.on{display:block}
   <div class="ex"><code>breaking.bad.s01e05.gray.matter.720p.mkv</code><span>→</span><code>breaking bad - S01E05 - gray matter.mkv</code></div>
   <div class="ex"><code>My Show/Season 3/Episode 4.mkv</code><span>→</span><code>My Show - S03E04.mkv</code></div>
   <div class="tip warn">If no episode is found in a name, that row turns red and is left untouched.</div>
+  <h3>📺 Real episode titles</h3>
+  <ol class="steps">
+    <li>In the rule, press <span class="ui">🔎 Search TVMaze…</span>. The series name is suggested from your files.</li>
+    <li>Pick the right series (check the year and network) and press <span class="ui">Use this series</span>.</li>
+    <li>From then on, <code>{title}</code> uses each episode's official title.</li>
+  </ol>
+  <div class="ex"><code>bb.S05E14.1080p.WEB-DL.mkv</code><span>→</span><code>Breaking Bad - S05E14 - Ozymandias.mkv</code></div>
+  <p>Titles come from <b>TVMaze.com</b> (free, no sign-up) and are in the series' original language, usually English. Internet is only needed when searching. If you save the rule in a preset, the chosen series is remembered.</p>
 </section>
 
 <section id="en-metadatos">
@@ -563,6 +651,57 @@ article{display:none}article.on{display:block}
   <div class="tip">On <b>Windows 11</b> these options are under <span class="ui">Show more options</span> (or <kbd>Shift</kbd> + right-click). No administrator rights needed; to remove them, uncheck the same option.</div>
 </section>
 
+<section id="en-buscar">
+  <h2>🔎 Search</h2>
+  <p>It works like <b>Everything</b>: as you type, the list keeps only what matches, instantly, without pressing anything.</p>
+  <ol class="steps">
+    <li>Open the <span class="ui">🔎 Search</span> tab (or press <kbd>Ctrl</kbd>+<kbd>F</kbd> from any tab without its own filter).</li>
+    <li>The first time, the <b>index</b> is built: GestionCarp records your file names. It can take a few minutes; then it is saved, opens instantly and keeps itself up to date.</li>
+    <li>Type. <kbd>↓</kbd> moves to the results; <kbd>Enter</kbd> opens, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> opens the containing folder, <kbd>Esc</kbd> clears the search.</li>
+  </ol>
+  <table>
+    <tr><th>Type</th><th>To find</th></tr>
+    <tr><td><code>lost s01</code></td><td>both words, in any order (space = AND)</td></tr>
+    <tr><td><code>ep01|ep02</code></td><td>either one (<code>|</code> = OR)</td></tr>
+    <tr><td><code>show !sample</code></td><td>without the word “sample” (<code>!</code> = NOT)</td></tr>
+    <tr><td><code>"my show"</code></td><td>the exact phrase</td></tr>
+    <tr><td><code>*.mkv</code> <code>ep??.srt</code></td><td>wildcards: <code>*</code> any text, <code>?</code> one character</td></tr>
+    <tr><td><code>\series\</code></td><td>items inside a “series” folder</td></tr>
+    <tr><td><code>d:</code></td><td>items on drive D:</td></tr>
+    <tr><td><code>ext:mkv;mp4</code></td><td>by extension</td></tr>
+    <tr><td><code>size:&gt;1gb</code> <code>size:10mb..50mb</code></td><td>by size</td></tr>
+    <tr><td><code>dm:today</code> <code>dm:7days</code> <code>dm:2024</code></td><td>by date modified</td></tr>
+    <tr><td><code>folder:</code> <code>file:</code></td><td>only folders or only files</td></tr>
+  </table>
+  <p>Case and accents are ignored: <code>cancion</code> finds “Canción”. They can be combined: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
+  <ul>
+    <li>Click a <b>column</b> to sort (click again to reverse).</li>
+    <li><b>Right-click</b>: open, open folder, copy the path (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>) or the name (<kbd>Ctrl</kbd>+<kbd>C</kbd>), send to the renamer or explore the folder.</li>
+    <li><span class="ui">📍 Locations</span>: by default every drive is indexed <b>except system folders</b> (Windows, Program Files, AppData…). You can add or remove drives and folders.</li>
+    <li>Check <span class="ui">Full path</span> to match the words in the folder too.</li>
+  </ul>
+  <div class="tip">The same instant filter is in the <b>Explorer</b> (filters the tree and expands the folders containing what was found) and in the <b>Renamer</b> (filters the list; “Rename” still applies to the whole list).</div>
+</section>
+
+<section id="en-atajos">
+  <h2>⌨️ Keyboard shortcuts</h2>
+  <table>
+    <tr><th>Key</th><th>What it does</th></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>F3</kbd></td><td>Go to the search box: filters the tree or list, or opens the Search tab</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>7</kbd></td><td>Switch tab</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Choose folder (in the current tab)</td></tr>
+    <tr><td><kbd>F5</kbd></td><td>Scan / compare again / refresh</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Main action: Rename, Rename subtitles, Create… (in Search: open folder)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo the last operation</td></tr>
+    <tr><td><kbd>Del</kbd></td><td>Remove from the Renamer list (does not delete files)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Clear the search or the filter</td></tr>
+    <tr><td><kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>In Search: open / open folder</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></td><td>In Search: copy the full path</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>This guide, at the current tab's section</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td>Exit</td></tr>
+  </table>
+</section>
+
 <section id="en-deshacer">
   <h2>↶ Undo and safety</h2>
   <ul>
@@ -574,8 +713,9 @@ article{display:none}article.on{display:block}
 </section>
 
 <section id="en-ajustes">
-  <h2>Language and updates</h2>
+  <h2>Theme, language and updates</h2>
   <ul>
+    <li><span class="ui">View</span>: <b>light, dark or Windows theme</b> (follows Windows when it changes). Applied instantly.</li>
     <li><span class="ui">Language</span>: Español, English or Português. The change is immediate and remembered.</li>
     <li><span class="ui">Help → Check for updates…</span>: compares your version with the latest published one; if there is a new one, it downloads it, replaces the program and restarts it. With <span class="ui">Check for updates at startup</span> it checks on its own (no message when offline).</li>
     <li><span class="ui">Help → About</span>: installed version, author and license.</li>
@@ -622,8 +762,10 @@ article{display:none}article.on{display:block}
     <li><a href="#pt-comparar">⚖️ Comparar pastas</a></li>
     <li><a href="#pt-duplicados">👯 Duplicados</a></li>
     <li><a href="#pt-integracion">Menu de contexto do Windows</a></li>
+    <li><a href="#pt-buscar">🔎 Buscar</a></li>
+    <li><a href="#pt-atajos">⌨️ Atalhos de teclado</a></li>
     <li><a href="#pt-deshacer">↶ Desfazer e segurança</a></li>
-    <li><a href="#pt-ajustes">Idioma e atualizações</a></li>
+    <li><a href="#pt-ajustes">Tema, idioma e atualizações</a></li>
     <li><a href="#pt-faq">Perguntas frequentes</a></li>
   </ol>
 </nav>
@@ -631,7 +773,7 @@ article{display:none}article.on{display:block}
 <section id="pt-inicio">
   <h1>Guia do GestionCarp</h1>
   <p class="lead">Explore pastas, compartilhe sua estrutura, renomeie arquivos em lote e deixe as legendas prontas para o player.</p>
-  <p>O aplicativo tem seis abas:</p>
+  <p>O aplicativo tem sete abas:</p>
   <table>
     <tr><th>Aba</th><th>Para que serve</th></tr>
     <tr><td class="ui">📁 Explorador e exportar</td><td>Ver a árvore de uma pasta e copiá-la ou salvá-la (texto, Markdown, JSON, HTML, Excel, Word).</td></tr>
@@ -640,6 +782,7 @@ article{display:none}article.on{display:block}
     <tr><td class="ui">🧱 Criar pastas</td><td>Criar de uma vez uma estrutura de pastas digitada ou colada como texto.</td></tr>
     <tr><td class="ui">⚖️ Comparar</td><td>Ver o que falta ou o que é diferente entre duas pastas e copiar o que falta.</td></tr>
     <tr><td class="ui">👯 Duplicados</td><td>Encontrar arquivos idênticos e liberar espaço enviando as cópias para a Lixeira.</td></tr>
+    <tr><td class="ui">🔎 Buscar</td><td>Encontrar qualquer arquivo dos seus discos na hora, enquanto digita.</td></tr>
   </table>
   <div class="tip">Você pode <b>arrastar</b> pastas e arquivos do Explorador do Windows para qualquer aba. Pressione <kbd>F1</kbd> para abrir este guia na seção da aba em que você está.</div>
   <div class="tip">Nada muda no disco sem que você veja antes uma <b>prévia</b> e confirme, e tudo pode ser <b>desfeito</b>.</div>
@@ -673,6 +816,13 @@ article{display:none}article.on{display:block}
   </table>
   <p>Opções de exportação: <span class="ui">Níveis</span>, <span class="ui">Arquivos</span>, <span class="ui">Tamanhos</span>, <span class="ui">Datas</span> e <span class="ui">Totais por pasta</span>. Excel e Word só podem ser salvos (não copiados).</p>
   <div class="tip">Só precisa de uma parte? <b>Selecione uma subpasta na árvore</b>: só ela é exportada.</div>
+  <h3>O que ocupa mais espaço?</h3>
+  <ul>
+    <li>Cada item da árvore tem uma <b>barra</b> com a porcentagem que ocupa dentro da sua pasta.</li>
+    <li><span class="ui">Ordenar: Por tamanho</span> coloca primeiro o maior.</li>
+    <li><span class="ui">Mostrar: ≥ 100 MB</span> (ou outro tamanho) oculta o que é pequeno, na árvore e na exportação.</li>
+    <li>A aba <span class="ui">📊 Estatísticas</span> mostra o espaço por tipo de arquivo (vídeos, música, imagens…) e os 25 maiores arquivos, com um botão <span class="ui">📂</span> para abrir a pasta.</li>
+  </ul>
   <h3>Botões abaixo da árvore</h3>
   <ul>
     <li><span class="ui">Renomear arquivos desta pasta</span>: envia-os para a aba Renomear.</li>
@@ -735,6 +885,14 @@ article{display:none}article.on{display:block}
   <div class="ex"><code>breaking.bad.s01e05.gray.matter.720p.mkv</code><span>→</span><code>breaking bad - T01E05 - gray matter.mkv</code></div>
   <div class="ex"><code>Minha Série/Temporada 3/Episódio 4.mkv</code><span>→</span><code>Minha Série - T03E04.mkv</code></div>
   <div class="tip warn">Se o episódio não for encontrado num nome, essa linha fica vermelha e não é alterada.</div>
+  <h3>📺 Títulos reais dos episódios</h3>
+  <ol class="steps">
+    <li>Na regra, clique em <span class="ui">🔎 Procurar no TVMaze…</span>. O nome da série é sugerido a partir dos seus arquivos.</li>
+    <li>Escolha a série correta (confira o ano e o canal) e clique em <span class="ui">Usar esta série</span>.</li>
+    <li>A partir daí, <code>{titulo}</code> usa o título oficial de cada episódio.</li>
+  </ol>
+  <div class="ex"><code>bb.S05E14.1080p.WEB-DL.mkv</code><span>→</span><code>Breaking Bad - T05E14 - Ozymandias.mkv</code></div>
+  <p>Os títulos vêm do <b>TVMaze.com</b> (grátis, sem cadastro) e estão no idioma original da série, geralmente inglês. Só precisa de internet ao procurar. Se salvar a regra num preset, a série escolhida é lembrada.</p>
 </section>
 
 <section id="pt-metadatos">
@@ -839,6 +997,57 @@ article{display:none}article.on{display:block}
   <div class="tip">No <b>Windows 11</b> essas opções ficam em <span class="ui">Mostrar mais opções</span> (ou <kbd>Shift</kbd> + clique direito). Não precisa ser administrador; para removê-las, desmarque a mesma opção.</div>
 </section>
 
+<section id="pt-buscar">
+  <h2>🔎 Buscar</h2>
+  <p>Funciona como o <b>Everything</b>: você digita e a lista vai ficando só com o que corresponde, na hora, sem clicar em nada.</p>
+  <ol class="steps">
+    <li>Abra a aba <span class="ui">🔎 Buscar</span> (ou pressione <kbd>Ctrl</kbd>+<kbd>F</kbd> em qualquer aba sem filtro próprio).</li>
+    <li>Da primeira vez é criado o <b>índice</b>: o GestionCarp anota os nomes dos seus arquivos. Pode levar alguns minutos; depois é salvo, abre na hora e se mantém atualizado sozinho.</li>
+    <li>Digite. Com <kbd>↓</kbd> você vai para os resultados; <kbd>Enter</kbd> abre, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> abre a pasta que o contém, <kbd>Esc</kbd> limpa a busca.</li>
+  </ol>
+  <table>
+    <tr><th>Digite</th><th>Para encontrar</th></tr>
+    <tr><td><code>lost s01</code></td><td>as duas palavras, em qualquer ordem (espaço = E)</td></tr>
+    <tr><td><code>ep01|ep02</code></td><td>uma ou outra (<code>|</code> = OU)</td></tr>
+    <tr><td><code>série !sample</code></td><td>sem a palavra «sample» (<code>!</code> = NÃO)</td></tr>
+    <tr><td><code>"minha série"</code></td><td>a frase exata</td></tr>
+    <tr><td><code>*.mkv</code> <code>ep??.srt</code></td><td>curingas: <code>*</code> qualquer texto, <code>?</code> um caractere</td></tr>
+    <tr><td><code>\series\</code></td><td>o que está dentro de uma pasta «series»</td></tr>
+    <tr><td><code>d:</code></td><td>o que está na unidade D:</td></tr>
+    <tr><td><code>ext:mkv;mp4</code></td><td>por extensão</td></tr>
+    <tr><td><code>size:&gt;1gb</code> <code>size:10mb..50mb</code></td><td>por tamanho</td></tr>
+    <tr><td><code>dm:today</code> <code>dm:7days</code> <code>dm:2024</code></td><td>por data de modificação</td></tr>
+    <tr><td><code>folder:</code> <code>file:</code></td><td>só pastas ou só arquivos</td></tr>
+  </table>
+  <p>Não diferencia maiúsculas nem acentos: <code>cancao</code> encontra «Canção». Podem ser combinados: <code>\series\ ext:mkv size:&gt;1gb !sample</code>.</p>
+  <ul>
+    <li>Clique numa <b>coluna</b> para ordenar (outro clique inverte).</li>
+    <li><b>Clique direito</b>: abrir, abrir a pasta, copiar o caminho (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>) ou o nome (<kbd>Ctrl</kbd>+<kbd>C</kbd>), enviar para o renomeador ou explorar a pasta.</li>
+    <li><span class="ui">📍 Locais</span>: por padrão todas as unidades são indexadas, <b>exceto as pastas do sistema</b> (Windows, Arquivos de Programas, AppData…). Você pode adicionar ou remover unidades e pastas.</li>
+    <li>Marque <span class="ui">Caminho completo</span> para buscar as palavras também na pasta.</li>
+  </ul>
+  <div class="tip">O mesmo filtro instantâneo está no <b>Explorador</b> (filtra a árvore e expande as pastas onde está o encontrado) e no <b>Renomeador</b> (filtra a lista; «Renomear» continua valendo para a lista toda).</div>
+</section>
+
+<section id="pt-atajos">
+  <h2>⌨️ Atalhos de teclado</h2>
+  <table>
+    <tr><th>Tecla</th><th>O que faz</th></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> ou <kbd>F3</kbd></td><td>Ir para a busca: filtra a árvore ou a lista, ou abre a aba Buscar</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>7</kbd></td><td>Trocar de aba</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Escolher pasta (na aba atual)</td></tr>
+    <tr><td><kbd>F5</kbd></td><td>Analisar / comparar de novo / atualizar</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Ação principal: Renomear, Renomear legendas, Criar… (em Buscar: abrir a pasta)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Desfazer a última operação</td></tr>
+    <tr><td><kbd>Del</kbd></td><td>Remover da lista do Renomeador (não apaga arquivos)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Limpar a busca ou o filtro</td></tr>
+    <tr><td><kbd>Enter</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Em Buscar: abrir / abrir a pasta</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></td><td>Em Buscar: copiar o caminho completo</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Este guia, na seção da aba atual</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Q</kbd></td><td>Sair</td></tr>
+  </table>
+</section>
+
 <section id="pt-deshacer">
   <h2>↶ Desfazer e segurança</h2>
   <ul>
@@ -850,8 +1059,9 @@ article{display:none}article.on{display:block}
 </section>
 
 <section id="pt-ajustes">
-  <h2>Idioma e atualizações</h2>
+  <h2>Tema, idioma e atualizações</h2>
   <ul>
+    <li><span class="ui">Exibir</span>: <b>tema claro, escuro ou do Windows</b> (acompanha o Windows quando ele muda). Aplicado na hora.</li>
     <li><span class="ui">Idioma</span>: Español, English ou Português. A mudança é imediata e fica salva.</li>
     <li><span class="ui">Ajuda → Procurar atualizações…</span>: compara sua versão com a última publicada; se houver uma nova, baixa, substitui o programa e o reinicia. Com <span class="ui">Procurar atualizações ao iniciar</span> ele verifica sozinho (sem avisos se estiver sem internet).</li>
     <li><span class="ui">Ajuda → Sobre</span>: versão instalada, autor e licença.</li>

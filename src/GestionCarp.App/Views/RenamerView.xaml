@@ -177,6 +177,39 @@
                              ToolTip="{l:Tr series_default_season_tip}"/>
                 </Grid>
                 <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="{l:Tr series_help}"/>
+
+                <Border Margin="0,12,0,0" Padding="10,8" CornerRadius="8" Background="{DynamicResource PanelBrush}"
+                        BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr series_real_titles}" FontWeight="SemiBold"/>
+                        <DockPanel Margin="0,6,0,0">
+                            <Button DockPanel.Dock="Right" Content="✖" ToolTip="{l:Tr series_clear_show}" Margin="6,0,0,0"
+                                    Command="{Binding DataContext.ClearShowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Visibility="{Binding HasShow, Converter={StaticResource BoolToVisibility}}"/>
+                            <Button DockPanel.Dock="Right" Content="{l:Tr series_search_show}" Margin="6,0,0,0"
+                                    Command="{Binding DataContext.SearchShowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"/>
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{Binding ShowName}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasShow}" Value="False">
+                                                <Setter Property="Text" Value="{l:Tr series_no_show}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                                <Setter Property="FontWeight" Value="Normal"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="{l:Tr series_real_help}"/>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </DataTemplate>
 
@@ -238,7 +271,7 @@
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                 <TextBlock Text="{l:Tr preset_label}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold"/>
                 <Menu DockPanel.Dock="Right" Background="Transparent" VerticalAlignment="Center" Margin="6,0,0,0">
-                    <MenuItem Header="⋯" Padding="8,4" BorderBrush="#BBB" BorderThickness="1" ToolTip="{l:Tr preset_more}">
+                    <MenuItem Header="⋯" Padding="8,4" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1" ToolTip="{l:Tr preset_more}">
                         <MenuItem Header="{l:Tr preset_save}" Command="{Binding SavePresetCommand}"/>
                         <MenuItem Header="{l:Tr preset_delete}" Command="{Binding DeletePresetCommand}"/>
                         <Separator/>
@@ -255,7 +288,7 @@
                        Style="{StaticResource Hint}" Margin="0,2,0,6"/>
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
                 <Menu Background="Transparent" Margin="0,0,6,0" VerticalAlignment="Center">
-                    <MenuItem Header="{l:Tr ren_add_rule}" Padding="10,5" BorderBrush="#BBB" BorderThickness="1">
+                    <MenuItem Header="{l:Tr ren_add_rule}" Padding="10,5" BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1">
                         <MenuItem Header="{l:Tr ren_add_num}" Command="{Binding AddRuleCommand}" CommandParameter="Numerar"/>
                         <MenuItem Header="{l:Tr ren_add_series}" Command="{Binding AddRuleCommand}" CommandParameter="Serie"/>
                         <MenuItem Header="{l:Tr ren_add_clean}" Command="{Binding AddRuleCommand}" CommandParameter="Limpiar"/>
@@ -331,12 +364,32 @@
                          ToolTip="{l:Tr ren_filter_tip}"/>
             </WrapPanel>
 
+            <Grid DockPanel.Dock="Top" Margin="0,4,0,6">
+                <TextBox x:Name="FilterBox" Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}" Padding="8,3,150,3"
+                         ToolTip="{l:Tr filter_list_tip}" PreviewKeyDown="OnFilterKeyDown"/>
+                <TextBlock Text="{l:Tr filter_list_placeholder}" Foreground="{DynamicResource MutedBrush}" Margin="11,0,0,0"
+                           VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding FilterInfo}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" IsHitTestVisible="False"/>
+            </Grid>
+
             <CheckBox DockPanel.Dock="Top" Margin="0,2,0,8" IsChecked="{Binding RenameSubtitlesWithVideo}"
                       FontWeight="SemiBold">
                 <CheckBox.Content>
                     <TextBlock TextWrapping="Wrap">
                         <Run Text="{l:Tr ren_subs_with_video}"/>
-                        <Run Text="{l:Tr ren_subs_example}" FontWeight="Normal" Foreground="{StaticResource MutedBrush}"/>
+                        <Run Text="{l:Tr ren_subs_example}" FontWeight="Normal" Foreground="{DynamicResource MutedBrush}"/>
                     </TextBlock>
                 </CheckBox.Content>
                 <CheckBox.ToolTip>
@@ -349,14 +402,14 @@
                     <Button Content="{l:Tr btn_undo}" Command="{Binding UndoCommand}" ToolTip="{Binding UndoDescription}"/>
                     <Button Content="{l:Tr ren_rename}" Command="{Binding RenameCommand}" Style="{StaticResource PrimaryButton}" Margin="0"/>
                 </StackPanel>
-                <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
             </DockPanel>
 
             <Grid>
                 <DataGrid x:Name="FilesGrid" ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserSortColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
                           SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE" Background="White"
+                          GridLinesVisibility="Horizontal"
                           AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver" PreviewKeyDown="OnGridKeyDown"
                           EnableRowVirtualization="True">
                     <DataGrid.RowStyle>
@@ -364,13 +417,13 @@
                             <Setter Property="ToolTip" Value="{Binding Message}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Status}" Value="{x:Static core:RenameStatus.Ready}">
-                                    <Setter Property="Background" Value="{StaticResource ReadyRowBrush}"/>
+                                    <Setter Property="Background" Value="{DynamicResource ReadyRowBrush}"/>
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Status}" Value="{x:Static core:RenameStatus.Warning}">
-                                    <Setter Property="Background" Value="{StaticResource WarningRowBrush}"/>
+                                    <Setter Property="Background" Value="{DynamicResource WarningRowBrush}"/>
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Status}" Value="{x:Static core:RenameStatus.Error}">
-                                    <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                                    <Setter Property="Background" Value="{DynamicResource ErrorRowBrush}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

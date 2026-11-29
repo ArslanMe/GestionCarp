@@ -10,6 +10,22 @@ public partial class ExplorerView : UserControl
 {
     public ExplorerView() => InitializeComponent();
 
+    /// <summary>Ctrl+F / F3: ir al filtro del árbol.</summary>
+    public void FocusFilter()
+    {
+        FilterBox.Focus();
+        FilterBox.SelectAll();
+    }
+
+    private void OnFilterKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape && DataContext is ExplorerViewModel vm)
+        {
+            vm.TreeFilter = "";
+            e.Handled = true;
+        }
+    }
+
     private void OnDragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Link : DragDropEffects.None;

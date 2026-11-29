@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using GestionCarp.Core.Common;
@@ -8,18 +9,37 @@ using GestionCarp.Core.Tree;
 
 namespace GestionCarp.App.ViewModels;
 
+/// <summary>Opciones de visualización del árbol, compartidas por todos los nodos.</summary>
+public sealed class TreeDisplay
+{
+    public TreeDisplay(Action<TreeNodeViewModel> onSelected) => OnSelected = onSelected;
+
+    public Action<TreeNodeViewModel> OnSelected { get; }
+    public long MinSize { get; set; }
+    public bool SortBySize { get; set; }
+
+    /// <summary>Filtro de búsqueda activo: solo se muestran estos nodos (null = todos).</summary>
+    public HashSet<TreeNode>? Visible { get; set; }
+
+    /// <summary>Carpetas abiertas, para conservarlas al cambiar el orden o el filtro.</summary>
+    public HashSet<string> Expanded { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public TreeExportOptions Options => new() { IncludeFiles = true, MinSize = MinSize, SortBySize = SortBySize };
+}
+
 /// <summary>Nodo del TreeView. Los hijos se crean solo al mostrarse, para soportar árboles enormes.</summary>
 public sealed class TreeNodeViewModel : ObservableObject
 {
-    private readonly Action<TreeNodeViewModel> _onSelected;
+    private readonly TreeDisplay _display;
+    private readonly long _parentSize;
     private IReadOnlyList<TreeNodeViewModel>? _children;
-    private bool _isExpanded;
     private bool _isSelected;
 
-    public TreeNodeViewModel(TreeNode node, Action<TreeNodeViewModel> onSelected)
+    public TreeNodeViewModel(TreeNode node, TreeDisplay display, long parentSize)
     {
         Node = node;
-        _onSelected = onSelected;
+        _display = display;
+        _parentSize = parentSize;
     }
 
     public TreeNode Node { get; }
@@ -31,15 +51,29 @@ public sealed class TreeNodeViewModel : ObservableObject
         get
         {
             if (Node.IsDirectory) return IsExpanded ? "📂" : "📁";
-            if (MediaFiles.IsVideo(Node.Name)) return "🎬";
-            if (MediaFiles.IsSubtitle(Node.Name)) return "💬";
-            return Path.GetExtension(Node.Name).ToLowerInvariant() switch
+            return MediaFiles.Categorize(Node.Name) switch
             {
-                ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp" or ".heic" => "🖼",
-                ".mp3" or ".flac" or ".wav" or ".m4a" or ".ogg" or ".aac" => "🎵",
-                ".zip" or ".rar" or ".7z" or ".tar" or ".gz" => "📦",
+                FileCategory.Video => "🎬",
+                FileCategory.Audio => "🎵",
+                FileCategory.Image => "🖼",
+                FileCategory.Subtitle => "💬",
+                FileCategory.Archive => "📦",
+                FileCategory.Program => "⚙",
                 _ => "📄",
             };
+        }
+    }
+
+    /// <summary>Fracción (0–1) que ocupa dentro de su carpeta.</summary>
+    public double Fraction => _parentSize <= 0 ? 1 : Math.Clamp((double)Node.Size / _parentSize, 0, 1);
+
+    public string PercentText
+    {
+        get
+        {
+            double percent = Fraction * 100;
+            string number = percent is > 0 and < 10 ? percent.ToString("0.0", CultureInfo.CurrentCulture) : percent.ToString("0", CultureInfo.CurrentCulture);
+            return number + " %";
         }
     }
 
@@ -56,24 +90,30 @@ public sealed class TreeNodeViewModel : ObservableObject
         }
     }
 
-    /// <summary>Actualiza los textos de este nodo y de los hijos ya creados (tras cambiar de idioma).</summary>
     public void RefreshTexts()
     {
         OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(PercentText));
         if (_children is null) return;
         foreach (var child in _children) child.RefreshTexts();
     }
 
     public IReadOnlyList<TreeNodeViewModel> Children
-        => _children ??= Node.Children.Select(c => new TreeNodeViewModel(c, _onSelected)).ToList();
+        => _children ??= TreeExporter.VisibleChildren(Node, _display.Options)
+            .Where(c => _display.Visible is null || _display.Visible.Contains(c))
+            .Select(c => new TreeNodeViewModel(c, _display, Node.Size))
+            .ToList();
 
     public bool IsExpanded
     {
-        get => _isExpanded;
+        get => _display.Expanded.Contains(Node.FullPath);
         set
         {
-            if (SetProperty(ref _isExpanded, value))
-                OnPropertyChanged(nameof(Icon));
+            if (value == IsExpanded) return;
+            if (value) _display.Expanded.Add(Node.FullPath);
+            else _display.Expanded.Remove(Node.FullPath);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(Icon));
         }
     }
 
@@ -83,7 +123,7 @@ public sealed class TreeNodeViewModel : ObservableObject
         set
         {
             if (SetProperty(ref _isSelected, value) && value)
-                _onSelected(this);
+                _display.OnSelected(this);
         }
     }
 }

@@ -15,12 +15,13 @@ namespace GestionCarp.App.ViewModels;
 public sealed class MainViewModel : ObservableObject
 {
     private int _selectedTab;
+    private readonly RenameService _service;
 
     public MainViewModel()
     {
         string historyPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "historial.json");
-        var service = new RenameService(new UndoHistory(historyPath));
+        var service = _service = new RenameService(new UndoHistory(historyPath));
 
         Renamer = new RenamerViewModel(service);
         Subtitles = new SubtitlesViewModel(service);
@@ -45,8 +46,51 @@ public sealed class MainViewModel : ObservableObject
                 SelectedTab = 3;
             });
 
+        Search = new SearchViewModel(
+            sendToRenamer: paths => { Renamer.AddPaths(paths); SelectedTab = TabRename; },
+            exploreFolder: folder => { Explorer.RootPath = folder; _ = Explorer.ScanAsync(); SelectedTab = TabExplorer; });
+
         ExitCommand = new RelayCommand(() => Application.Current.Shutdown());
+        GoToTabCommand = new RelayCommand(p => { if (int.TryParse(p as string, out int tab)) SelectedTab = tab; });
+        FocusSearchCommand = new RelayCommand(() => FocusSearchRequested?.Invoke(this, SelectedTab));
+        OpenFolderCommand = new RelayCommand(() => Run(SelectedTab switch
+        {
+            TabExplorer => Explorer.BrowseCommand,
+            TabRename => Renamer.AddFolderCommand,
+            TabSubtitles => Subtitles.BrowseCommand,
+            TabStructure => Structure.BrowseCommand,
+            TabCompare => Compare.BrowseLeftCommand,
+            TabDuplicates => Duplicates.AddFolderCommand,
+            _ => Search.LocationsCommand,
+        }));
+        RefreshCommand = new RelayCommand(() =>
+        {
+            if (SelectedTab == TabRename) Renamer.Refresh();
+            else if (SelectedTab == TabStructure) Structure.Refresh();
+            else Run(SelectedTab switch
+            {
+                TabExplorer => Explorer.ScanCommand,
+                TabSubtitles => Subtitles.AnalyzeCommand,
+                TabCompare => Compare.CompareCommand,
+                TabDuplicates => Duplicates.SearchCommand,
+                _ => Search.ReindexCommand,
+            });
+        });
+        PrimaryActionCommand = new RelayCommand(() => Run(SelectedTab switch
+        {
+            TabRename => Renamer.RenameCommand,
+            TabSubtitles => Subtitles.ApplyCommand,
+            TabStructure => Structure.CreateCommand,
+            TabCompare => Compare.CompareCommand,
+            TabDuplicates => Duplicates.SearchCommand,
+            TabSearch => Search.OpenLocationCommand,
+            _ => Explorer.ScanCommand,
+        }, SelectedTab == TabSearch ? Search.Selected : null));
+        UndoCommand = new RelayCommand(() => _service.UndoWithConfirmation(), () => _service.CanUndo);
+        ShortcutsCommand = new RelayCommand(() => HelpService.Open("atajos"));
         SetLanguageCommand = new RelayCommand(p => SetLanguage(p as string));
+        SetThemeCommand = new RelayCommand(p => SetTheme(p as string));
+        ThemeService.ThemeChanged += (_, _) => RaiseThemeProperties();
         CheckUpdatesCommand = new RelayCommand(() => _ = Updater.CheckAsync(silent: false));
         OpenGitHubCommand = new RelayCommand(() => AppInfo.OpenUrl(UpdateChecker.RepositoryUrl));
         AboutCommand = new RelayCommand(ShowAbout);
@@ -58,6 +102,7 @@ public sealed class MainViewModel : ObservableObject
             3 => "crear",
             4 => "comparar",
             5 => "duplicados",
+            6 => "buscar",
             _ => "inicio",
         }));
 
@@ -72,6 +117,7 @@ public sealed class MainViewModel : ObservableObject
             Structure.OnLanguageChanged();
             Compare.OnLanguageChanged();
             Duplicates.OnLanguageChanged();
+            Search.OnLanguageChanged();
             App.RefreshShellIntegration();
         };
     }
@@ -82,15 +128,63 @@ public sealed class MainViewModel : ObservableObject
     public StructureViewModel Structure { get; }
     public CompareViewModel Compare { get; }
     public DuplicatesViewModel Duplicates { get; }
+    public SearchViewModel Search { get; }
+
+    // Posición de cada pestaña (Ctrl+1 … Ctrl+7).
+    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6;
 
     public ICommand ExitCommand { get; }
     public ICommand SetLanguageCommand { get; }
+    public ICommand SetThemeCommand { get; }
+
+    public bool IsThemeSystem => ThemeService.Choice == ThemeChoice.System;
+    public bool IsThemeLight => ThemeService.Choice == ThemeChoice.Light;
+    public bool IsThemeDark => ThemeService.Choice == ThemeChoice.Dark;
+
+    private void SetTheme(string? value)
+    {
+        var choice = ThemeService.Parse(value);
+        App.Settings.Theme = ThemeService.ToSetting(choice);
+        App.Settings.Save();
+        ThemeService.Apply(choice);
+        RaiseThemeProperties();
+    }
+
+    private void RaiseThemeProperties()
+    {
+        OnPropertyChanged(nameof(IsThemeSystem));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(IsThemeDark));
+    }
     public ICommand CheckUpdatesCommand { get; }
     public ICommand OpenGitHubCommand { get; }
     public ICommand AboutCommand { get; }
     public ICommand HelpCommand { get; }
+    public ICommand GoToTabCommand { get; }
+    public ICommand FocusSearchCommand { get; }
+    public ICommand OpenFolderCommand { get; }
+    public ICommand RefreshCommand { get; }
+    public ICommand PrimaryActionCommand { get; }
+    public ICommand UndoCommand { get; }
+    public ICommand ShortcutsCommand { get; }
 
-    public int SelectedTab { get => _selectedTab; set => SetProperty(ref _selectedTab, value); }
+    /// <summary>Ctrl+F / F3: la ventana pone el foco en el buscador de la pestaña (indica cuál).</summary>
+    public event EventHandler<int>? FocusSearchRequested;
+
+    private static void Run(ICommand command, object? parameter = null)
+    {
+        if (command.CanExecute(parameter)) command.Execute(parameter);
+    }
+
+    public int SelectedTab
+    {
+        get => _selectedTab;
+        set
+        {
+            if (!SetProperty(ref _selectedTab, value)) return;
+            if (value == TabSearch) Search.OnActivated();
+        }
+    }
 
     public bool IsSpanish => Loc.Current.Language == AppLanguage.Spanish;
     public bool IsEnglish => Loc.Current.Language == AppLanguage.English;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using GestionCarp.Core.Localization;
+using GestionCarp.Core.Series;
 using GestionCarp.Core.Subtitles;
 
 namespace GestionCarp.Core.Rename.Rules;
@@ -17,6 +18,8 @@ public sealed class SeriesTemplateRule : RenameRule
     private string _template = "";
     private string _seriesName = "";
     private int _defaultSeason = 1;
+    private int? _showId;
+    private string _showName = "";
 
     public SeriesTemplateRule() => _template = DefaultTemplate();
 
@@ -31,7 +34,20 @@ public sealed class SeriesTemplateRule : RenameRule
     /// <summary>Temporada a usar si no aparece ni en el nombre ni en la carpeta.</summary>
     public int DefaultSeason { get => _defaultSeason; set => SetProperty(ref _defaultSeason, Math.Max(0, value)); }
 
-    [JsonIgnore] public override string Summary => Template.Length == 0 ? L.T("series_sum_empty") : Template;
+    /// <summary>Serie elegida en TVMaze: si está, {titulo} usa el título oficial del episodio.</summary>
+    public int? ShowId
+    {
+        get => _showId;
+        set { if (SetProperty(ref _showId, value)) OnPropertyChanged(nameof(HasShow)); }
+    }
+
+    public string ShowName { get => _showName; set => SetProperty(ref _showName, value ?? ""); }
+
+    [JsonIgnore] public bool HasShow => ShowId is not null;
+
+    [JsonIgnore]
+    public override string Summary => (Template.Length == 0 ? L.T("series_sum_empty") : Template)
+                                      + (HasShow && ShowName.Length > 0 ? " · " + ShowName : "");
 
     /// <summary>Plantilla inicial según el idioma.</summary>
     public static string DefaultTemplate() => Loc.Current.Language == AppLanguage.English
@@ -48,6 +64,7 @@ public sealed class SeriesTemplateRule : RenameRule
         int season = match.Info.Season ?? folderSeason ?? DefaultSeason;
 
         string series = SeriesName.Trim();
+        if (series.Length == 0 && HasShow) series = CleanOfficial(ShowName);
         if (series.Length == 0) series = Clean(text[..match.Start]);
         if (series.Length == 0)
         {
@@ -57,6 +74,13 @@ public sealed class SeriesTemplateRule : RenameRule
             series = Path.GetFileName(dir ?? "");
         }
         string title = Clean(text[match.End..]);
+        if (ShowId is int showId && EpisodeGuideCache.Get(showId) is { } guide)
+        {
+            // Sin temporada en el nombre ni en la carpeta, se prueba también la numeración absoluta (anime).
+            string? official = guide.Title(season, match.Info.Episode)
+                               ?? (match.Info.Season is null && folderSeason is null ? guide.AbsoluteTitle(match.Info.Episode) : null);
+            if (official is not null) title = CleanOfficial(official);
+        }
 
         string result = Token.Replace(Template, m =>
         {
@@ -72,6 +96,14 @@ public sealed class SeriesTemplateRule : RenameRule
                 _ => m.Value,
             };
         });
+        return NameCleaner.Tidy(result);
+    }
+
+    /// <summary>Adapta un título oficial a nombre de archivo: «Parte 1: El fin» → «Parte 1 - El fin».</summary>
+    private static string CleanOfficial(string title)
+    {
+        string result = title.Replace(": ", " - ").Replace(':', '-').Replace('/', '-').Replace('\\', '-');
+        result = FileNameValidator.Sanitize(result);
         return NameCleaner.Tidy(result);
     }
 
