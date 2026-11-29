@@ -120,6 +120,9 @@
             <TabItem Header="{l:Tr tab_cleanup}" Padding="12,4">
                 <views:CleanupView DataContext="{Binding Cleanup}"/>
             </TabItem>
+            <TabItem Header="{l:Tr tab_backup}" Padding="12,4">
+                <views:BackupView DataContext="{Binding Backup}"/>
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

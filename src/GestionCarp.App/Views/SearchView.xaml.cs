@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -13,6 +14,8 @@ public partial class SearchView : UserControl
     public SearchView()
     {
         InitializeComponent();
+        ResultsGrid.ContextMenu.Items.Add(TagService.BuildMenu(() =>
+            ResultsGrid.SelectedItems.OfType<SearchResultRow>().Select(r => r.FullPath).ToList()));
         DataContextChanged += (_, _) =>
         {
             if (ViewModel is { } vm)

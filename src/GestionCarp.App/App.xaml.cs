@@ -35,7 +35,8 @@ public partial class App : Application
         MainWindow = window;
         TrayService.RefreshStartupPath();
         // Al arrancar con Windows («--bandeja») la ventana empieza oculta, vigilando desde la bandeja.
-        if (Array.IndexOf(e.Args, TrayService.TrayArgument) >= 0 && Settings.WatchRules.Exists(r => r.Enabled))
+        if (Array.IndexOf(e.Args, TrayService.TrayArgument) >= 0
+            && (Settings.WatchRules.Exists(r => r.Enabled) || Settings.BackupJobs.Exists(j => j.Enabled && j.RunOnConnect)))
         {
             window.HideToTray();
         }

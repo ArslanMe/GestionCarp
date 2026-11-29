@@ -46,6 +46,12 @@ public sealed class AppSettings
     /// <summary>Avisar (globo de la bandeja) cuando se procesan archivos con la ventana oculta.</summary>
     public bool WatchNotify { get; set; } = true;
 
+    /// <summary>Buscar también en el texto de dentro de los documentos («contenido:»).</summary>
+    public bool SearchContent { get; set; } = true;
+
+    /// <summary>Copias de seguridad a discos externos (pestaña «Copias»).</summary>
+    public List<GestionCarp.Core.Backup.BackupJob> BackupJobs { get; set; } = new();
+
     /// <summary>Perfiles de exportación del Explorador. Null = los de ejemplo.</summary>
     public List<GestionCarp.Core.Tree.ExportProfile>? ExportProfiles { get; set; }
 

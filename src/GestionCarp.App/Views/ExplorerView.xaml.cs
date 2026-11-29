@@ -15,6 +15,24 @@ public partial class ExplorerView : UserControl
         Map.BlockDoubleClicked += node => (DataContext as ExplorerViewModel)?.OnMapDoubleClicked(node);
         Map.HoverChanged += node => (DataContext as ExplorerViewModel)?.OnMapHover(node);
         Map.BlockRightClicked += ShowMapMenu;
+
+        // Clic derecho en el árbol: etiquetas y abrir en el Explorador de Windows.
+        var treeMenu = new ContextMenu();
+        treeMenu.Items.Add(GestionCarp.App.Services.TagService.BuildMenu(() => (DataContext as ExplorerViewModel)?.SelectedPaths ?? System.Array.Empty<string>()));
+        var openItem = new MenuItem { Header = GestionCarp.Core.Localization.L.T("exp_open_explorer") };
+        openItem.Click += (_, _) => { if (DataContext is ExplorerViewModel vm && vm.OpenInExplorerCommand.CanExecute(null)) vm.OpenInExplorerCommand.Execute(null); };
+        treeMenu.Opened += (_, _) => openItem.Header = GestionCarp.Core.Localization.L.T("exp_open_explorer");
+        treeMenu.Items.Add(openItem);
+        Tree.ContextMenu = treeMenu;
+        // El clic derecho también selecciona el elemento (como en el Explorador de Windows).
+        Tree.PreviewMouseRightButtonDown += (_, e) =>
+        {
+            if (e.OriginalSource is System.Windows.DependencyObject source)
+            {
+                var item = FindParent<TreeViewItem>(source);
+                if (item is not null) { item.IsSelected = true; item.Focus(); }
+            }
+        };
     }
 
     /// <summary>Menú del clic derecho en un bloque del mapa.</summary>
@@ -38,6 +56,12 @@ public partial class ExplorerView : UserControl
     {
         if (DataContext is ExplorerViewModel vm && ChangesGrid.SelectedItem is ChangeRow row && vm.OpenChangeCommand.CanExecute(row))
             vm.OpenChangeCommand.Execute(row);
+    }
+
+    private static T? FindParent<T>(System.Windows.DependencyObject child) where T : System.Windows.DependencyObject
+    {
+        while (child is not null and not T) child = System.Windows.Media.VisualTreeHelper.GetParent(child);
+        return child as T;
     }
 
     /// <summary>Al seleccionar desde el mapa, el árbol se desplaza hasta el elemento.</summary>

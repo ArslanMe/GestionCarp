@@ -68,6 +68,8 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="2,8,2,0">
             <TextBlock DockPanel.Dock="Left" Text="{Binding ResultText}" FontWeight="SemiBold"/>
             <TextBlock DockPanel.Dock="Left" Text="{Binding DriveMessage}" Foreground="{DynamicResource AccentTextBrush}" Margin="14,0,0,0"/>
+            <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_content_opt}" IsChecked="{Binding SearchContent}" ToolTip="{l:Tr search_content_opt_tip}"
+                      Margin="12,0,0,0" VerticalAlignment="Center"/>
             <TextBlock Text="{Binding IndexText}" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right"
                        TextTrimming="CharacterEllipsis" Margin="16,0,0,0"/>
         </DockPanel>
@@ -101,6 +103,7 @@
                         <Separator/>
                         <MenuItem Header="{l:Tr search_send_rename}" Click="OnMenuSendToRenamer"/>
                         <MenuItem Header="{l:Tr search_explore}" Click="OnMenuExplore"/>
+                        <Separator/>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
@@ -110,6 +113,10 @@
                                 <StackPanel Orientation="Horizontal" ToolTip="{Binding FullPath}">
                                     <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" Margin="0,0,6,0"/>
                                     <TextBlock b:Highlight.Parts="{Binding NameParts}"/>
+                                    <ItemsControl ItemsSource="{Binding TagBrushes}" VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="9" Height="9" Fill="{Binding}" Margin="0,0,3,0"/></DataTemplate></ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>

@@ -95,7 +95,7 @@ public partial class MainWindow : Window
     /// <summary>Con carpetas vigiladas, cerrar la ventana la oculta en la bandeja (salvo que se pida salir).</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (!TrayService.IsExiting && App.Settings.WatchKeepInTray && _viewModel.Watch.HasActiveRules)
+        if (!TrayService.IsExiting && App.Settings.WatchKeepInTray && (_viewModel.Watch.HasActiveRules || _viewModel.Backup.HasAutomaticJobs))
         {
             e.Cancel = true;
             SaveWindowPlacement();

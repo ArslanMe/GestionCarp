@@ -25,6 +25,28 @@ public interface IDocumentLookup
     (string Title, string Author)? Find(string normalizedPath);
 }
 
+/// <summary>Documentos que contienen unas palabras («contenido:alquiler»).</summary>
+public interface IContentLookup
+{
+    /// <summary>Rutas completas normalizadas de los documentos que contienen todas las palabras.</summary>
+    IReadOnlySet<string> FindPaths(string normalizedText);
+}
+
+/// <summary>Elementos con etiquetas de color («tag:importante»).</summary>
+public interface ITagLookup
+{
+    /// <summary>Rutas normalizadas con una etiqueta cuyo nombre o color contiene el texto ("" = cualquier etiqueta).</summary>
+    IReadOnlySet<string> FindPaths(string normalizedText);
+}
+
+/// <summary>Fuentes de datos extra para las funciones de búsqueda que no dependen del nombre.</summary>
+public sealed class SearchProviders
+{
+    public IDocumentLookup? Documents { get; init; }
+    public IContentLookup? Content { get; init; }
+    public ITagLookup? Tags { get; init; }
+}
+
 /// <summary>
 /// Búsqueda con la sintaxis de Everything (voidtools):
 /// espacio = Y, | = O, ! = NO, "frase exacta", comodines * y ?, \ para buscar en la ruta,
@@ -64,13 +86,16 @@ public sealed class SearchQuery
     }
 
     /// <param name="documents">Para buscar por título o autor de documentos («doc:contrato», «autor:pérez»).</param>
-    public static SearchQuery Parse(string text, bool ignoreAccents = true, bool matchPath = false, IDocumentLookup? documents = null)
+    public static SearchQuery Parse(string text, bool ignoreAccents = true, bool matchPath = false, IDocumentLookup? documents = null,
+        SearchProviders? providers = null)
     {
+        providers ??= new SearchProviders { Documents = documents };
+        if (providers.Documents is null && documents is not null) providers = new SearchProviders { Documents = documents, Content = providers.Content, Tags = providers.Tags };
         var groups = new List<List<Term>>();
         foreach (var token in Tokenize(text ?? ""))
         {
             var alternatives = SplitAlternatives(token)
-                .Select(a => Term.Parse(a, ignoreAccents, matchPath, documents))
+                .Select(a => Term.Parse(a, ignoreAccents, matchPath, providers))
                 .Where(t => t is not null)
                 .Select(t => t!)
                 .ToList();
@@ -206,8 +231,9 @@ public sealed class SearchQuery
 
         protected abstract bool Matches(ISearchCandidate item);
 
-        public static Term? Parse(string raw, bool ignoreAccents, bool matchPath, IDocumentLookup? documents = null)
+        public static Term? Parse(string raw, bool ignoreAccents, bool matchPath, SearchProviders? providers = null)
         {
+            var documents = providers?.Documents;
             bool negated = false;
             while (raw.StartsWith('!')) { negated = !negated; raw = raw[1..]; }
             if (raw.Length == 0) return null;
@@ -228,6 +254,9 @@ public sealed class SearchQuery
                     "doc" or "documento" => DocumentTerm.Create(value, DocumentField.Any, ignoreAccents, documents, negated),
                     "titulo" or "título" or "title" => DocumentTerm.Create(value, DocumentField.Title, ignoreAccents, documents, negated),
                     "autor" or "author" => DocumentTerm.Create(value, DocumentField.Author, ignoreAccents, documents, negated),
+                    "contenido" or "content" or "conteudo" or "texto" or "text" => value.Length == 0 ? null
+                        : new SetTerm(() => providers?.Content?.FindPaths(Normalize(value, ignoreAccents)), filesOnly: true) { Negated = negated },
+                    "tag" or "etiqueta" => new SetTerm(() => providers?.Tags?.FindPaths(Normalize(value, ignoreAccents)), filesOnly: false) { Negated = negated },
                     _ => null,
                 };
                 if (special is not null) return special;
@@ -245,6 +274,27 @@ public sealed class SearchQuery
                 return new WildcardTerm(text, ignoreAccents, inPath) { Negated = negated };
             return TextTerm.Create(text, ignoreAccents, inPath, negated);
         }
+    }
+
+    /// <summary>
+    /// Coincide si la ruta está en un conjunto que se calcula una sola vez por búsqueda
+    /// («contenido:» con el índice de palabras, «tag:» con las etiquetas).
+    /// </summary>
+    private sealed class SetTerm : Term
+    {
+        private readonly Lazy<IReadOnlySet<string>?> _set;
+        private readonly bool _filesOnly;
+
+        public SetTerm(Func<IReadOnlySet<string>?> compute, bool filesOnly)
+        {
+            _set = new Lazy<IReadOnlySet<string>?>(compute, LazyThreadSafetyMode.ExecutionAndPublication);
+            _filesOnly = filesOnly;
+        }
+
+        public override bool UsesPath => true;
+
+        protected override bool Matches(ISearchCandidate item)
+            => !(_filesOnly && item.IsDirectory) && _set.Value is { Count: > 0 } set && set.Contains(item.NormalizedPath);
     }
 
     private enum DocumentField { Any, Title, Author }

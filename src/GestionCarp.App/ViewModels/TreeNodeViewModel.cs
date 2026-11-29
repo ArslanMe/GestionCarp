@@ -90,6 +90,17 @@ public sealed class TreeNodeViewModel : ObservableObject
         }
     }
 
+    /// <summary>Colores de sus etiquetas.</summary>
+    public IReadOnlyList<System.Windows.Media.Brush> TagBrushes => GestionCarp.App.Services.TagService.BrushesFor(Node.FullPath);
+
+    /// <summary>Repinta las etiquetas (de este nodo y de los hijos ya creados).</summary>
+    public void RefreshTags()
+    {
+        OnPropertyChanged(nameof(TagBrushes));
+        if (_children is null) return;
+        foreach (var child in _children) child.RefreshTags();
+    }
+
     public void RefreshTexts()
     {
         OnPropertyChanged(nameof(Details));

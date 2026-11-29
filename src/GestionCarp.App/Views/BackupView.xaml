@@ -1,0 +1,133 @@
+<UserControl x:Class="GestionCarp.App.Views.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:GestionCarp.App.Localization"
+             xmlns:vm="clr-namespace:GestionCarp.App.ViewModels">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="{l:Tr bk_intro}" Style="{StaticResource Hint}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+        <!-- Progreso de la copia en curso -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                CornerRadius="10" Padding="12,8" Margin="0,8,0,0"
+                Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}" Margin="10,0,0,0"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                    <ProgressBar Height="8" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="3*" MinHeight="220"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="2*" MinHeight="110"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" MinWidth="250"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="3*" MinWidth="380"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Lista de copias -->
+            <GroupBox Header="{l:Tr bk_jobs}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="{l:Tr bk_add}" Command="{Binding AddCommand}" Style="{StaticResource PrimaryButton}"/>
+                        <Button Content="{l:Tr watch_remove}" Command="{Binding RemoveCommand}"/>
+                    </StackPanel>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Jobs}" SelectedItem="{Binding Selected}" HorizontalContentAlignment="Stretch"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:BackupJobViewModel}">
+                                    <DockPanel Margin="2,4">
+                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" VerticalAlignment="Top" Margin="0,2,8,0"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding StateIcon}" FontFamily="Segoe UI Emoji" FontSize="11"
+                                                   VerticalAlignment="Top" Margin="6,2,0,0" ToolTip="{Binding StateText}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Source}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding LastText}" FontSize="11.5" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{l:Tr bk_empty}" Style="{StaticResource Hint}" FontSize="12.5" TextAlignment="Center" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" IsHitTestVisible="False"
+                                   Visibility="{Binding HasJobs, Converter={StaticResource InverseBoolToVisibility}}"/>
+                    </Grid>
+                </DockPanel>
+            </GroupBox>
+
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- Editor -->
+            <GroupBox Grid.Column="2" Header="{l:Tr bk_editor}" IsEnabled="{Binding HasSelection}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel DataContext="{Binding Selected}" Margin="0,2,4,0">
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Text="{l:Tr watch_name}" Style="{StaticResource FieldLabel}" Width="90"/>
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, Delay=400}"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Text="{l:Tr bk_source}" Style="{StaticResource FieldLabel}" Width="90"/>
+                            <Button DockPanel.Dock="Right" Content="{l:Tr btn_browse}" Margin="6,0,0,0"
+                                    Command="{Binding DataContext.ChangeSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                            <TextBox Text="{Binding Source, UpdateSourceTrigger=PropertyChanged, Delay=600}"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="{l:Tr bk_target}" Style="{StaticResource FieldLabel}" Width="90"/>
+                            <Button DockPanel.Dock="Right" Content="{l:Tr btn_browse}" Margin="6,0,0,0"
+                                    Command="{Binding DataContext.ChangeTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                            <TextBlock Text="{Binding TargetDisplay}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="90,0,0,10">
+                            <TextBlock Text="{Binding StateIcon}" FontFamily="Segoe UI Emoji" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding StateText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <CheckBox Content="{l:Tr bk_on_connect}" IsChecked="{Binding RunOnConnect}" ToolTip="{l:Tr bk_on_connect_tip}" Margin="0,0,0,6"/>
+                        <CheckBox Content="{l:Tr bk_mirror}" IsChecked="{Binding MirrorDeletes}" ToolTip="{l:Tr bk_mirror_tip}" Margin="0,0,0,8"/>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="{l:Tr bk_excludes}" Style="{StaticResource FieldLabel}" Width="90"/>
+                            <TextBox Text="{Binding Excludes, UpdateSourceTrigger=PropertyChanged, Delay=600}" ToolTip="{l:Tr exp_exclude_tip}"/>
+                        </DockPanel>
+                        <WrapPanel>
+                            <Button Content="{l:Tr bk_run}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,4"
+                                    Command="{Binding DataContext.RunCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                            <Button Content="{l:Tr bk_preview_btn}" Margin="0,0,6,4"
+                                    Command="{Binding DataContext.PreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                            <Button Content="{l:Tr bk_open_target}" Margin="0,0,6,4"
+                                    Command="{Binding DataContext.OpenTargetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </WrapPanel>
+                        <TextBlock Text="{l:Tr bk_safe_hint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </GroupBox>
+
+            <!-- Registro -->
+            <GroupBox Grid.Row="2" Grid.ColumnSpan="3" Header="{l:Tr watch_activity}">
+                <DataGrid ItemsSource="{Binding Log}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          CanUserDeleteRows="False" HeadersVisibility="Column">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource ErrorRowBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{l:Tr watch_col_time}" Binding="{Binding Time, StringFormat=HH:mm:ss}" Width="75"/>
+                        <DataGridTextColumn Header="{l:Tr bk_col_job}" Binding="{Binding Job}" Width="140"/>
+                        <DataGridTextColumn Header="{l:Tr watch_col_result}" Binding="{Binding Text}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</UserControl>

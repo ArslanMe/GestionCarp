@@ -49,6 +49,14 @@ public sealed class SearchViewModel : ObservableObject
             // Si se está buscando por documentos, se refresca cuando el catálogo cambia.
             if (UsesDocuments && !DocumentIndexService.IsUpdating) RunSearch(incremental: false);
         });
+        // Al poner o quitar etiquetas se repintan los resultados (y si se busca por «tag:», cambian).
+        TagService.Store.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (System.Text.RegularExpressions.Regex.IsMatch(Query, @"(^|\s|!)(tag|etiqueta):", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                RunSearch(incremental: false);
+            else
+                Results.RefreshTags(); // solo se repintan los puntos, sin perder la selección
+        });
         SearchIndexService.DriveChanged += (_, e) => Application.Current?.Dispatcher.BeginInvoke(() =>
             DriveMessage = L.F(e.Connected ? "search_drive_connected" : "search_drive_removed", e.Root));
         _liveRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
@@ -124,7 +132,19 @@ public sealed class SearchViewModel : ObservableObject
     public string DriveMessage { get => _driveMessage; private set => SetProperty(ref _driveMessage, value); }
 
     /// <summary>La búsqueda usa «doc:», «titulo:» o «autor:».</summary>
-    private bool UsesDocuments => System.Text.RegularExpressions.Regex.IsMatch(Query, @"(^|\s|!)(doc|documento|titulo|título|title|autor|author):", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    private bool UsesDocuments => System.Text.RegularExpressions.Regex.IsMatch(Query, @"(^|\s|!)(doc|documento|titulo|título|title|autor|author|contenido|content|conteudo|texto|text):", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Buscar también dentro del texto de los documentos.</summary>
+    public bool SearchContent
+    {
+        get => DocumentIndexService.ContentEnabled;
+        set
+        {
+            if (value == DocumentIndexService.ContentEnabled) return;
+            _ = DocumentIndexService.SetContentEnabledAsync(value);
+            OnPropertyChanged();
+        }
+    }
 
     public SearchSort Sort => _sort;
     public bool Descending => _descending;
@@ -158,7 +178,12 @@ public sealed class SearchViewModel : ObservableObject
         _cts?.Cancel();
         var cts = _cts = new CancellationTokenSource();
         string text = Query;
-        var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath, documents: DocumentIndexService.Catalog);
+        var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath, providers: new SearchProviders
+        {
+            Documents = DocumentIndexService.Catalog,
+            Content = DocumentIndexService.Content,
+            Tags = TagService.Store,
+        });
         bool refine = incremental && !MatchPath && SearchQuery.IsRefinement(_lastQuery, text) && _lastIds.Length > 0 && _sort == SearchSort.Name && !_descending;
         var previous = _lastIds;
         var sort = _sort;
@@ -222,10 +247,11 @@ public sealed class SearchViewModel : ObservableObject
             IndexText = L.F("search_indexed", index.Count, SearchIndexService.RootsDescription(L.T("search_usb")));
         if (DocumentIndexService.IsUpdating && index is not null)
             IndexText += " · " + (DocumentIndexService.Progress.Total > 0
-                ? L.F("search_docs_reading", DocumentIndexService.Progress.Done, DocumentIndexService.Progress.Total)
+                ? L.F(DocumentIndexService.ReadingContent ? "search_content_reading" : "search_docs_reading", DocumentIndexService.Progress.Done, DocumentIndexService.Progress.Total)
                 : L.T("search_docs_checking"));
         else if (DocumentIndexService.Catalog.Count > 0 && index is not null)
-            IndexText += " · " + L.F("search_docs_count", DocumentIndexService.Catalog.WithMetadata);
+            IndexText += " · " + L.F("search_docs_count", DocumentIndexService.Catalog.WithMetadata)
+                         + (DocumentIndexService.ContentEnabled ? " · " + L.F("search_content_count", DocumentIndexService.Content.WithText) : "");
         else
             IndexText = SearchIndexService.HasStarted ? L.T("search_preparing") : L.T("search_not_started");
     }
@@ -340,7 +366,7 @@ public sealed class SearchViewModel : ObservableObject
 }
 
 /// <summary>Una fila de resultados (se crea solo cuando se muestra).</summary>
-public sealed class SearchResultRow
+public sealed class SearchResultRow : ObservableObject
 {
     public SearchResultRow(IndexEntry entry, SearchQuery? query)
     {
@@ -358,6 +384,11 @@ public sealed class SearchResultRow
     public bool IsDirectory => Entry.IsDirectory;
     public string SizeText => Entry.IsDirectory ? "" : SizeFormatter.Format(Entry.Size);
     public string ModifiedText => Entry.Modified == DateTime.MinValue ? "" : Entry.Modified.ToString("g", CultureInfo.CurrentCulture);
+
+    /// <summary>Colores de sus etiquetas.</summary>
+    public IReadOnlyList<System.Windows.Media.Brush> TagBrushes => TagService.BrushesFor(Entry.FullPath);
+
+    public void RefreshTags() => OnPropertyChanged(nameof(TagBrushes));
 
     /// <summary>«Título · Autor» de los documentos (vacío en lo demás).</summary>
     public string DocumentText
@@ -420,6 +451,12 @@ public sealed class ResultList : IList, INotifyCollectionChanged
             return row;
         }
         set => throw new NotSupportedException();
+    }
+
+    /// <summary>Repinta las etiquetas de las filas ya creadas.</summary>
+    public void RefreshTags()
+    {
+        foreach (var row in _cache.Values) row.RefreshTags();
     }
 
     public int IndexOf(object? value)
