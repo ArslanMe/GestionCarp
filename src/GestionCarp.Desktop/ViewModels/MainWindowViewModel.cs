@@ -11,7 +11,9 @@ namespace GestionCarp.Desktop.ViewModels;
 
 public sealed class MainWindowViewModel : ObservableObject
 {
-    public const int TabHome = 0, TabExplorer = 1, TabRename = 2, TabSearch = 3;
+    // Las mismas posiciones que en la versión de Windows.
+    public const int TabHome = 0, TabExplorer = 1, TabRename = 2, TabSubtitles = 3, TabStructure = 4, TabCompare = 5, TabDuplicates = 6,
+        TabSearch = 7, TabOrganize = 8, TabWatch = 9, TabCleanup = 10, TabBackup = 11;
     private int _selectedTab;
 
     public MainWindowViewModel()
@@ -19,7 +21,23 @@ public sealed class MainWindowViewModel : ObservableObject
         Explorer = new ExplorerViewModel();
         Renamer = new RenamerViewModel();
         Search = new SearchViewModel();
+        Subtitles = new SubtitlesViewModel();
+        Structure = new StructureViewModel();
+        Compare = new CompareViewModel();
+        Duplicates = new DuplicatesViewModel();
+        Organize = new OrganizeViewModel();
+        Watch = new WatchViewModel();
+        Cleanup = new CleanupViewModel();
+        Backup = new BackupViewModel();
         Home = new HomeViewModel(this);
+        UndoCommand = new RelayCommand(async () =>
+        {
+            if (AppServices.History.Last is not { } last
+                || !await Dialogs.ConfirmAsync(L.F("svc_undo", last.Description, last.Timestamp.ToString("g", Loc.Current.Culture)) + "?")) return;
+            var result = AppServices.Undo();
+            if (!result.Success) await Dialogs.ErrorAsync(result.Error ?? L.T("err_unknown"));
+            Home.Refresh();
+        }, () => AppServices.History.CanUndo);
         SetLanguageCommand = new RelayCommand(p =>
         {
             var language = Loc.FromCode(p as string);
@@ -34,7 +52,12 @@ public sealed class MainWindowViewModel : ObservableObject
             App.ApplyTheme(App.Settings.Theme);
         });
         GoToTabCommand = new RelayCommand(p => { if (int.TryParse(p as string, out int t)) SelectedTab = t; });
-        HelpCommand = new RelayCommand(() => HelpService.Open(SelectedTab switch { TabExplorer => "explorador", TabRename => "renombrar", TabSearch => "buscar", _ => "inicio" }));
+        HelpCommand = new RelayCommand(() => HelpService.Open(SelectedTab switch
+        {
+            TabExplorer => "explorador", TabRename => "renombrar", TabSubtitles => "subtitulos", TabStructure => "crear", TabCompare => "comparar",
+            TabDuplicates => "duplicados", TabSearch => "buscar", TabOrganize => "organizar", TabWatch => "vigilar", TabCleanup => "limpiar",
+            TabBackup => "copias", _ => "inicio",
+        }));
         ReleasesCommand = new RelayCommand(() => Platform.Open(UpdateChecker.RepositoryUrl + "/releases/latest"));
         AboutCommand = new RelayCommand(() => _ = Dialogs.InfoAsync(L.F("dabout", Version) + "\n\n" + L.T("dabout_preview")));
         ExitCommand = new RelayCommand(() => Dialogs.Owner?.Close());
@@ -43,6 +66,10 @@ public sealed class MainWindowViewModel : ObservableObject
             Explorer.OnLanguageChanged();
             Renamer.OnLanguageChanged();
             Search.OnLanguageChanged();
+            Organize.OnLanguageChanged();
+            Watch.OnLanguageChanged();
+            Cleanup.OnLanguageChanged();
+            Backup.OnLanguageChanged();
             Home.Refresh();
             OnPropertyChanged(nameof(Title));
         };
@@ -54,6 +81,15 @@ public sealed class MainWindowViewModel : ObservableObject
     public ExplorerViewModel Explorer { get; }
     public RenamerViewModel Renamer { get; }
     public SearchViewModel Search { get; }
+    public SubtitlesViewModel Subtitles { get; }
+    public StructureViewModel Structure { get; }
+    public CompareViewModel Compare { get; }
+    public DuplicatesViewModel Duplicates { get; }
+    public OrganizeViewModel Organize { get; }
+    public WatchViewModel Watch { get; }
+    public CleanupViewModel Cleanup { get; }
+    public BackupViewModel Backup { get; }
+    public ICommand UndoCommand { get; }
 
     public ICommand SetLanguageCommand { get; }
     public ICommand SetThemeCommand { get; }
@@ -74,6 +110,7 @@ public sealed class MainWindowViewModel : ObservableObject
             if (!SetProperty(ref _selectedTab, value)) return;
             if (value == TabHome) Home.Refresh();
             if (value == TabSearch) Search.OnActivated();
+            if (value == TabWatch) Watch.OnActivated();
         }
     }
 }

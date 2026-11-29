@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             x:Class="GestionCarp.Desktop.Views.CleanupView">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr clean_intro}" Margin="0,0,0,8"/>
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <StackPanel Spacing="8">
+                <DockPanel>
+                    <TextBlock Classes="label" FontWeight="SemiBold" Text="{l:Tr lbl_folder}"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}"/>
+                        <Button Classes="primary" Content="{l:Tr btn_scan}" Command="{Binding AnalyzeCommand}"/>
+                        <Button Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" Margin="0"/>
+                    </StackPanel>
+                    <TextBox Text="{Binding Folder}"/>
+                </DockPanel>
+                <WrapPanel>
+                    <CheckBox Content="{l:Tr clean_opt_dups}" IsChecked="{Binding FindDuplicates}" ToolTip.Tip="{l:Tr clean_opt_dups_tip}" Margin="0,0,18,0"/>
+                    <TextBlock Classes="label" Text="{l:Tr clean_opt_large}"/>
+                    <NumericUpDown Value="{Binding LargeMinMb}" Minimum="1" Width="120" FormatString="0" Margin="0,0,4,0"/>
+                    <TextBlock Classes="label" Text="{l:Tr clean_opt_large_mb}"/>
+                    <NumericUpDown Value="{Binding OldMonths}" Minimum="1" Width="110" FormatString="0" Margin="0,0,4,0"/>
+                    <TextBlock Classes="label" Text="{l:Tr clean_opt_months}"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button Classes="primary" Content="{l:Tr dclean_delete}" Command="{Binding DeleteCommand}" ToolTip.Tip="{l:Tr dclean_delete_tip}" Margin="0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <Grid ColumnDefinitions="260,8,*">
+            <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CleanupGroup">
+                        <DockPanel Margin="2,4" ToolTip.Tip="{Binding Description}">
+                            <TextBlock DockPanel.Dock="Left" Classes="emoji" Text="{Binding Icon}" FontSize="18" Margin="0,0,8,0"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Info}" FontSize="11.5" Foreground="{DynamicResource AccentTextBrush}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="{l:Tr clean_empty}" Classes="hint" Grid.ColumnSpan="3" FontSize="13" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasGroups}"/>
+            <GridSplitter Grid.Column="1" Background="Transparent"/>
+            <Border Grid.Column="2" Classes="card" Padding="6" IsVisible="{Binding HasGroups}">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="10,6" Margin="0,0,0,6">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="{l:Tr clean_check_all}" Command="{Binding CheckAllCommand}"/>
+                                <Button Content="{l:Tr clean_uncheck_all}" Command="{Binding UncheckAllCommand}" Margin="0"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SelectedGroup.Description}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/>
+                        </DockPanel>
+                    </Border>
+                    <ListBox ItemsSource="{Binding SelectedGroup.Items}">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CleanupItemRow">
+                                <Grid ColumnDefinitions="30,2*,2*,80,2*,Auto">
+                                    <CheckBox IsChecked="{Binding IsChecked}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Folder}" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding Item.Reason}" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                    <Button Grid.Column="5" Content="📂" Command="{Binding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}" Margin="0"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

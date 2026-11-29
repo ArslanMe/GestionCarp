@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:v="using:GestionCarp.Desktop.Views"
+             x:Class="GestionCarp.Desktop.Views.StructureView">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr struct_intro}" Margin="0,0,0,8"/>
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <WrapPanel>
+                <TextBlock Classes="label" FontWeight="SemiBold" Text="{l:Tr struct_destination}"/>
+                <TextBox Text="{Binding Destination}" Width="520" Margin="0,0,6,0"/>
+                <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}" Margin="0,0,16,0"/>
+                <CheckBox Content="{l:Tr struct_create_files}" IsChecked="{Binding CreateFiles}"/>
+            </WrapPanel>
+        </Border>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{l:Tr btn_undo}" Command="{Binding UndoCommand}"/>
+                <Button Classes="primary" Content="{l:Tr struct_create}" Command="{Binding CreateCommand}" Margin="0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" Classes="hint" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Grid ColumnDefinitions="*,8,*">
+            <Border Classes="card">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="{l:Tr struct_example_btn}" Command="{Binding ExampleCommand}"/>
+                            <Button Content="{l:Tr struct_clear}" Command="{Binding ClearCommand}" Margin="0"/>
+                        </StackPanel>
+                        <TextBlock Classes="title" Text="{l:Tr struct_text_header}"/>
+                    </DockPanel>
+                    <TextBox Text="{Binding Text}" AcceptsReturn="True" TextWrapping="NoWrap" Watermark="{l:Tr struct_paste}"
+                             FontFamily="DejaVu Sans Mono, Cascadia Mono, Consolas, monospace" VerticalContentAlignment="Top"/>
+                </DockPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Background="Transparent"/>
+            <Border Grid.Column="2" Classes="card" Padding="6">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr struct_preview_header}" Margin="6,4,0,6"/>
+                    <v:PlanList Items="{Binding Rows}"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

@@ -8,6 +8,8 @@
     <DockPanel>
         <Menu DockPanel.Dock="Top" Padding="6,2">
             <MenuItem Header="{l:Tr menu_file}">
+                <MenuItem Header="{l:Tr menu_undo}" Command="{Binding UndoCommand}" InputGesture="Ctrl+Z"/>
+                <Separator/>
                 <MenuItem Header="{l:Tr menu_exit}" Command="{Binding ExitCommand}" InputGesture="Ctrl+Q"/>
             </MenuItem>
             <MenuItem Header="{l:Tr menu_view}">
@@ -18,7 +20,15 @@
                 <MenuItem Header="{l:Tr tab_home}" Command="{Binding GoToTabCommand}" CommandParameter="0" InputGesture="Alt+Home"/>
                 <MenuItem Header="{l:Tr tab_explorer}" Command="{Binding GoToTabCommand}" CommandParameter="1" InputGesture="Ctrl+1"/>
                 <MenuItem Header="{l:Tr tab_rename}" Command="{Binding GoToTabCommand}" CommandParameter="2" InputGesture="Ctrl+2"/>
-                <MenuItem Header="{l:Tr tab_search}" Command="{Binding GoToTabCommand}" CommandParameter="3" InputGesture="Ctrl+F"/>
+                <MenuItem Header="{l:Tr tab_subs}" Command="{Binding GoToTabCommand}" CommandParameter="3" InputGesture="Ctrl+3"/>
+                <MenuItem Header="{l:Tr tab_struct}" Command="{Binding GoToTabCommand}" CommandParameter="4" InputGesture="Ctrl+4"/>
+                <MenuItem Header="{l:Tr tab_compare}" Command="{Binding GoToTabCommand}" CommandParameter="5" InputGesture="Ctrl+5"/>
+                <MenuItem Header="{l:Tr tab_duplicates}" Command="{Binding GoToTabCommand}" CommandParameter="6" InputGesture="Ctrl+6"/>
+                <MenuItem Header="{l:Tr tab_search}" Command="{Binding GoToTabCommand}" CommandParameter="7" InputGesture="Ctrl+7"/>
+                <MenuItem Header="{l:Tr tab_organize}" Command="{Binding GoToTabCommand}" CommandParameter="8" InputGesture="Ctrl+8"/>
+                <MenuItem Header="{l:Tr tab_watch}" Command="{Binding GoToTabCommand}" CommandParameter="9" InputGesture="Ctrl+9"/>
+                <MenuItem Header="{l:Tr tab_cleanup}" Command="{Binding GoToTabCommand}" CommandParameter="10" InputGesture="Ctrl+0"/>
+                <MenuItem Header="{l:Tr tab_backup}" Command="{Binding GoToTabCommand}" CommandParameter="11"/>
             </MenuItem>
             <MenuItem Header="{l:Tr menu_language}">
                 <MenuItem Header="Español" Command="{Binding SetLanguageCommand}" CommandParameter="es"/>
@@ -63,11 +73,83 @@
             <TabItem>
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_subs, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_subs, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:SubtitlesView DataContext="{Binding Subtitles}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_struct, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_struct, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:StructureView DataContext="{Binding Structure}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_compare, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_compare, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:CompareView DataContext="{Binding Compare}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_duplicates, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_duplicates, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:DuplicatesView DataContext="{Binding Duplicates}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Classes="emoji" Text="{l:Tr tab_search, Part=Icon}" VerticalAlignment="Center"/>
                         <TextBlock Text="{l:Tr tab_search, Part=Text}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </TabItem.Header>
                 <v:SearchView x:Name="SearchTab" DataContext="{Binding Search}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_organize, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_organize, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:OrganizeView DataContext="{Binding Organize}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_watch, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_watch, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:WatchView DataContext="{Binding Watch}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_cleanup, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_cleanup, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:CleanupView DataContext="{Binding Cleanup}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_backup, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_backup, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:BackupView DataContext="{Binding Backup}"/>
             </TabItem>
         </TabControl>
     </DockPanel>

@@ -32,7 +32,9 @@ public partial class MainWindow : Window
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
-        if (ctrl && e.Key is >= Key.D1 and <= Key.D3) { _viewModel.SelectedTab = e.Key - Key.D1 + 1; e.Handled = true; }
+        if (ctrl && e.Key is >= Key.D1 and <= Key.D9) { _viewModel.SelectedTab = e.Key - Key.D1 + 1; e.Handled = true; }
+        else if (ctrl && e.Key == Key.D0) { _viewModel.SelectedTab = MainWindowViewModel.TabCleanup; e.Handled = true; }
+        else if (ctrl && e.Key == Key.Z && FocusManager?.GetFocusedElement() is not TextBox) { _viewModel.UndoCommand.Execute(null); e.Handled = true; }
         else if (ctrl && e.Key == Key.F) { _viewModel.SelectedTab = MainWindowViewModel.TabSearch; Dispatcher.UIThread.Post(() => SearchTab.FocusSearch()); e.Handled = true; }
         else if (e.KeyModifiers == KeyModifiers.Alt && e.Key == Key.Home) { _viewModel.SelectedTab = MainWindowViewModel.TabHome; e.Handled = true; }
         else if (e.Key == Key.F1) { _viewModel.HelpCommand.Execute(null); e.Handled = true; }
@@ -54,6 +56,12 @@ public partial class MainWindow : Window
                 // Para la captura del renombrador: los archivos de la carpeta y el primer preset.
                 _viewModel.Renamer.AddPaths(System.IO.Directory.GetFiles(folder, "*", System.IO.SearchOption.AllDirectories));
                 _viewModel.Renamer.SelectedPreset = _viewModel.Renamer.Presets.FirstOrDefault();
+                _viewModel.Subtitles.Folder = folder;
+                _viewModel.Subtitles.AnalyzeCommand.Execute(null);
+                _viewModel.Organize.Source = folder;
+                _viewModel.Organize.IncludeSubfolders = true;
+                await _viewModel.Organize.AnalyzeAsync();
+                await _viewModel.Cleanup.AnalyzeAsyncFor(folder);
             }
             int search = Array.IndexOf(args, "--buscar");
             if (search >= 0 && search + 1 < args.Length)

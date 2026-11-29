@@ -161,8 +161,11 @@ Las dos se actualizan solas desde *Ayuda → Buscar actualizaciones*.
 - **`GestionCarp-x86_64.AppImage`**: portable para cualquier distribución. Dale permiso de ejecución
   (`chmod +x GestionCarp-x86_64.AppImage`) y ábrelo.
 
-La versión de Linux (Avalonia) trae por ahora **Inicio, Explorador, Renombrar y Buscar** (índice de la carpeta
-personal y de los discos montados en `/media`, `/run/media` y `/mnt`); el resto de pestañas irá llegando. Cada actualización de `main` publica una
+La versión de Linux (Avalonia) tiene **las 12 pestañas**: Inicio, Explorador, Renombrar, Subtítulos, Crear carpetas,
+Comparar, Duplicados, Buscar (índice de la carpeta personal y de los discos montados en `/media`, `/run/media` y
+`/mnt`), Organizar, Vigilar, Limpiar y Copias. Lo que se borra va a la papelera del escritorio (`gio trash`) y todo
+se puede deshacer. Aún faltan algunos extras de Windows: bandeja del sistema, vista previa, OCR, mapa de bloques,
+etiquetas y buscar en el contenido. Cada actualización de `main` publica una
 versión nueva automáticamente. Requiere Windows 10 (1809) o Windows 11.
 
 Si Windows muestra «Windows protegió su PC» (el programa no está firmado), pulsa

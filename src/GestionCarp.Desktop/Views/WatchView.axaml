@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             x:Class="GestionCarp.Desktop.Views.WatchView">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr watch_intro}" Margin="0,0,0,8"/>
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+                <WrapPanel>
+                    <CheckBox Content="{l:Tr watch_pause}" IsChecked="{Binding IsPaused}" Margin="0,0,18,0"/>
+                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:Tr dwatch_open_hint}"/>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+        <Grid RowDefinitions="3*,8,2*" ColumnDefinitions="2*,8,3*">
+            <Border Classes="card">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr watch_rules}"/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Classes="primary" Content="{l:Tr watch_add}" Command="{Binding AddCommand}"/>
+                        <Button Content="{l:Tr watch_remove}" Command="{Binding RemoveCommand}"/>
+                    </StackPanel>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:WatchRuleRow">
+                                    <DockPanel Margin="2,4">
+                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" VerticalAlignment="Top"/>
+                                        <TextBlock DockPanel.Dock="Right" Classes="emoji" Text="{Binding StateIcon}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Folder}" Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Summary}" FontSize="11.5" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{l:Tr watch_empty}" Classes="hint" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" IsVisible="{Binding !HasRules}"/>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Background="Transparent"/>
+            <Border Grid.Column="2" Classes="card" IsEnabled="{Binding HasSelection}">
+                <ScrollViewer>
+                    <StackPanel DataContext="{Binding Selected}" Spacing="8">
+                        <TextBlock Classes="title" Text="{l:Tr watch_editor}"/>
+                        <DockPanel><TextBlock Classes="label" Width="80" Text="{l:Tr watch_name}"/><TextBox Text="{Binding Name}"/></DockPanel>
+                        <DockPanel><TextBlock Classes="label" Width="80" Text="{l:Tr lbl_folder}"/><TextBox Text="{Binding Folder}"/></DockPanel>
+                        <WrapPanel>
+                            <CheckBox Content="{l:Tr lbl_subfolders}" IsChecked="{Binding IncludeSubfolders}" Margin="0,0,14,0"/>
+                            <TextBlock Classes="label" Text="{l:Tr exp_only_files}"/>
+                            <TextBox Text="{Binding Patterns}" Width="150" ToolTip.Tip="{l:Tr watch_patterns_tip}" Margin="0,0,14,0"/>
+                            <TextBlock Classes="label" Text="{l:Tr watch_wait}"/>
+                            <NumericUpDown Value="{Binding DelaySeconds}" Minimum="2" Width="110" FormatString="0" Margin="0,0,4,0"/>
+                            <TextBlock Classes="label" Text="{l:Tr watch_seconds}"/>
+                        </WrapPanel>
+                        <TextBlock Classes="title" Text="{l:Tr watch_step_rename}" Margin="0,6,0,0"/>
+                        <DockPanel>
+                            <TextBlock Classes="label" Width="80" Text="{l:Tr watch_preset}"/>
+                            <ComboBox ItemsSource="{Binding $parent[UserControl].DataContext.PresetNames}" SelectedItem="{Binding RenamePreset}" HorizontalAlignment="Stretch"/>
+                        </DockPanel>
+                        <CheckBox Content="{l:Tr watch_step_organize}" IsChecked="{Binding Organize}" FontWeight="SemiBold"/>
+                        <DockPanel IsEnabled="{Binding Organize}">
+                            <TextBlock Classes="label" Width="80" Text="{l:Tr series_template}"/>
+                            <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding $parent[UserControl].DataContext.Templates}" SelectedItem="{Binding Template}" Width="200" Margin="6,0,0,0"/>
+                            <TextBox Text="{Binding Template}" FontFamily="DejaVu Sans Mono, Cascadia Mono, Consolas, monospace"/>
+                        </DockPanel>
+                        <DockPanel IsEnabled="{Binding Organize}">
+                            <TextBlock Classes="label" Width="80" Text="{l:Tr org_destination}"/>
+                            <TextBox Text="{Binding Destination}" Watermark="{l:Tr watch_destination_empty}"/>
+                        </DockPanel>
+                        <WrapPanel IsEnabled="{Binding Organize}" Margin="80,0,0,0">
+                            <RadioButton Content="{l:Tr org_move}" IsChecked="{Binding IsMove}" GroupName="WAction" Margin="0,0,14,0"/>
+                            <RadioButton Content="{l:Tr org_copy}" IsChecked="{Binding IsCopy}" GroupName="WAction"/>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,6,0,0">
+                            <CheckBox Content="{l:Tr watch_step_clean}" IsChecked="{Binding CleanupEnabled}" FontWeight="SemiBold" Margin="0,0,6,0"/>
+                            <NumericUpDown Value="{Binding CleanupDays}" Minimum="1" Width="110" FormatString="0" IsEnabled="{Binding CleanupEnabled}" Margin="0,0,6,0"/>
+                            <TextBlock Classes="label" Text="{l:Tr watch_clean_days}"/>
+                        </WrapPanel>
+                        <CheckBox Content="{l:Tr dwatch_clean_trash}" IsChecked="{Binding CleanupToTrash}" IsEnabled="{Binding CleanupEnabled}" Margin="22,0,0,0"/>
+                        <WrapPanel>
+                            <Button Classes="primary" Content="{l:Tr watch_process_now}" Command="{Binding $parent[UserControl].DataContext.ProcessNowCommand}" ToolTip.Tip="{l:Tr watch_process_now_tip}"/>
+                            <Button Content="{l:Tr watch_clean_now}" Command="{Binding $parent[UserControl].DataContext.CheckCleanupCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Classes="hint" Text="{l:Tr watch_undo_hint}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card" Padding="6">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="6,4,0,6">
+                        <Button DockPanel.Dock="Right" Content="{l:Tr watch_clear_log}" Command="{Binding ClearLogCommand}" Margin="0"/>
+                        <TextBlock Classes="title" Text="{l:Tr watch_activity}"/>
+                    </DockPanel>
+                    <ListBox ItemsSource="{Binding Log}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LogEntry">
+                                <Grid ColumnDefinitions="70,140,*">
+                                    <TextBlock Text="{Binding TimeText}" Classes="hint"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Who}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Text}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>
