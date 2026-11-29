@@ -34,6 +34,10 @@ public static class StatisticsBuilder
         return brush;
     }
 
+    /// <summary>Color de cada tipo de archivo (el mismo en estadísticas y en el mapa de bloques).</summary>
+    public static Color CategoryColor(FileCategory category)
+        => (Color)ColorConverter.ConvertFromString(Looks[category].Color);
+
     public static (List<StatRow> Categories, List<StatRow> Largest, string Summary) Build(TreeNode root)
     {
         var stats = TreeStatistics.Compute(root, top: 25);

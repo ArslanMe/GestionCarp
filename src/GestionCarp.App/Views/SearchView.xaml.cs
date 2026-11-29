@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using GestionCarp.App.ViewModels;
+using GestionCarp.App.Services;
+using GestionCarp.Core.Localization;
 using GestionCarp.Core.Search;
 
 namespace GestionCarp.App.Views;
@@ -17,6 +19,78 @@ public partial class SearchView : UserControl
     {
         SearchBox.Focus();
         SearchBox.SelectAll();
+    }
+
+    /// <summary>Ctrl+D: guardar la búsqueda en favoritas.</summary>
+    private void OnViewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.D && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            ViewModel?.SaveCurrentAsFavorite();
+            e.Handled = true;
+        }
+    }
+
+    private static MenuItem Item(string header, RoutedEventHandler click, string? gesture = null, bool enabled = true)
+    {
+        var item = new MenuItem { Header = header, InputGestureText = gesture ?? "", IsEnabled = enabled };
+        item.Click += click;
+        return item;
+    }
+
+    private static string Short(string text) => text.Length <= 48 ? text : text[..45] + "…";
+
+    private static void Open(ContextMenu menu, FrameworkElement target)
+    {
+        menu.PlacementTarget = target;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Menú ⭐: favoritas, guardar la actual y borrar.</summary>
+    private void OnFavoritesClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        var menu = new ContextMenu();
+        foreach (var favorite in vm.Favorites)
+        {
+            var fav = favorite;
+            var item = Item("⭐  " + fav.Name, (_, _) => { vm.Apply(fav.Query, fav.MatchPath); FocusSearch(); }, Short(fav.Query));
+            item.ToolTip = fav.Query;
+            menu.Items.Add(item);
+        }
+        if (vm.Favorites.Count > 0) menu.Items.Add(new Separator());
+        menu.Items.Add(Item(L.T("fav_save_current"), (_, _) => vm.SaveCurrentAsFavorite(), "Ctrl+D", vm.Query.Trim().Length > 0));
+
+        var delete = new MenuItem { Header = L.T("fav_delete"), IsEnabled = vm.Favorites.Count > 0 };
+        foreach (var favorite in vm.Favorites)
+        {
+            var fav = favorite;
+            delete.Items.Add(Item(fav.Name, (_, _) => vm.DeleteFavorite(fav)));
+        }
+        menu.Items.Add(delete);
+        menu.Items.Add(Item(L.T("fav_restore"), (_, _) =>
+        {
+            if (Dialogs.Confirm(L.T("fav_restore_confirm"))) vm.RestoreDefaultFavorites();
+        }));
+        Open(menu, FavoritesButton);
+    }
+
+    /// <summary>Menú 🕘: últimas búsquedas.</summary>
+    private void OnHistoryClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        var menu = new ContextMenu();
+        if (vm.History.Count == 0)
+            menu.Items.Add(Item(L.T("shist_empty"), (_, _) => { }, enabled: false));
+        foreach (var query in vm.History)
+        {
+            var q = query;
+            menu.Items.Add(Item(Short(q), (_, _) => { vm.Apply(q); FocusSearch(); }));
+        }
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item(L.T("shist_clear"), (_, _) => vm.ClearHistory(), enabled: vm.History.Count > 0));
+        Open(menu, HistoryButton);
     }
 
     private void OnSyntaxClick(object sender, RoutedEventArgs e) => SyntaxPopup.IsOpen = !SyntaxPopup.IsOpen;

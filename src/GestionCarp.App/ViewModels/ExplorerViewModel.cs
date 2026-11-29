@@ -51,6 +51,10 @@ public sealed class ExplorerViewModel : ObservableObject
     private readonly System.Windows.Threading.DispatcherTimer _filterTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
     private CancellationTokenSource? _cts;
     private double _scanSeconds;
+    private TreeNode? _mapRoot;
+    private TreeNode? _mapSelected;
+    private string _mapHover = "";
+    private bool _selectingFromMap;
 
     public ExplorerViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> sendToSubtitles, Action<string, string?> sendToStructure)
     {
@@ -70,6 +74,8 @@ public sealed class ExplorerViewModel : ObservableObject
         SendToRenamerCommand = new RelayCommand(SendToRenamer, () => _root is not null);
         SendToSubtitlesCommand = new RelayCommand(SendToSubtitles, () => _root is not null);
         OpenInExplorerCommand = new RelayCommand(OpenInExplorer, () => _root is not null);
+        MapUpCommand = new RelayCommand(() => SetMapRoot(ParentOf(_mapRoot)), () => _mapRoot is not null && !ReferenceEquals(_mapRoot, _root));
+        MapResetCommand = new RelayCommand(() => SetMapRoot(_root), () => _mapRoot is not null && !ReferenceEquals(_mapRoot, _root));
     }
 
     public ObservableCollection<TreeNodeViewModel> RootNodes { get; } = new();
@@ -84,6 +90,103 @@ public sealed class ExplorerViewModel : ObservableObject
     public ICommand OpenInExplorerCommand { get; }
     public ICommand UseAsTemplateCommand { get; }
     public ICommand OpenFileLocationCommand { get; }
+    public ICommand MapUpCommand { get; }
+    public ICommand MapResetCommand { get; }
+
+    // ---------- Mapa de bloques ----------
+
+    /// <summary>La carpeta que muestra el mapa (la seleccionada en el árbol, o a la que se acercó con doble clic).</summary>
+    public TreeNode? MapRoot { get => _mapRoot; private set { if (SetProperty(ref _mapRoot, value)) OnPropertyChanged(nameof(MapTitle)); } }
+
+    /// <summary>Lo que se resalta en el mapa (lo seleccionado en el árbol).</summary>
+    public TreeNode? MapSelected { get => _mapSelected; private set => SetProperty(ref _mapSelected, value); }
+
+    /// <summary>Información del bloque bajo el ratón.</summary>
+    public string MapHover { get => _mapHover; private set => SetProperty(ref _mapHover, value); }
+
+    public string MapTitle => MapRoot is { } map && _root is not null
+        ? L.F("map_title", RelativeName(map), SizeFormatter.Format(map.Size))
+        : "";
+
+    public bool HasMap => _root is not null && _root.Size > 0;
+
+    private string RelativeName(TreeNode node)
+    {
+        if (_root is null || ReferenceEquals(node, _root)) return node.Name;
+        return _root.Name + Path.DirectorySeparatorChar + Path.GetRelativePath(_root.FullPath, node.FullPath);
+    }
+
+    private TreeNode? ParentOf(TreeNode? node)
+    {
+        if (_root is null || node is null) return _root;
+        var path = TreeNodePaths.PathTo(_root, node);
+        return path is { Count: > 1 } ? path[^2] : _root;
+    }
+
+    private void SetMapRoot(TreeNode? node)
+    {
+        MapRoot = node ?? _root;
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>El ratón pasa por un bloque del mapa.</summary>
+    public void OnMapHover(TreeNode? node)
+    {
+        if (node is null || MapRoot is not { } map || map.Size <= 0)
+        {
+            MapHover = "";
+            return;
+        }
+        string what = node.IsDirectory ? L.F("map_hover_folder", node.FileCount) : "";
+        MapHover = L.F("map_hover", RelativeName(node), SizeFormatter.Format(node.Size), 100.0 * node.Size / map.Size) + what;
+    }
+
+    /// <summary>Clic en un bloque: se selecciona en el árbol (sin cambiar lo que muestra el mapa).</summary>
+    public void OnMapClicked(TreeNode node)
+    {
+        _selectingFromMap = true;
+        try { SelectInTree(node); }
+        finally { _selectingFromMap = false; }
+        MapSelected = node;
+    }
+
+    /// <summary>Doble clic: el mapa se acerca a la carpeta que contiene el bloque (un nivel por debajo del actual).</summary>
+    public void OnMapDoubleClicked(TreeNode node)
+    {
+        if (MapRoot is not { } map) return;
+        var path = TreeNodePaths.PathTo(map, node);
+        if (path is not { Count: > 1 }) return;
+        var target = path[1];
+        if (!target.IsDirectory) return;
+        SetMapRoot(target);
+        _selectingFromMap = true;
+        try { SelectInTree(target); }
+        finally { _selectingFromMap = false; }
+        MapSelected = target;
+    }
+
+    /// <summary>Abre en el Explorador de Windows la ubicación de un bloque.</summary>
+    public void OpenMapLocation(TreeNode node) => OpenLocation(node.FullPath);
+
+    /// <summary>Despliega el árbol hasta el nodo y lo selecciona (o su carpeta más cercana visible).</summary>
+    private void SelectInTree(TreeNode node)
+    {
+        if (_root is null || RootNodes.Count == 0) return;
+        var path = TreeNodePaths.PathTo(_root, node);
+        if (path is null) return;
+        var current = RootNodes[0];
+        for (int i = 1; i < path.Count; i++)
+        {
+            current.IsExpanded = true;
+            var next = current.Children.FirstOrDefault(c => ReferenceEquals(c.Node, path[i]));
+            if (next is null) break; // oculto por el filtro o el tamaño mínimo
+            current = next;
+        }
+        if (_selectedNode is not null && !ReferenceEquals(_selectedNode, current)) _selectedNode.IsSelected = false;
+        current.IsSelected = true;
+        if (ReferenceEquals(_selectedNode, current)) return;
+        OnNodeSelected(current);
+    }
 
     // ---------- Vista del árbol: orden y filtro por tamaño ----------
 
@@ -294,6 +397,10 @@ public sealed class ExplorerViewModel : ObservableObject
             _display.Visible = null;
             if (TreeFilter.Trim().Length > 0) ApplyTreeFilter(); else RebuildTree();
             OnPropertyChanged(nameof(HasTree));
+            OnPropertyChanged(nameof(HasMap));
+            MapSelected = null;
+            MapRoot = null;
+            SetMapRoot(root);
             UpdatePreview();
             _scanSeconds = watch.Elapsed.TotalSeconds;
             Status = DoneStatus();
@@ -323,6 +430,7 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         if (!IsScanning) Status = DoneStatus();
         foreach (var node in RootNodes) node.RefreshTexts();
+        OnPropertyChanged(nameof(MapTitle));
         UpdatePreview();
     }
 
@@ -330,6 +438,10 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         _selectedNode = node;
         UpdatePreview();
+        if (_selectingFromMap) return;
+        MapSelected = node.Node;
+        if (node.Node.IsDirectory) SetMapRoot(node.Node);
+        else if (MapRoot is null || TreeNodePaths.PathTo(MapRoot, node.Node) is null) SetMapRoot(ParentOf(node.Node));
     }
 
     private TreeExportOptions CurrentExportOptions() => new()

@@ -28,6 +28,12 @@ public sealed class AppSettings
     /// <summary>Carpetas que no se indexan. Null = las del sistema (Windows, Archivos de programa…).</summary>
     public List<string>? SearchExcludes { get; set; }
 
+    /// <summary>Últimas búsquedas de la pestaña «Buscar» (la más reciente primero).</summary>
+    public List<string>? SearchHistory { get; set; }
+
+    /// <summary>Búsquedas favoritas. Null = las de ejemplo.</summary>
+    public List<GestionCarp.Core.Search.FavoriteSearch>? SearchFavorites { get; set; }
+
     /// <summary>El usuario activó «GestionCarp» en el menú contextual del Explorador.</summary>
     public bool ExplorerMenu { get; set; }
 

@@ -15,6 +15,8 @@ para que el reproductor los cargue solo.
   Botón **Copiar al portapapeles** y **Guardar como…**. Si seleccionas una subcarpeta, se exporta solo esa.
 - **¿Qué ocupa más?**: barras con el porcentaje de cada carpeta y archivo, orden por tamaño, filtro de tamaño mínimo
   y estadísticas por tipo de archivo con los 25 archivos más grandes.
+- **Mapa de bloques** (al estilo de WinDirStat): cada archivo es un rectángulo del tamaño que ocupa, coloreado por
+  tipo y agrupado por carpetas; clic para seleccionarlo en el árbol, doble clic para acercarse.
 - **Usar como plantilla**: lleva las carpetas a la pestaña *Crear carpetas* para repetir la estructura en otro sitio.
 
   ```
@@ -78,6 +80,7 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - El mismo filtro en el árbol del Explorador y en la lista del Renombrador.
 - Resalta en negrita lo que coincide. Indexa solas las **memorias USB y discos externos** al conectarlos (y deja de
   mostrarlos al desconectarlos).
+- **Favoritas** (⭐, Ctrl+D para guardar la búsqueda actual) e **historial** (🕘) de las últimas búsquedas.
 
 ### 🗂 Organizar
 - Ordena archivos en carpetas por **año y mes** (con la fecha EXIF de las fotos), por **tipo**, **extensión**,
@@ -86,7 +89,7 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
   opcional de carpetas vacías y **deshacer**.
 
 ### General
-- **Atajos de teclado**: Ctrl+F, Ctrl+1…7, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
+- **Atajos de teclado**: Ctrl+F, Ctrl+1…8, Ctrl+D, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
 - **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.

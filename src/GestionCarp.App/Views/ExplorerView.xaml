@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:GestionCarp.App.Localization"
              xmlns:vm="clr-namespace:GestionCarp.App.ViewModels"
+             xmlns:c="clr-namespace:GestionCarp.App.Controls"
              AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
     <UserControl.Resources>
         <!-- Barra de tamaño: una ProgressBar plana y redondeada -->
@@ -140,6 +141,7 @@
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
                                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
                                     <Setter Property="Padding" Value="2,3"/>
+                                    <EventSetter Event="Selected" Handler="OnTreeItemSelected"/>
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
@@ -227,6 +229,46 @@
                             <TextBlock Text="{l:Tr stats_empty}" Style="{StaticResource Hint}" FontSize="13" TextAlignment="Center"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="{Binding HasStats, Converter={StaticResource InverseBoolToVisibility}}"/>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="{l:Tr map_tab}" Padding="12,6">
+                        <Grid Margin="8,10,8,0">
+                            <DockPanel Visibility="{Binding HasMap, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Left" Content="⬆" Command="{Binding MapUpCommand}" ToolTip="{l:Tr map_up_tip}"
+                                            MinWidth="32" Padding="6,2" Margin="0,0,4,0"/>
+                                    <Button DockPanel.Dock="Left" Content="⌂" Command="{Binding MapResetCommand}" ToolTip="{l:Tr map_reset_tip}"
+                                            MinWidth="32" Padding="6,2" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding MapTitle}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding MapRoot.FullPath}"/>
+                                </DockPanel>
+                                <!-- Leyenda de colores -->
+                                <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding CategoryStats}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:StatRow}">
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,12,2" ToolTip="{Binding Info}">
+                                                <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <TextBlock Text="{Binding Label}" FontSize="11.5" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding MapHover}" Margin="0,6,0,0" MinHeight="17" FontSize="12"
+                                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{l:Tr map_hint}" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+                                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4" Padding="0" ClipToBounds="True">
+                                    <c:TreemapControl x:Name="Map" Root="{Binding MapRoot}" Selected="{Binding MapSelected}"
+                                                      LineBrush="{DynamicResource CardBrush}" AccentBrush="{DynamicResource AccentBrush}"
+                                                      MinHeight="160"/>
+                                </Border>
+                            </DockPanel>
+                            <TextBlock Text="{l:Tr map_empty}" Style="{StaticResource Hint}" FontSize="13" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HasMap, Converter={StaticResource InverseBoolToVisibility}}"/>
                         </Grid>
                     </TabItem>
                 </TabControl>

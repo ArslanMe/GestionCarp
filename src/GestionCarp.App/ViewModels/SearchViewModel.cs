@@ -36,6 +36,7 @@ public sealed class SearchViewModel : ObservableObject
     private int[] _lastIds = Array.Empty<int>();
     private SearchResultRow? _selected;
     private string _driveMessage = "";
+    private readonly DispatcherTimer _historyTimer;
 
     public SearchViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> exploreFolder)
     {
@@ -46,9 +47,12 @@ public sealed class SearchViewModel : ObservableObject
             DriveMessage = L.F(e.Connected ? "search_drive_connected" : "search_drive_removed", e.Root));
         _liveRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         _liveRefresh.Tick += (_, _) => { _liveRefresh.Stop(); RunSearch(incremental: false); };
+        // Una búsqueda que se deja quieta unos segundos pasa al historial.
+        _historyTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _historyTimer.Tick += (_, _) => { _historyTimer.Stop(); RememberQuery(); };
 
-        OpenCommand = new RelayCommand(p => Open(Rows(p)), p => Rows(p).Count > 0);
-        OpenLocationCommand = new RelayCommand(p => OpenLocation(Rows(p)), p => Rows(p).Count > 0);
+        OpenCommand = new RelayCommand(p => { RememberQuery(); Open(Rows(p)); }, p => Rows(p).Count > 0);
+        OpenLocationCommand = new RelayCommand(p => { RememberQuery(); OpenLocation(Rows(p)); }, p => Rows(p).Count > 0);
         CopyPathCommand = new RelayCommand(p => CopyText(Rows(p).Select(r => r.FullPath)), p => Rows(p).Count > 0);
         CopyNameCommand = new RelayCommand(p => CopyText(Rows(p).Select(r => r.Name)), p => Rows(p).Count > 0);
         SendToRenamerCommand = new RelayCommand(p => _sendToRenamer(Rows(p).Select(r => r.FullPath).ToList()), p => Rows(p).Count > 0);
@@ -78,6 +82,8 @@ public sealed class SearchViewModel : ObservableObject
         {
             if (!SetProperty(ref _query, value ?? "")) return;
             RunSearch(incremental: true);
+            _historyTimer.Stop();
+            if (_query.Trim().Length > 0) _historyTimer.Start();
         }
     }
 
@@ -199,6 +205,67 @@ public sealed class SearchViewModel : ObservableObject
     {
         UpdateIndexText();
         UpdateResultText(Results.Count, 0);
+    }
+
+    // ---------- Favoritas e historial ----------
+
+    /// <summary>Las búsquedas favoritas (las de ejemplo hasta que se guarde alguna).</summary>
+    public IReadOnlyList<FavoriteSearch> Favorites => App.Settings.SearchFavorites ?? SavedSearches.Defaults(L.T);
+
+    /// <summary>Las últimas búsquedas, la más reciente primero.</summary>
+    public IReadOnlyList<string> History => App.Settings.SearchHistory ?? new List<string>();
+
+    /// <summary>Repite una búsqueda guardada.</summary>
+    public void Apply(string query, bool? matchPath = null)
+    {
+        if (matchPath is { } path) MatchPath = path;
+        Query = query;
+        RememberQuery();
+    }
+
+    private void RememberQuery()
+    {
+        _historyTimer.Stop();
+        if (Query.Trim().Length == 0) return;
+        var updated = SavedSearches.AddToHistory(App.Settings.SearchHistory, Query);
+        if (App.Settings.SearchHistory is { } old && old.SequenceEqual(updated)) return;
+        App.Settings.SearchHistory = updated;
+        App.Settings.Save();
+    }
+
+    public void ClearHistory()
+    {
+        App.Settings.SearchHistory = new List<string>();
+        App.Settings.Save();
+    }
+
+    /// <summary>Guarda la búsqueda actual en favoritas (Ctrl+D). Pide un nombre.</summary>
+    public void SaveCurrentAsFavorite()
+    {
+        string query = Query.Trim();
+        if (query.Length == 0)
+        {
+            Dialogs.Info(L.T("fav_nothing"));
+            return;
+        }
+        var name = Dialogs.Prompt(L.T("fav_save_title"), L.F("fav_save_prompt", query), query);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        App.Settings.SearchFavorites = SavedSearches.SaveFavorite(Favorites,
+            new FavoriteSearch { Name = name.Trim(), Query = query, MatchPath = MatchPath });
+        App.Settings.Save();
+        ResultText = L.F("fav_saved", name.Trim());
+    }
+
+    public void DeleteFavorite(FavoriteSearch favorite)
+    {
+        App.Settings.SearchFavorites = Favorites.Where(f => !ReferenceEquals(f, favorite) && f.Name != favorite.Name).ToList();
+        App.Settings.Save();
+    }
+
+    public void RestoreDefaultFavorites()
+    {
+        App.Settings.SearchFavorites = null;
+        App.Settings.Save();
     }
 
     // ---------- Acciones ----------
