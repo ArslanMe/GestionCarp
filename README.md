@@ -93,7 +93,7 @@ Si Windows muestra «Windows protegió su PC» (el programa no está firmado), p
 
 ## Compilar desde el código
 
-Requiere el [SDK de .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0).
+Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) (la versión exacta está en `global.json`).
 
 ```bash
 dotnet test
