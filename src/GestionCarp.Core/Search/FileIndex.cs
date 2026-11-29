@@ -257,6 +257,12 @@ public sealed class FileIndex
 
     private int Tie(int c, int a, int b) => c != 0 ? c : CompareByName(a, b);
 
+    // Accesos de bajo nivel para combinar varios índices (IndexSet).
+    internal string NormalizedNameOf(int id) { lock (_lock) return _normalized[id]; }
+    internal long SizeOf(int id) { lock (_lock) return _sizes[id]; }
+    internal long ModifiedOf(int id) { lock (_lock) return _modified[id]; }
+    internal string NormalizedFolderOf(int id) { lock (_lock) return _parents[id] >= 0 ? NormalizedFolderPath(_parents[id]) : ""; }
+
     public IndexEntry Get(int id)
     {
         lock (_lock)

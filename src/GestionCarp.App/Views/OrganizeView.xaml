@@ -1,0 +1,129 @@
+<UserControl x:Class="GestionCarp.App.Views.OrganizeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:GestionCarp.App.Localization"
+             xmlns:org="clr-namespace:GestionCarp.Core.Organize;assembly=GestionCarp.Core"
+             AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="{l:Tr org_intro}" Style="{StaticResource Hint}" FontSize="12.5" Margin="0,0,0,8"/>
+
+        <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="{l:Tr lbl_folder}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Margin="0,0,10,6"/>
+                <TextBox Grid.Column="1" Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="6,0,0,6">
+                    <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}"/>
+                    <Button Content="{l:Tr btn_scan}" Command="{Binding AnalyzeCommand}" Margin="0"/>
+                </StackPanel>
+
+                <WrapPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
+                    <CheckBox Content="{l:Tr lbl_subfolders}" IsChecked="{Binding IncludeSubfolders}" Margin="0,0,14,0"/>
+                    <TextBlock Text="{l:Tr exp_only_files}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Width="170" Text="{Binding Filter}" ToolTip="{l:Tr org_filter_tip}"/>
+                </WrapPanel>
+
+                <TextBlock Grid.Row="2" Text="{l:Tr org_by}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Margin="0,0,10,6"/>
+                <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox ItemsSource="{Binding Presets}" DisplayMemberPath="Label" SelectedItem="{Binding Preset}"/>
+                    <TextBlock Grid.Column="1" Text="{l:Tr series_template}" Style="{StaticResource FieldLabel}" Margin="12,0,6,0"/>
+                    <TextBox Grid.Column="2" Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Cascadia Mono, Consolas" ToolTip="{l:Tr org_template_tip}"/>
+                </Grid>
+
+                <TextBlock Grid.Row="3" Text="{l:Tr org_destination}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                <WrapPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2">
+                    <CheckBox Content="{l:Tr org_same_folder}" IsChecked="{Binding SameDestination}" Margin="0,0,10,4"/>
+                    <TextBox Width="280" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged, Delay=400}" Margin="0,0,6,4"
+                             Visibility="{Binding SameDestination, Converter={StaticResource InverseBoolToVisibility}}"/>
+                    <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseDestinationCommand}" Margin="0,0,18,4"/>
+                    <CheckBox Content="{l:Tr org_move}" IsChecked="{Binding IsMove}" Margin="0,0,10,4"/>
+                    <CheckBox Content="{l:Tr org_copy}" IsChecked="{Binding IsCopy}" Margin="0,0,18,4"/>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <WrapPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+            <CheckBox Content="{l:Tr org_use_media_date}" IsChecked="{Binding UseMediaDate}" ToolTip="{l:Tr org_use_media_date_tip}" Margin="0,0,18,4"/>
+            <CheckBox Content="{l:Tr org_conflict_number}" IsChecked="{Binding NumberConflicts}" ToolTip="{l:Tr org_conflict_tip}" Margin="0,0,18,4"/>
+            <CheckBox Content="{l:Tr org_remove_empty}" IsChecked="{Binding RemoveEmpty}" IsEnabled="{Binding IsMove}" Margin="0,0,18,4"/>
+        </WrapPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"/>
+                <Button Content="{l:Tr btn_undo}" Command="{Binding UndoCommand}" ToolTip="{Binding UndoDescription}"/>
+                <Button Content="{l:Tr org_run}" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" Margin="0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+        </DockPanel>
+
+        <Grid>
+            <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserSortColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Setter Property="ToolTip" Value="{Binding Message}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="{x:Static org:OrganizeStatus.Ready}">
+                                <Setter Property="Background" Value="{DynamicResource ReadyRowBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="{x:Static org:OrganizeStatus.Renamed}">
+                                <Setter Property="Background" Value="{DynamicResource WarningRowBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="{x:Static org:OrganizeStatus.Error}">
+                                <Setter Property="Background" Value="{DynamicResource ErrorRowBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="{x:Static org:OrganizeStatus.InPlace}">
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="{x:Static org:OrganizeStatus.Skipped}">
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="" Binding="{Binding StatusIcon}" Width="26"/>
+                    <DataGridTemplateColumn Header="{l:Tr col_org_file}" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding File}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{l:Tr col_org_target}" Binding="{Binding Target}" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="{l:Tr col_notes}" Binding="{Binding Message}" Width="230"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="{l:Tr org_empty_hint}" Style="{StaticResource Hint}" FontSize="13" TextAlignment="Center"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                       Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}"/>
+        </Grid>
+    </DockPanel>
+</UserControl>

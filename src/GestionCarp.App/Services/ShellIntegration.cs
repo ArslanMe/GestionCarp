@@ -22,7 +22,8 @@ public static class ShellIntegration
         ("3", "shell_subtitles", "--subtitulos"),
         ("4", "shell_compare", "--comparar"),
         ("5", "shell_duplicates", "--duplicados"),
-        ("6", "shell_create", "--crear"),
+        ("6", "shell_organize", "--organizar"),
+        ("7", "shell_create", "--crear"),
     };
 
     public static bool IsInstalled()

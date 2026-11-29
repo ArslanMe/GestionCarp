@@ -76,6 +76,14 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Sintaxis de Everything: espacio = Y, `|` = O, `!` = NO, `"frase"`, `*.mkv`, `\carpeta\`, `ext:`, `size:`, `dm:`,
   `folder:`, `file:`. Ignora mayúsculas y tildes.
 - El mismo filtro en el árbol del Explorador y en la lista del Renombrador.
+- Resalta en negrita lo que coincide. Indexa solas las **memorias USB y discos externos** al conectarlos (y deja de
+  mostrarlos al desconectarlos).
+
+### 🗂 Organizar
+- Ordena archivos en carpetas por **año y mes** (con la fecha EXIF de las fotos), por **tipo**, **extensión**,
+  **cámara** o **artista/álbum**, o con una plantilla propia como `{tipo}/{año}/{mes}`.
+- Vista previa de adónde va cada archivo, mover o copiar, números ante nombres repetidos (`foto (2).jpg`), borrado
+  opcional de carpetas vacías y **deshacer**.
 
 ### General
 - **Atajos de teclado**: Ctrl+F, Ctrl+1…7, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).

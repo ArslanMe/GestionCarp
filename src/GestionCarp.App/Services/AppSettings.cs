@@ -22,6 +22,9 @@ public sealed class AppSettings
     /// <summary>Dónde busca la pestaña «Buscar». Null = todas las unidades fijas.</summary>
     public List<string>? SearchRoots { get; set; }
 
+    /// <summary>Indexar las memorias USB y tarjetas al conectarlas.</summary>
+    public bool SearchRemovable { get; set; } = true;
+
     /// <summary>Carpetas que no se indexan. Null = las del sistema (Windows, Archivos de programa…).</summary>
     public List<string>? SearchExcludes { get; set; }
 

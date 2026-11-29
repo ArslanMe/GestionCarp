@@ -35,12 +35,15 @@ public sealed class SearchViewModel : ObservableObject
     private string _lastQuery = "";
     private int[] _lastIds = Array.Empty<int>();
     private SearchResultRow? _selected;
+    private string _driveMessage = "";
 
     public SearchViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> exploreFolder)
     {
         _sendToRenamer = sendToRenamer;
         _exploreFolder = exploreFolder;
         SearchIndexService.Changed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(OnIndexChanged);
+        SearchIndexService.DriveChanged += (_, e) => Application.Current?.Dispatcher.BeginInvoke(() =>
+            DriveMessage = L.F(e.Connected ? "search_drive_connected" : "search_drive_removed", e.Root));
         _liveRefresh = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         _liveRefresh.Tick += (_, _) => { _liveRefresh.Stop(); RunSearch(incremental: false); };
 
@@ -92,6 +95,9 @@ public sealed class SearchViewModel : ObservableObject
     public bool HasIndex => SearchIndexService.Index is not null;
     public SearchResultRow? Selected { get => _selected; set => SetProperty(ref _selected, value); }
 
+    /// <summary>Aviso cuando se conecta o se desconecta una memoria USB o disco extraíble.</summary>
+    public string DriveMessage { get => _driveMessage; private set => SetProperty(ref _driveMessage, value); }
+
     public SearchSort Sort => _sort;
     public bool Descending => _descending;
 
@@ -140,7 +146,7 @@ public sealed class SearchViewModel : ObservableObject
             if (cts.IsCancellationRequested || task.IsCanceled || task.IsFaulted) return;
             _lastQuery = text;
             _lastIds = task.Result;
-            Results = new ResultList(index, task.Result);
+            Results = new ResultList(index, task.Result, query.IsEmpty ? null : query);
             UpdateResultText(task.Result.Length, watch.Elapsed.TotalMilliseconds);
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
@@ -182,9 +188,9 @@ public sealed class SearchViewModel : ObservableObject
         if (SearchIndexService.IsBuilding)
             IndexText = index is null
                 ? L.F("search_building_first", SearchIndexService.BuildProgress)
-                : L.F("search_updating", index.Count, SearchIndexService.BuildProgress);
+                : L.F("search_updating", index.Count, SearchIndexService.BuildingRoot ?? "", SearchIndexService.BuildProgress);
         else if (index is not null)
-            IndexText = L.F("search_indexed", index.Count, string.Join(", ", index.Roots));
+            IndexText = L.F("search_indexed", index.Count, SearchIndexService.RootsDescription(L.T("search_usb")));
         else
             IndexText = SearchIndexService.HasStarted ? L.T("search_preparing") : L.T("search_not_started");
     }
@@ -226,10 +232,11 @@ public sealed class SearchViewModel : ObservableObject
 
     private void EditLocations()
     {
-        var window = new Views.LocationsWindow(SearchIndexService.Roots, SearchIndexService.Excludes);
+        var window = new Views.LocationsWindow(App.Settings.SearchRoots, App.Settings.SearchRemovable, SearchIndexService.Excludes);
         if (Application.Current.MainWindow is { IsLoaded: true } owner) window.Owner = owner;
         if (window.ShowDialog() != true) return;
-        App.Settings.SearchRoots = window.Roots.ToList();
+        App.Settings.SearchRoots = window.CustomRoots?.ToList();
+        App.Settings.SearchRemovable = window.IncludeRemovable;
         App.Settings.SearchExcludes = window.Excludes.ToList();
         App.Settings.Save();
         _ = SearchIndexService.RebuildAsync();
@@ -239,10 +246,17 @@ public sealed class SearchViewModel : ObservableObject
 /// <summary>Una fila de resultados (se crea solo cuando se muestra).</summary>
 public sealed class SearchResultRow
 {
-    public SearchResultRow(IndexEntry entry) => Entry = entry;
+    public SearchResultRow(IndexEntry entry, SearchQuery? query)
+    {
+        Entry = entry;
+        NameParts = Behaviors.Highlight.Split(entry.Name, query?.Highlights(entry.Name) ?? Array.Empty<(int, int)>());
+    }
 
     public IndexEntry Entry { get; }
     public string Name => Entry.Name;
+
+    /// <summary>El nombre partido en trozos, con lo que coincide marcado para resaltarlo.</summary>
+    public IReadOnlyList<Behaviors.TextPart> NameParts { get; }
     public string Folder => Entry.Folder;
     public string FullPath => Entry.FullPath;
     public bool IsDirectory => Entry.IsDirectory;
@@ -267,18 +281,20 @@ public sealed class SearchResultRow
 /// </summary>
 public sealed class ResultList : IList, INotifyCollectionChanged
 {
-    public static readonly ResultList Empty = new(null, Array.Empty<int>());
+    public static readonly ResultList Empty = new(null, Array.Empty<int>(), null);
 
     private readonly int[] _ids;
+    private readonly SearchQuery? _query;
     private readonly Dictionary<int, SearchResultRow> _cache = new();
 
-    public ResultList(FileIndex? index, int[] ids)
+    public ResultList(IndexSet? index, int[] ids, SearchQuery? query)
     {
         Index = index;
         _ids = ids;
+        _query = query;
     }
 
-    public FileIndex? Index { get; }
+    public IndexSet? Index { get; }
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged { add { } remove { } }
 
@@ -292,7 +308,7 @@ public sealed class ResultList : IList, INotifyCollectionChanged
             if (!_cache.TryGetValue(position, out var row))
             {
                 if (_cache.Count > 4000) _cache.Clear();
-                row = new SearchResultRow(Index.Get(_ids[position]));
+                row = new SearchResultRow(Index.Get(_ids[position]), _query);
                 _cache[position] = row;
             }
             return row;
