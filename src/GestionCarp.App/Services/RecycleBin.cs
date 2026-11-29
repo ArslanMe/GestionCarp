@@ -31,10 +31,26 @@ public static class RecycleBin
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHFileOperation(ref SHFILEOPSTRUCT operation);
 
-    /// <summary>Devuelve los archivos que efectivamente ya no están en su sitio.</summary>
+    /// <summary>
+    /// En memorias USB, tarjetas y unidades de red Windows no tiene Papelera: ahí se borra definitivamente.
+    /// </summary>
+    public static bool HasRecycleBin(string path)
+    {
+        try
+        {
+            string? root = Path.GetPathRoot(Path.GetFullPath(path));
+            return root is not null && !root.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(root).DriveType == DriveType.Fixed;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Devuelve los archivos (o carpetas) que efectivamente ya no están en su sitio.</summary>
     public static List<string> Send(IReadOnlyCollection<string> paths)
     {
-        var existing = paths.Where(File.Exists).ToList();
+        var existing = paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
         if (existing.Count == 0) return new List<string>();
 
         var operation = new SHFILEOPSTRUCT
@@ -44,6 +60,6 @@ public static class RecycleBin
             fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI,
         };
         SHFileOperation(ref operation);
-        return existing.Where(p => !File.Exists(p)).ToList();
+        return existing.Where(p => !File.Exists(p) && !Directory.Exists(p)).ToList();
     }
 }

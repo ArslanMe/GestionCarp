@@ -39,8 +39,11 @@ para que el reproductor los cargue solo.
     Detecta temporada y episodio en el nombre (o la temporada en carpetas como `Temporada 2`).
     Con **títulos reales** de TVMaze: `bb.S05E14.1080p.mkv` → `Breaking Bad - T05E14 - Ozymandias.mkv`.
   - **Limpiar nombres**: `[Grupo] Mi.Serie.S01E02.1080p.WEB-DL.x264-XYZ` → `Mi Serie S01E02`.
-  - **Metadatos**: `{fecha:yyyy-MM-dd HH.mm.ss}` o `{pista:00} - {titulo}` con datos internos de fotos (EXIF de
-    JPEG, PNG), música (MP3, FLAC, M4A) y vídeo (MP4, MOV): fecha, cámara, resolución, artista, álbum, duración…
+  - **Por contenido (metadatos)**: `{fecha:yyyy-MM-dd HH.mm.ss}` o `{pista:00} - {titulo}` con datos internos de
+    fotos (EXIF de JPEG, PNG), música (MP3, FLAC, M4A), vídeo (MP4, MOV, MKV) y documentos (PDF, Word, Excel,
+    PowerPoint, LibreOffice, EPUB): fecha, cámara, resolución, artista, álbum, duración, autor, páginas…
+    Películas sin etiquetas: `The.Matrix.1999.1080p.BluRay.x264.mkv` → `The Matrix (1999) [1080p].mkv`.
+    Alternativas: `{titulo|nombre}`.
   - **Reemplazar** (texto o expresión regular), **Insertar**, **Eliminar** (primeros/últimos caracteres,
     un tramo o todo lo que hay entre `[` `]`), **Mayúsculas/minúsculas**.
 - **Presets**: guarda combinaciones de reglas con un nombre, cárgalas con un clic y expórtalas a un archivo
@@ -99,8 +102,14 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Registro de actividad, «Procesar lo que ya hay», pausa y deshacer con Ctrl+Z.
 - Sigue vigilando desde la **bandeja del sistema** al cerrar la ventana, con avisos, y puede **iniciar con Windows**.
 
+### 🧹 Limpiar
+- **Limpieza guiada**: propone qué sobra en una carpeta, por categorías: duplicados (conserva el original), temporales,
+  descargas a medias, comprimidos ya descomprimidos, instaladores, archivos grandes olvidados y carpetas vacías.
+- Lo seguro viene marcado; el resto se revisa con la vista previa. Todo va a la **Papelera** (avisa en USB/red, donde
+  Windows borra definitivamente).
+
 ### General
-- **Atajos de teclado**: Ctrl+F, Ctrl+1…9, Ctrl+D, Alt+P, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
+- **Atajos de teclado**: Ctrl+F, Ctrl+1…0, Ctrl+D, Alt+P, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
 - **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.

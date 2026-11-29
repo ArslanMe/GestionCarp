@@ -22,6 +22,7 @@ public sealed class ExplorerViewModel : ObservableObject
     private readonly Action<IEnumerable<string>> _sendToRenamer;
     private readonly Action<string> _sendToSubtitles;
     private readonly Action<string, string?> _sendToStructure;
+    private readonly Action<string> _sendToCleanup;
 
     private string _rootPath = "";
     private int _maxDepth;
@@ -70,8 +71,10 @@ public sealed class ExplorerViewModel : ObservableObject
     private bool _changesFilesOnly = true;
     private CancellationTokenSource? _diffCts;
 
-    public ExplorerViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> sendToSubtitles, Action<string, string?> sendToStructure)
+    public ExplorerViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> sendToSubtitles, Action<string, string?> sendToStructure,
+        Action<string> sendToCleanup)
     {
+        _sendToCleanup = sendToCleanup;
         _sendToRenamer = sendToRenamer;
         _sendToSubtitles = sendToSubtitles;
         _sendToStructure = sendToStructure;
@@ -88,6 +91,7 @@ public sealed class ExplorerViewModel : ObservableObject
         SendToRenamerCommand = new RelayCommand(SendToRenamer, () => _root is not null);
         SendToSubtitlesCommand = new RelayCommand(SendToSubtitles, () => _root is not null);
         OpenInExplorerCommand = new RelayCommand(OpenInExplorer, () => _root is not null);
+        SendToCleanupCommand = new RelayCommand(() => { if (ExportRoot is { } root) _sendToCleanup(root.FullPath); }, () => _root is not null);
         SaveSnapshotCommand = new RelayCommand(() => _ = SaveSnapshotAsync(), () => _currentSnapshot is not null && !IsScanning);
         DeleteSnapshotCommand = new RelayCommand(DeleteSnapshot, () => SelectedSnapshot is not null);
         CopyChangesCommand = new RelayCommand(CopyChanges, () => Changes.Count > 0);
@@ -108,6 +112,7 @@ public sealed class ExplorerViewModel : ObservableObject
     public ICommand OpenInExplorerCommand { get; }
     public ICommand UseAsTemplateCommand { get; }
     public ICommand OpenFileLocationCommand { get; }
+    public ICommand SendToCleanupCommand { get; }
     public ICommand SaveSnapshotCommand { get; }
     public ICommand DeleteSnapshotCommand { get; }
     public ICommand CopyChangesCommand { get; }

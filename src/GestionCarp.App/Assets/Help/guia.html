@@ -63,7 +63,7 @@ article{display:none}article.on{display:block}
     <li><a href="#es-renombrar">✏️ Renombrar</a></li>
     <li><a href="#es-reglas">Las reglas, una a una</a></li>
     <li><a href="#es-series">Plantilla de series</a></li>
-    <li><a href="#es-metadatos">Renombrar por metadatos</a></li>
+    <li><a href="#es-metadatos">Renombrar por contenido</a></li>
     <li><a href="#es-presets">Presets</a></li>
     <li><a href="#es-subtitulos">💬 Subtítulos</a></li>
     <li><a href="#es-crear">🧱 Crear carpetas</a></li>
@@ -72,6 +72,7 @@ article{display:none}article.on{display:block}
     <li><a href="#es-integracion">Menú contextual de Windows</a></li>
     <li><a href="#es-organizar">🗂 Organizar</a></li>
     <li><a href="#es-vigilar">👁 Vigilar carpetas</a></li>
+    <li><a href="#es-limpiar">🧹 Limpiar</a></li>
     <li><a href="#es-buscar">🔎 Buscar</a></li>
     <li><a href="#es-atajos">⌨️ Atajos de teclado</a></li>
     <li><a href="#es-deshacer">↶ Deshacer y seguridad</a></li>
@@ -220,7 +221,7 @@ article{display:none}article.on{display:block}
 </section>
 
 <section id="es-metadatos">
-  <h2>Renombrar por metadatos</h2>
+  <h2>Renombrar por contenido</h2>
   <p>La regla <span class="ui">Metadatos</span> lee la información que guardan dentro los archivos y la usa en el nombre. Ideal para ordenar fotos por fecha o música por pista.</p>
   <table>
     <tr><th>Marcador</th><th>Dato</th><th>Archivos</th></tr>
@@ -237,6 +238,18 @@ article{display:none}article.on{display:block}
   <div class="ex"><code>IMG_4821.jpg</code><span>→</span><code>2023-07-15 18.30.05.jpg</code></div>
   <div class="ex"><code>track03.mp3</code><span>→</span><code>03 - Mi Canción.mp3</code></div>
   <div class="tip warn">Si a un archivo le falta un dato, sale en rojo y no se renombra. Marca <span class="ui">Si falta un dato, dejarlo vacío</span> para renombrarlo igualmente.</div>
+  <h3>Por contenido: películas, documentos y libros</h3>
+  <table>
+    <tr><th>Marcador</th><th>Dato</th><th>Archivos</th></tr>
+    <tr><td><code>{titulo}</code> <code>{año}</code></td><td>En <b>películas</b> sin etiquetas, se sacan del nombre de descarga: <code>The.Matrix.1999.1080p.BluRay.x264</code> → «The Matrix», 1999</td><td>MKV, MP4, AVI…</td></tr>
+    <tr><td><code>{calidad}</code></td><td>Calidad del vídeo: <code>1080p</code>, <code>720p</code>, <code>2160p</code>…</td><td>Vídeos</td></tr>
+    <tr><td><code>{titulo}</code> <code>{autor}</code> <code>{fecha}</code></td><td>Propiedades del documento (título, autor, fecha de creación)</td><td>PDF, Word, Excel, PowerPoint, LibreOffice, EPUB</td></tr>
+    <tr><td><code>{paginas}</code></td><td>Número de páginas</td><td>Word, LibreOffice</td></tr>
+  </table>
+  <p><b>Alternativas</b> con <code>|</code>: <code>{titulo|nombre}</code> usa el título y, si el archivo no tiene, su nombre actual. Así ningún archivo se queda en rojo.</p>
+  <div class="ex"><code>The.Matrix.1999.1080p.BluRay.x264-GRUPO.mkv</code><span>→</span><code>The Matrix (1999) [1080p].mkv</code></div>
+  <div class="ex"><code>scan0012.pdf</code><span>→</span><code>Ana Pérez - Contrato de alquiler.pdf</code></div>
+  <div class="tip">Plantillas listas en el desplegable: <code>{titulo} ({año})</code>, <code>{titulo} ({año}) [{calidad}]</code>, <code>{autor} - {titulo}</code>, <code>{titulo|nombre}</code>.</div>
 </section>
 
 <section id="es-presets">
@@ -367,6 +380,28 @@ article{display:none}article.on{display:block}
   <div class="tip">Ejemplo: vigilar <b>Descargas</b> con la plantilla <code>{tipo}</code> → cada descarga va sola a <i>Vídeos</i>, <i>Imágenes</i>, <i>Música</i>, <i>Documentos</i>…</div>
 </section>
 
+<section id="es-limpiar">
+  <h2>🧹 Limpiar</h2>
+  <p>Analiza una carpeta y te propone qué sobra para liberar espacio. Nunca borra nada sin preguntar, y todo va a la <b>Papelera de reciclaje</b>, desde donde se puede recuperar.</p>
+  <ol class="steps">
+    <li>Abre la pestaña <span class="ui">🧹 Limpiar</span> (<kbd>Ctrl</kbd>+<kbd>0</kbd>), o en el Explorador pulsa <span class="ui">🧹 Limpiar</span> con una carpeta seleccionada.</li>
+    <li>Elige la carpeta (por ejemplo, Descargas) y pulsa <span class="ui">Analizar</span>.</li>
+    <li>A la izquierda verás las categorías con lo que ocupan. Lo <b>marcado</b> es seguro; lo demás, revísalo con la vista previa de la derecha.</li>
+    <li>Pulsa <span class="ui">🗑 Enviar a la Papelera</span>.</li>
+  </ol>
+  <table>
+    <tr><th>Categoría</th><th>Qué propone</th><th>¿Marcado?</th></tr>
+    <tr><td>👯 Duplicados</td><td>Copias exactas (mismo contenido). Se conserva la original: la más antigua o la que no se llama «copia» o «(2)».</td><td>Sí</td></tr>
+    <tr><td>🗑 Temporales</td><td><code>.tmp</code>, <code>~$…</code>, <code>Thumbs.db</code>, <code>.DS_Store</code>… (y <code>.bak</code>/<code>.old</code>, sin marcar)</td><td>Sí</td></tr>
+    <tr><td>⏳ Descargas a medias</td><td><code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… con días sin cambiar</td><td>Sí</td></tr>
+    <tr><td>📦 Ya descomprimidos</td><td>Un ZIP/RAR/7z con una carpeta al lado del mismo nombre</td><td>Sí</td></tr>
+    <tr><td>💿 Instaladores</td><td><code>.exe</code>, <code>.msi</code>, <code>.iso</code> descargados hace tiempo (no los de carpetas de programas)</td><td>No</td></tr>
+    <tr><td>🐘 Grandes y olvidados</td><td>Archivos grandes sin cambios desde hace meses (tamaño y meses ajustables)</td><td>No</td></tr>
+    <tr><td>📂 Carpetas vacías</td><td>Sin ningún archivo dentro, contando los ocultos</td><td>Sí</td></tr>
+  </table>
+  <div class="tip warn">En <b>memorias USB y unidades de red</b> Windows no tiene Papelera: ahí se borra definitivamente. GestionCarp te avisa antes.</div>
+</section>
+
 <section id="es-buscar">
   <h2>🔎 Buscar</h2>
   <p>Funciona como <b>Everything</b>: escribes y la lista se va quedando solo con lo que coincide, al instante, sin pulsar nada.</p>
@@ -412,7 +447,7 @@ article{display:none}article.on{display:block}
   <table>
     <tr><th>Tecla</th><th>Qué hace</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> o <kbd>F3</kbd></td><td>Ir al buscador: filtra el árbol o la lista, o abre la pestaña Buscar</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd></td><td>Cambiar de pestaña</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Cambiar de pestaña</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Elegir carpeta (en la pestaña actual)</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Analizar / volver a comparar / actualizar</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Acción principal: Renombrar, Renombrar subtítulos, Crear, Organizar… (en Buscar: abrir la carpeta)</td></tr>
@@ -481,7 +516,7 @@ article{display:none}article.on{display:block}
     <li><a href="#en-renombrar">✏️ Rename</a></li>
     <li><a href="#en-reglas">The rules, one by one</a></li>
     <li><a href="#en-series">Series template</a></li>
-    <li><a href="#en-metadatos">Rename by metadata</a></li>
+    <li><a href="#en-metadatos">Rename by content</a></li>
     <li><a href="#en-presets">Presets</a></li>
     <li><a href="#en-subtitulos">💬 Subtitles</a></li>
     <li><a href="#en-crear">🧱 Create folders</a></li>
@@ -490,6 +525,7 @@ article{display:none}article.on{display:block}
     <li><a href="#en-integracion">Windows context menu</a></li>
     <li><a href="#en-organizar">🗂 Organize</a></li>
     <li><a href="#en-vigilar">👁 Watch folders</a></li>
+    <li><a href="#en-limpiar">🧹 Clean up</a></li>
     <li><a href="#en-buscar">🔎 Search</a></li>
     <li><a href="#en-atajos">⌨️ Keyboard shortcuts</a></li>
     <li><a href="#en-deshacer">↶ Undo and safety</a></li>
@@ -638,7 +674,7 @@ article{display:none}article.on{display:block}
 </section>
 
 <section id="en-metadatos">
-  <h2>Rename by metadata</h2>
+  <h2>Rename by content</h2>
   <p>The <span class="ui">Metadata</span> rule reads the information stored inside files and uses it in the name. Ideal to sort photos by date or music by track.</p>
   <table>
     <tr><th>Token</th><th>Value</th><th>Files</th></tr>
@@ -655,6 +691,18 @@ article{display:none}article.on{display:block}
   <div class="ex"><code>IMG_4821.jpg</code><span>→</span><code>2023-07-15 18.30.05.jpg</code></div>
   <div class="ex"><code>track03.mp3</code><span>→</span><code>03 - My Song.mp3</code></div>
   <div class="tip warn">If a file lacks a value, it turns red and is not renamed. Check <span class="ui">If a value is missing, leave it empty</span> to rename it anyway.</div>
+  <h3>By content: movies, documents and books</h3>
+  <table>
+    <tr><th>Token</th><th>Value</th><th>Files</th></tr>
+    <tr><td><code>{title}</code> <code>{year}</code></td><td>For untagged <b>movies</b>, taken from the release name: <code>The.Matrix.1999.1080p.BluRay.x264</code> → “The Matrix”, 1999</td><td>MKV, MP4, AVI…</td></tr>
+    <tr><td><code>{quality}</code></td><td>Video quality: <code>1080p</code>, <code>720p</code>, <code>2160p</code>…</td><td>Videos</td></tr>
+    <tr><td><code>{title}</code> <code>{author}</code> <code>{date}</code></td><td>Document properties (title, author, creation date)</td><td>PDF, Word, Excel, PowerPoint, LibreOffice, EPUB</td></tr>
+    <tr><td><code>{pages}</code></td><td>Number of pages</td><td>Word, LibreOffice</td></tr>
+  </table>
+  <p><b>Alternatives</b> with <code>|</code>: <code>{title|name}</code> uses the title and, if the file has none, its current name. That way no file turns red.</p>
+  <div class="ex"><code>The.Matrix.1999.1080p.BluRay.x264-GROUP.mkv</code><span>→</span><code>The Matrix (1999) [1080p].mkv</code></div>
+  <div class="ex"><code>scan0012.pdf</code><span>→</span><code>Ana Pérez - Rental contract.pdf</code></div>
+  <div class="tip">Ready-made templates in the drop-down: <code>{title} ({year})</code>, <code>{title} ({year}) [{quality}]</code>, <code>{author} - {title}</code>, <code>{title|name}</code>.</div>
 </section>
 
 <section id="en-presets">
@@ -785,6 +833,28 @@ article{display:none}article.on{display:block}
   <div class="tip">Example: watch <b>Downloads</b> with the template <code>{type}</code> → every download goes by itself to <i>Videos</i>, <i>Images</i>, <i>Music</i>, <i>Documents</i>…</div>
 </section>
 
+<section id="en-limpiar">
+  <h2>🧹 Clean up</h2>
+  <p>Scans a folder and suggests what can go to free up space. It never deletes anything without asking, and everything goes to the <b>Recycle Bin</b>, where it can be restored.</p>
+  <ol class="steps">
+    <li>Open the <span class="ui">🧹 Clean up</span> tab (<kbd>Ctrl</kbd>+<kbd>0</kbd>), or in the Explorer click <span class="ui">🧹 Clean up</span> with a folder selected.</li>
+    <li>Choose the folder (for example, Downloads) and click <span class="ui">Scan</span>.</li>
+    <li>On the left you will see the categories and how much they take. <b>Checked</b> items are safe; review the rest with the preview on the right.</li>
+    <li>Click <span class="ui">🗑 Send to Recycle Bin</span>.</li>
+  </ol>
+  <table>
+    <tr><th>Category</th><th>What it suggests</th><th>Checked?</th></tr>
+    <tr><td>👯 Duplicates</td><td>Exact copies (same contents). The original is kept: the oldest, or the one not named “copy” or “(2)”.</td><td>Yes</td></tr>
+    <tr><td>🗑 Temp files</td><td><code>.tmp</code>, <code>~$…</code>, <code>Thumbs.db</code>, <code>.DS_Store</code>… (and <code>.bak</code>/<code>.old</code>, unchecked)</td><td>Yes</td></tr>
+    <tr><td>⏳ Unfinished downloads</td><td><code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… unchanged for days</td><td>Yes</td></tr>
+    <tr><td>📦 Already extracted</td><td>A ZIP/RAR/7z with a folder of the same name next to it</td><td>Yes</td></tr>
+    <tr><td>💿 Installers</td><td><code>.exe</code>, <code>.msi</code>, <code>.iso</code> downloaded a while ago (not those in program folders)</td><td>No</td></tr>
+    <tr><td>🐘 Large and forgotten</td><td>Large files unchanged for months (size and months adjustable)</td><td>No</td></tr>
+    <tr><td>📂 Empty folders</td><td>No files inside, hidden ones included</td><td>Yes</td></tr>
+  </table>
+  <div class="tip warn">On <b>USB drives and network drives</b> Windows has no Recycle Bin: deletion there is permanent. GestionCarp warns you first.</div>
+</section>
+
 <section id="en-buscar">
   <h2>🔎 Search</h2>
   <p>It works like <b>Everything</b>: as you type, the list keeps only what matches, instantly, without pressing anything.</p>
@@ -830,7 +900,7 @@ article{display:none}article.on{display:block}
   <table>
     <tr><th>Key</th><th>What it does</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>F3</kbd></td><td>Go to the search box: filters the tree or list, or opens the Search tab</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd></td><td>Switch tab</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Switch tab</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Choose folder (in the current tab)</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Scan / compare again / refresh</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Main action: Rename, Rename subtitles, Create, Organize… (in Search: open folder)</td></tr>
@@ -899,7 +969,7 @@ article{display:none}article.on{display:block}
     <li><a href="#pt-renombrar">✏️ Renomear</a></li>
     <li><a href="#pt-reglas">As regras, uma a uma</a></li>
     <li><a href="#pt-series">Modelo de séries</a></li>
-    <li><a href="#pt-metadatos">Renomear por metadados</a></li>
+    <li><a href="#pt-metadatos">Renomear pelo conteúdo</a></li>
     <li><a href="#pt-presets">Presets</a></li>
     <li><a href="#pt-subtitulos">💬 Legendas</a></li>
     <li><a href="#pt-crear">🧱 Criar pastas</a></li>
@@ -908,6 +978,7 @@ article{display:none}article.on{display:block}
     <li><a href="#pt-integracion">Menu de contexto do Windows</a></li>
     <li><a href="#pt-organizar">🗂 Organizar</a></li>
     <li><a href="#pt-vigilar">👁 Vigiar pastas</a></li>
+    <li><a href="#pt-limpiar">🧹 Limpar</a></li>
     <li><a href="#pt-buscar">🔎 Buscar</a></li>
     <li><a href="#pt-atajos">⌨️ Atalhos de teclado</a></li>
     <li><a href="#pt-deshacer">↶ Desfazer e segurança</a></li>
@@ -1056,7 +1127,7 @@ article{display:none}article.on{display:block}
 </section>
 
 <section id="pt-metadatos">
-  <h2>Renomear por metadados</h2>
+  <h2>Renomear pelo conteúdo</h2>
   <p>A regra <span class="ui">Metadados</span> lê as informações guardadas dentro dos arquivos e as usa no nome. Ideal para organizar fotos por data ou músicas por faixa.</p>
   <table>
     <tr><th>Marcador</th><th>Dado</th><th>Arquivos</th></tr>
@@ -1073,6 +1144,18 @@ article{display:none}article.on{display:block}
   <div class="ex"><code>IMG_4821.jpg</code><span>→</span><code>2023-07-15 18.30.05.jpg</code></div>
   <div class="ex"><code>track03.mp3</code><span>→</span><code>03 - Minha Música.mp3</code></div>
   <div class="tip warn">Se faltar um dado num arquivo, ele fica vermelho e não é renomeado. Marque <span class="ui">Se faltar um dado, deixá-lo vazio</span> para renomeá-lo mesmo assim.</div>
+  <h3>Pelo conteúdo: filmes, documentos e livros</h3>
+  <table>
+    <tr><th>Marcador</th><th>Dado</th><th>Arquivos</th></tr>
+    <tr><td><code>{titulo}</code> <code>{ano}</code></td><td>Em <b>filmes</b> sem etiquetas, saem do nome do download: <code>The.Matrix.1999.1080p.BluRay.x264</code> → «The Matrix», 1999</td><td>MKV, MP4, AVI…</td></tr>
+    <tr><td><code>{qualidade}</code></td><td>Qualidade do vídeo: <code>1080p</code>, <code>720p</code>, <code>2160p</code>…</td><td>Vídeos</td></tr>
+    <tr><td><code>{titulo}</code> <code>{autor}</code> <code>{data}</code></td><td>Propriedades do documento (título, autor, data de criação)</td><td>PDF, Word, Excel, PowerPoint, LibreOffice, EPUB</td></tr>
+    <tr><td><code>{paginas}</code></td><td>Número de páginas</td><td>Word, LibreOffice</td></tr>
+  </table>
+  <p><b>Alternativas</b> com <code>|</code>: <code>{titulo|nome}</code> usa o título e, se o arquivo não tiver, o nome atual. Assim nenhum arquivo fica vermelho.</p>
+  <div class="ex"><code>The.Matrix.1999.1080p.BluRay.x264-GRUPO.mkv</code><span>→</span><code>The Matrix (1999) [1080p].mkv</code></div>
+  <div class="ex"><code>scan0012.pdf</code><span>→</span><code>Ana Pérez - Contrato de aluguel.pdf</code></div>
+  <div class="tip">Modelos prontos na lista: <code>{titulo} ({ano})</code>, <code>{titulo} ({ano}) [{qualidade}]</code>, <code>{autor} - {titulo}</code>, <code>{titulo|nome}</code>.</div>
 </section>
 
 <section id="pt-presets">
@@ -1203,6 +1286,28 @@ article{display:none}article.on{display:block}
   <div class="tip">Exemplo: vigiar <b>Downloads</b> com o modelo <code>{tipo}</code> → cada download vai sozinho para <i>Vídeos</i>, <i>Imagens</i>, <i>Música</i>, <i>Documentos</i>…</div>
 </section>
 
+<section id="pt-limpiar">
+  <h2>🧹 Limpar</h2>
+  <p>Analisa uma pasta e sugere o que sobra para liberar espaço. Nunca apaga nada sem perguntar, e tudo vai para a <b>Lixeira</b>, de onde pode ser recuperado.</p>
+  <ol class="steps">
+    <li>Abra a aba <span class="ui">🧹 Limpar</span> (<kbd>Ctrl</kbd>+<kbd>0</kbd>), ou no Explorador clique em <span class="ui">🧹 Limpar</span> com uma pasta selecionada.</li>
+    <li>Escolha a pasta (por exemplo, Downloads) e clique em <span class="ui">Analisar</span>.</li>
+    <li>À esquerda você verá as categorias e quanto ocupam. O que vem <b>marcado</b> é seguro; o resto, revise com a pré-visualização à direita.</li>
+    <li>Clique em <span class="ui">🗑 Enviar para a Lixeira</span>.</li>
+  </ol>
+  <table>
+    <tr><th>Categoria</th><th>O que sugere</th><th>Marcado?</th></tr>
+    <tr><td>👯 Duplicados</td><td>Cópias exatas (mesmo conteúdo). Mantém-se a original: a mais antiga ou a que não se chama «cópia» ou «(2)».</td><td>Sim</td></tr>
+    <tr><td>🗑 Temporários</td><td><code>.tmp</code>, <code>~$…</code>, <code>Thumbs.db</code>, <code>.DS_Store</code>… (e <code>.bak</code>/<code>.old</code>, sem marcar)</td><td>Sim</td></tr>
+    <tr><td>⏳ Downloads pela metade</td><td><code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… há dias sem mudar</td><td>Sim</td></tr>
+    <tr><td>📦 Já extraídos</td><td>Um ZIP/RAR/7z com uma pasta ao lado com o mesmo nome</td><td>Sim</td></tr>
+    <tr><td>💿 Instaladores</td><td><code>.exe</code>, <code>.msi</code>, <code>.iso</code> baixados há tempo (não os de pastas de programas)</td><td>Não</td></tr>
+    <tr><td>🐘 Grandes e esquecidos</td><td>Arquivos grandes sem mudanças há meses (tamanho e meses ajustáveis)</td><td>Não</td></tr>
+    <tr><td>📂 Pastas vazias</td><td>Sem nenhum arquivo dentro, contando os ocultos</td><td>Sim</td></tr>
+  </table>
+  <div class="tip warn">Em <b>pendrives e unidades de rede</b> o Windows não tem Lixeira: ali se apaga definitivamente. O GestionCarp avisa antes.</div>
+</section>
+
 <section id="pt-buscar">
   <h2>🔎 Buscar</h2>
   <p>Funciona como o <b>Everything</b>: você digita e a lista vai ficando só com o que corresponde, na hora, sem clicar em nada.</p>
@@ -1248,7 +1353,7 @@ article{display:none}article.on{display:block}
   <table>
     <tr><th>Tecla</th><th>O que faz</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> ou <kbd>F3</kbd></td><td>Ir para a busca: filtra a árvore ou a lista, ou abre a aba Buscar</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd></td><td>Trocar de aba</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Trocar de aba</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Escolher pasta (na aba atual)</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Analisar / comparar de novo / atualizar</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Ação principal: Renomear, Renomear legendas, Criar, Organizar… (em Buscar: abrir a pasta)</td></tr>
