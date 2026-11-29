@@ -144,9 +144,15 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 
 ## Descargar
 
-Descarga `GestionCarp.exe` de la última versión en
-**[Releases](https://github.com/ArslanMe/GestionCarp/releases/latest)** y ábrelo; no hace falta instalar nada.
-Cada actualización de `main` publica una versión nueva automáticamente.
+En **[Releases](https://github.com/ArslanMe/GestionCarp/releases/latest)** hay dos opciones:
+
+- **`GestionCarp-Setup.exe` (recomendado)**: instalador en español, inglés o portugués. No pide permisos de
+  administrador, crea el acceso en el menú Inicio (y en el escritorio si quieres) y se desinstala desde
+  *Configuración → Aplicaciones*. Al desinstalar pregunta si borrar también tus ajustes.
+- **`GestionCarp.exe` (portable)**: se abre directamente, sin instalar nada (por ejemplo, desde una memoria USB).
+
+Las dos se actualizan solas desde *Ayuda → Buscar actualizaciones*. Cada actualización de `main` publica una
+versión nueva automáticamente. Requiere Windows 10 (1809) o Windows 11.
 
 Si Windows muestra «Windows protegió su PC» (el programa no está firmado), pulsa
 **Más información → Ejecutar de todas formas**.
