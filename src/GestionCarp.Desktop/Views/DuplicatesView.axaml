@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             x:Class="GestionCarp.Desktop.Views.DuplicatesView">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr dup_intro}" Margin="0,0,0,8"/>
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Spacing="6" Margin="8,0,0,0">
+                    <Button Content="{l:Tr dup_add_folder}" Command="{Binding AddFolderCommand}" HorizontalAlignment="Stretch"/>
+                    <Button Content="{l:Tr ren_remove}" Command="{Binding RemoveFolderCommand}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <StackPanel>
+                    <ListBox ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}" Height="78"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <TextBlock Classes="label" Text="{l:Tr dup_min_size}"/>
+                        <NumericUpDown Value="{Binding MinSizeKb}" Minimum="0" Width="130" FormatString="0" Margin="0,0,4,0"/>
+                        <TextBlock Classes="label" Text="KB"/>
+                        <Button Classes="primary" Content="{l:Tr dup_search}" Command="{Binding SearchCommand}" Margin="12,0,6,0"/>
+                        <Button Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBlock Classes="label" Text="{l:Tr dup_keep}"/>
+                <ComboBox ItemsSource="{Binding KeepPolicies}" SelectedItem="{Binding Keep}" Width="200" Margin="0,0,6,0"/>
+                <Button Content="{l:Tr dup_automark}" Command="{Binding AutoMarkCommand}"/>
+                <Button Content="{l:Tr dup_unmark}" Command="{Binding UnmarkCommand}"/>
+                <Button Classes="primary" Content="{l:Tr dup_recycle}" Command="{Binding RecycleCommand}" Margin="0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" Classes="hint" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Classes="card" Padding="4">
+            <Grid>
+                <ListBox ItemsSource="{Binding Rows}">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DuplicateRow">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Header}" IsVisible="{Binding HasHeader}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,6,0,2"/>
+                                <Grid ColumnDefinitions="30,2*,3*,140,Auto">
+                                    <CheckBox IsChecked="{Binding IsMarked}" ToolTip.Tip="{l:Tr dup_mark_tip}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Folder}" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Modified}" Classes="hint" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="4" Content="📂" Command="{Binding $parent[UserControl].DataContext.OpenCommand}" CommandParameter="{Binding}" Margin="0"/>
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{l:Tr dup_empty_hint}" Classes="hint" FontSize="13" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !Rows.Count}"/>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>

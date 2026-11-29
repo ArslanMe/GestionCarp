@@ -110,10 +110,7 @@ public sealed record PreviewRowViewModel(RenamePreviewRow Row)
 /// <summary>Pestaña «Renombrar»: lista de archivos, reglas en cadena, vista previa en vivo, renombrar y deshacer.</summary>
 public sealed class RenamerViewModel : ObservableObject
 {
-    private static readonly string PresetsPath = Path.Combine(DesktopSettings.Folder, "presets.json");
-    private static readonly string HistoryPath = Path.Combine(DesktopSettings.Folder, "historial.json");
-
-    private readonly PresetStore _presets = new(PresetsPath);
+    private readonly PresetStore _presets = new(AppServices.PresetsPath);
     private readonly List<RenameItem> _items = new();
     private RenameRule? _selectedRule;
     private List<RenamePreviewRow> _plan = new();
@@ -125,7 +122,7 @@ public sealed class RenamerViewModel : ObservableObject
 
     public RenamerViewModel()
     {
-        History = new UndoHistory(HistoryPath);
+        AppServices.FilesChanged += () => RelayCommand.RefreshAll();
         RuleKinds = new[]
         {
             new Choice("num", "rule_num"), new Choice("replace", "rule_replace"), new Choice("insert", "rule_insert"),
@@ -157,7 +154,7 @@ public sealed class RenamerViewModel : ObservableObject
         }, () => Rules.Count > 0);
     }
 
-    public UndoHistory History { get; }
+    public UndoHistory History => AppServices.History;
     public ObservableCollection<RenameRule> Rules { get; } = new();
     public IReadOnlyList<Choice> RuleKinds { get; }
     public IReadOnlyList<RulePreset> Presets => _presets.Presets;
@@ -275,14 +272,14 @@ public sealed class RenamerViewModel : ObservableObject
             await Dialogs.ErrorAsync(result.Error ?? L.T("err_unknown"));
             return;
         }
-        History.Push(result.Batch!);
+        AppServices.Record(result);
         Retarget(result.Executed);
     }
 
     private async Task UndoAsync()
     {
         if (History.Last is not { } last || !await Dialogs.ConfirmAsync(L.F("svc_undo", last.Description, last.Timestamp.ToString("g", Loc.Current.Culture)) + "?")) return;
-        var result = History.UndoLast();
+        var result = AppServices.Undo();
         if (!result.Success) await Dialogs.ErrorAsync(result.Error ?? L.T("err_unknown"));
         else Retarget(result.Executed);
     }

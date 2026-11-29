@@ -75,7 +75,11 @@ public sealed class HomeViewModel : ObservableObject
 /// <summary>Discos y particiones que le interesan al usuario (sin los sistemas de archivos virtuales de Linux).</summary>
 public static class DesktopDrives
 {
-    public sealed record Drive(string Root, string Name, long Total, long Free, bool Removable);
+    public sealed record Drive(string Root, string Name, long Total, long Free, bool Removable)
+    {
+        /// <summary>Nombre del disco para reconocerlo (la etiqueta; en Linux, el nombre de su punto de montaje).</summary>
+        public string Label => Name[..Name.LastIndexOf(" (", StringComparison.Ordinal)];
+    }
 
     private static readonly string[] HiddenPrefixes = { "/proc", "/sys", "/dev", "/run/user", "/run/lock", "/snap", "/boot", "/var/lib", "/tmp" };
 

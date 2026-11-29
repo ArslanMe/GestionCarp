@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             x:Class="GestionCarp.Desktop.Views.BackupView">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr bk_intro}" Margin="0,0,0,8"/>
+        <Border DockPanel.Dock="Bottom" Classes="card" Margin="0,8,0,0" IsVisible="{Binding IsBusy}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}" Margin="10,0,0,0"/>
+                <StackPanel>
+                    <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
+                    <ProgressBar Classes="size" Value="{Binding Progress}" Height="8"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Grid RowDefinitions="3*,8,2*" ColumnDefinitions="2*,8,3*">
+            <Border Classes="card">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr bk_jobs}"/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Classes="primary" Content="{l:Tr bk_add}" Command="{Binding AddCommand}"/>
+                        <Button Content="{l:Tr watch_remove}" Command="{Binding RemoveCommand}"/>
+                    </StackPanel>
+                    <Grid>
+                        <ListBox ItemsSource="{Binding Jobs}" SelectedItem="{Binding Selected}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BackupJobRow">
+                                    <DockPanel Margin="2,4">
+                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" VerticalAlignment="Top"/>
+                                        <TextBlock DockPanel.Dock="Right" Classes="emoji" Text="{Binding StateIcon}" ToolTip.Tip="{Binding StateText}"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Source}" Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding LastText}" FontSize="11.5" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{l:Tr bk_empty}" Classes="hint" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" IsVisible="{Binding !HasJobs}"/>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Background="Transparent"/>
+            <Border Grid.Column="2" Classes="card" IsEnabled="{Binding HasSelection}">
+                <ScrollViewer>
+                    <StackPanel DataContext="{Binding Selected}" Spacing="8">
+                        <TextBlock Classes="title" Text="{l:Tr bk_editor}"/>
+                        <DockPanel><TextBlock Classes="label" Width="80" Text="{l:Tr watch_name}"/><TextBox Text="{Binding Name}"/></DockPanel>
+                        <DockPanel><TextBlock Classes="label" Width="80" Text="{l:Tr bk_source}"/><TextBox Text="{Binding Source}"/></DockPanel>
+                        <DockPanel>
+                            <TextBlock Classes="label" Width="80" Text="{l:Tr bk_target}"/>
+                            <Button DockPanel.Dock="Right" Content="{l:Tr btn_browse}" Command="{Binding $parent[UserControl].DataContext.ChangeTargetCommand}" Margin="6,0,0,0"/>
+                            <TextBlock Text="{Binding TargetDisplay}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="80,0,0,0">
+                            <TextBlock Classes="emoji" Text="{Binding StateIcon}"/>
+                            <TextBlock Classes="hint" Text="{Binding StateText}"/>
+                        </StackPanel>
+                        <CheckBox Content="{l:Tr bk_on_connect}" IsChecked="{Binding RunOnConnect}" ToolTip.Tip="{l:Tr dbk_on_connect_tip}"/>
+                        <CheckBox Content="{l:Tr bk_mirror}" IsChecked="{Binding MirrorDeletes}" ToolTip.Tip="{l:Tr bk_mirror_tip}"/>
+                        <DockPanel><TextBlock Classes="label" Width="80" Text="{l:Tr bk_excludes}"/><TextBox Text="{Binding Excludes}"/></DockPanel>
+                        <WrapPanel>
+                            <Button Classes="primary" Content="{l:Tr bk_run}" Command="{Binding $parent[UserControl].DataContext.RunCommand}"/>
+                            <Button Content="{l:Tr bk_open_target}" Command="{Binding $parent[UserControl].DataContext.OpenTargetCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Classes="hint" Text="{l:Tr bk_safe_hint}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="card" Padding="6">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr watch_activity}" Margin="6,4,0,6"/>
+                    <ListBox ItemsSource="{Binding Log}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LogEntry">
+                                <Grid ColumnDefinitions="70,140,*">
+                                    <TextBlock Text="{Binding TimeText}" Classes="hint"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Who}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Text}" TextWrapping="Wrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

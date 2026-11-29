@@ -120,6 +120,8 @@ public sealed class DesktopSettings
     public List<string> RecentFolders { get; set; } = new();
     public List<string>? SearchHistory { get; set; }
     public List<FavoriteSearch>? SearchFavorites { get; set; }
+    public List<GestionCarp.Core.Backup.BackupJob> BackupJobs { get; set; } = new();
+    public List<GestionCarp.Core.Watch.WatchRule> WatchRules { get; set; } = new();
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
 

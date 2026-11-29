@@ -95,7 +95,7 @@ jobs:
             **Portable:** o descarga **GestionCarp.exe** y ábrelo directamente, sin instalar nada.
             Si Windows muestra "Windows protegió su PC", pulsa "Más información" → "Ejecutar de todas formas".
 
-            ### Linux (vista previa: Inicio, Explorador, Renombrar y Buscar)
+            ### Linux (las 12 pestañas; algunos extras de Windows aún en camino)
             **Instalador (Ubuntu, Debian, Linux Mint…):** descarga el **.deb** y ábrelo con el instalador de software, o en una terminal: `sudo apt install ./gestioncarp_*.deb`
             **Portable (cualquier distribución):** descarga **GestionCarp-x86_64.AppImage**, dale permiso de ejecución (clic derecho → Propiedades → Permitir ejecutar, o `chmod +x`) y ábrelo.
           files: |

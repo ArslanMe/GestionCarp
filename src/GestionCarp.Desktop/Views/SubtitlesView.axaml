@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:v="using:GestionCarp.Desktop.Views"
+             x:Class="GestionCarp.Desktop.Views.SubtitlesView">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr sub_intro}" Margin="0,0,0,8"/>
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <StackPanel Spacing="8">
+                <DockPanel>
+                    <TextBlock Classes="label" FontWeight="SemiBold" Text="{l:Tr lbl_folder}"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}"/>
+                        <Button Classes="primary" Content="{l:Tr btn_scan}" Command="{Binding AnalyzeCommand}" Margin="0"/>
+                    </StackPanel>
+                    <TextBox Text="{Binding Folder}"/>
+                </DockPanel>
+                <WrapPanel>
+                    <CheckBox Content="{l:Tr lbl_subfolders}" IsChecked="{Binding IncludeSubfolders}" Margin="0,0,14,0"/>
+                    <TextBlock Classes="label" Text="{l:Tr sub_match}"/>
+                    <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="230" Margin="0,0,14,0"/>
+                    <CheckBox Content="{l:Tr sub_keep_lang}" IsChecked="{Binding KeepLanguageTags}" Margin="0,0,14,0"/>
+                    <CheckBox Content="{l:Tr sub_move}" IsChecked="{Binding MoveToVideoFolder}" Margin="0,0,14,0"/>
+                    <TextBlock Classes="label" Text="{l:Tr sub_default_lang}"/>
+                    <TextBox Text="{Binding DefaultLanguage}" Width="60" ToolTip.Tip="{l:Tr sub_default_lang_tip}"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{l:Tr btn_undo}" Command="{Binding UndoCommand}"/>
+                <Button Classes="primary" Content="{l:Tr sub_apply}" Command="{Binding ApplyCommand}" Margin="0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Summary}" Classes="hint" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Classes="card" Padding="4">
+            <Grid>
+                <v:PlanList Items="{Binding Rows}"/>
+                <TextBlock Text="{l:Tr sub_empty_hint}" Classes="hint" FontSize="13" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !Rows.Count}"/>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>
