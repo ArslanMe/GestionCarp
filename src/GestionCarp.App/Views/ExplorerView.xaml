@@ -4,53 +4,105 @@
              xmlns:l="clr-namespace:GestionCarp.App.Localization"
              xmlns:vm="clr-namespace:GestionCarp.App.ViewModels"
              AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
+    <UserControl.Resources>
+        <!-- Barra de tamaño: una ProgressBar plana y redondeada -->
+        <Style x:Key="SizeBar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="7"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="PART_Track" CornerRadius="4" Background="{StaticResource BarTrackBrush}"/>
+                            <Border x:Name="PART_Indicator" CornerRadius="4" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Fila de estadísticas: icono, nombre, barra y tamaño -->
+        <DataTemplate x:Key="StatRowTemplate" DataType="{x:Type vm:StatRow}">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="2*" MinWidth="110"/>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="80"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Label}"/>
+                    <TextBlock Text="{Binding Info}" Style="{StaticResource Hint}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <ProgressBar Grid.Column="2" Style="{StaticResource SizeBar}" Height="9" Value="{Binding Fraction, Mode=OneWay}"
+                             Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Carpeta -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-            <TextBlock Text="{l:Tr lbl_folder}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold"/>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
-                <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}"/>
-                <Button Content="{l:Tr btn_scan}" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True"/>
-                <Button Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}"
-                        Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}"/>
+        <!-- Barra superior: carpeta y opciones de análisis -->
+        <Border Grid.Row="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+            <StackPanel>
+                <DockPanel>
+                    <TextBlock Text="{l:Tr lbl_folder}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button Content="{l:Tr btn_browse}" Command="{Binding BrowseCommand}"/>
+                        <Button Content="{l:Tr btn_scan}" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" IsDefault="True" Margin="0"/>
+                        <Button Content="{l:Tr btn_cancel}" Command="{Binding CancelCommand}" Margin="6,0,0,0"
+                                Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}"/>
+                    </StackPanel>
+                    <TextBox Text="{Binding RootPath, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Tr exp_path_tip}"/>
+                </DockPanel>
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Text="{l:Tr exp_depth}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Width="42" Text="{Binding MaxDepth, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,4"
+                             ToolTip="{l:Tr exp_depth_tip}"/>
+                    <TextBlock Text="{l:Tr exp_depth_all}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,16,4"/>
+                    <CheckBox Content="{l:Tr exp_show_files}" IsChecked="{Binding IncludeFiles}" ToolTip="{l:Tr exp_show_files_tip}" Margin="0,0,14,4"/>
+                    <CheckBox Content="{l:Tr exp_hidden}" IsChecked="{Binding IncludeHidden}" Margin="0,0,14,4"/>
+                    <TextBlock Text="{l:Tr exp_exclude}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Width="250" Text="{Binding ExcludePatterns}" Margin="0,0,14,4" ToolTip="{l:Tr exp_exclude_tip}"/>
+                    <TextBlock Text="{l:Tr exp_only_files}" Style="{StaticResource FieldLabel}"/>
+                    <TextBox Width="140" Text="{Binding FilePatterns}" Margin="0,0,0,4" ToolTip="{l:Tr exp_only_files_tip}"/>
+                </WrapPanel>
             </StackPanel>
-            <TextBox Text="{Binding RootPath, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="{l:Tr exp_path_tip}"/>
-        </DockPanel>
+        </Border>
 
-        <!-- Opciones de análisis -->
-        <WrapPanel Grid.Row="1" Margin="0,0,0,8">
-            <TextBlock Text="{l:Tr exp_depth}" Style="{StaticResource FieldLabel}"/>
-            <TextBox Width="42" Text="{Binding MaxDepth, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0"
-                     ToolTip="{l:Tr exp_depth_tip}"/>
-            <TextBlock Text="{l:Tr exp_depth_all}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,16,0"/>
-            <CheckBox Content="{l:Tr exp_show_files}" IsChecked="{Binding IncludeFiles}"
-                      ToolTip="{l:Tr exp_show_files_tip}"/>
-            <CheckBox Content="{l:Tr exp_hidden}" IsChecked="{Binding IncludeHidden}"/>
-            <TextBlock Text="{l:Tr exp_exclude}" Style="{StaticResource FieldLabel}"/>
-            <TextBox Width="280" Text="{Binding ExcludePatterns}" Margin="0,0,16,0"
-                     ToolTip="{l:Tr exp_exclude_tip}"/>
-            <TextBlock Text="{l:Tr exp_only_files}" Style="{StaticResource FieldLabel}"/>
-            <TextBox Width="150" Text="{Binding FilePatterns}"
-                     ToolTip="{l:Tr exp_only_files_tip}"/>
-        </WrapPanel>
-
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="300"/>
-                <ColumnDefinition Width="6"/>
-                <ColumnDefinition Width="*" MinWidth="300"/>
+                <ColumnDefinition Width="5*" MinWidth="320"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="4*" MinWidth="300"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Árbol -->
-            <GroupBox Grid.Column="0" Header="{l:Tr exp_content}" Margin="0">
+            <!-- Árbol con barras de tamaño -->
+            <GroupBox Grid.Column="0" Margin="0">
+                <GroupBox.Header>
+                    <DockPanel LastChildFill="False">
+                        <TextBlock Text="{l:Tr exp_content}" VerticalAlignment="Center"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" TextElement.FontWeight="Normal">
+                            <TextBlock Text="{l:Tr tree_sort}" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="110" ItemsSource="{x:Static vm:Choices.TreeSorts}" DisplayMemberPath="Label"
+                                      SelectedValuePath="Value" SelectedValue="{Binding SortBySize}" Margin="0,0,10,0"/>
+                            <TextBlock Text="{l:Tr tree_min_size}" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox Width="125" ItemsSource="{x:Static vm:Choices.MinSizes}" DisplayMemberPath="Label"
+                                      SelectedValuePath="Value" SelectedValue="{Binding MinSize}" ToolTip="{l:Tr tree_min_size_tip}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </GroupBox.Header>
                 <DockPanel>
                     <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <Button Content="{l:Tr exp_send_rename}" Command="{Binding SendToRenamerCommand}" Margin="0,0,6,4"
@@ -63,68 +115,105 @@
                     <Grid>
                         <TreeView ItemsSource="{Binding RootNodes}"
                                   VirtualizingPanel.IsVirtualizing="True"
-                                  VirtualizingPanel.VirtualizationMode="Recycling"
-                                  BorderThickness="0">
+                                  VirtualizingPanel.VirtualizationMode="Recycling">
                             <TreeView.ItemContainerStyle>
                                 <Style TargetType="TreeViewItem">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
                                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-                                    <Setter Property="Padding" Value="1,2"/>
+                                    <Setter Property="Padding" Value="2,3"/>
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
                                 <HierarchicalDataTemplate DataType="{x:Type vm:TreeNodeViewModel}" ItemsSource="{Binding Children}">
                                     <StackPanel Orientation="Horizontal" ToolTip="{Binding Node.FullPath}">
-                                        <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" Margin="0,0,5,0"/>
-                                        <TextBlock Text="{Binding Name}"/>
-                                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource MutedBrush}" Margin="10,0,0,0" FontSize="11.5"
-                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                        <ProgressBar Style="{StaticResource SizeBar}" Width="64" Margin="12,0,6,0" VerticalAlignment="Center"
+                                                     Value="{Binding Fraction, Mode=OneWay}"/>
+                                        <TextBlock Text="{Binding PercentText}" Width="44" FontSize="11.5" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource AccentDarkBrush}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,0"
+                                                   FontSize="11.5" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
-                        <TextBlock Text="{l:Tr exp_empty_hint}"
-                                   Style="{StaticResource Hint}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsHitTestVisible="False"
+                        <TextBlock Text="{l:Tr exp_empty_hint}" Style="{StaticResource Hint}" FontSize="13"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                    Visibility="{Binding HasTree, Converter={StaticResource InverseBoolToVisibility}}"/>
                     </Grid>
                 </DockPanel>
             </GroupBox>
 
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent"/>
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"/>
 
-            <!-- Exportación -->
-            <GroupBox Grid.Column="2" Header="{l:Tr exp_export_header}" Margin="0">
-                <DockPanel>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="{l:Tr exp_format}" Style="{StaticResource FieldLabel}"/>
-                        <ComboBox Width="140" Margin="0,0,14,0"
-                                  ItemsSource="{x:Static vm:Choices.ExportFormats}" DisplayMemberPath="Label"
-                                  SelectedValuePath="Value" SelectedValue="{Binding ExportFormat}"/>
-                        <TextBlock Text="{l:Tr exp_levels}" Style="{StaticResource FieldLabel}"/>
-                        <TextBox Width="42" Text="{Binding ExportDepth, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,14,0"
-                                 ToolTip="{l:Tr exp_levels_tip}"/>
-                    </WrapPanel>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <CheckBox Content="{l:Tr exp_opt_files}" IsChecked="{Binding ExportIncludeFiles}"/>
-                        <CheckBox Content="{l:Tr exp_opt_sizes}" IsChecked="{Binding ShowSizes}"/>
-                        <CheckBox Content="{l:Tr exp_opt_dates}" IsChecked="{Binding ShowDates}"/>
-                        <CheckBox Content="{l:Tr exp_opt_counts}" IsChecked="{Binding ShowCounts}"/>
-                    </WrapPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding ExportTitle}" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="{l:Tr exp_copy}" Command="{Binding CopyCommand}" Style="{StaticResource PrimaryButton}"/>
-                        <Button Content="{l:Tr exp_save}" Command="{Binding SaveCommand}"/>
-                    </StackPanel>
-                    <TextBox Text="{Binding ExportPreview, Mode=OneWay}" IsReadOnly="True"
-                             FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5"
-                             VerticalContentAlignment="Top"
-                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                             TextWrapping="NoWrap" Background="{StaticResource PanelBrush}"/>
-                </DockPanel>
-            </GroupBox>
+            <!-- Panel derecho: exportar y estadísticas -->
+            <Border Grid.Column="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="4,4,4,10">
+                <TabControl>
+                    <TabItem Header="{l:Tr exp_export_tab}" Padding="12,6">
+                        <DockPanel Margin="8,10,8,0">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <TextBlock Text="{l:Tr exp_format}" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox Width="150" Margin="0,0,14,4"
+                                          ItemsSource="{x:Static vm:Choices.ExportFormats}" DisplayMemberPath="Label"
+                                          SelectedValuePath="Value" SelectedValue="{Binding ExportFormat}"/>
+                                <TextBlock Text="{l:Tr exp_levels}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Width="42" Text="{Binding ExportDepth, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,4"
+                                         ToolTip="{l:Tr exp_levels_tip}"/>
+                            </WrapPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <CheckBox Content="{l:Tr exp_opt_files}" IsChecked="{Binding ExportIncludeFiles}" Margin="0,0,14,4"/>
+                                <CheckBox Content="{l:Tr exp_opt_sizes}" IsChecked="{Binding ShowSizes}" Margin="0,0,14,4"/>
+                                <CheckBox Content="{l:Tr exp_opt_dates}" IsChecked="{Binding ShowDates}" Margin="0,0,14,4"/>
+                                <CheckBox Content="{l:Tr exp_opt_counts}" IsChecked="{Binding ShowCounts}" Margin="0,0,14,4"/>
+                            </WrapPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ExportTitle}" Style="{StaticResource Hint}" Margin="0,0,0,6"/>
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="{l:Tr exp_copy}" Command="{Binding CopyCommand}" Style="{StaticResource PrimaryButton}"/>
+                                <Button Content="{l:Tr exp_save}" Command="{Binding SaveCommand}"/>
+                            </StackPanel>
+                            <TextBox Text="{Binding ExportPreview, Mode=OneWay}" IsReadOnly="True"
+                                     FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5"
+                                     VerticalContentAlignment="Top" Padding="8,6"
+                                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                     TextWrapping="NoWrap" Background="{StaticResource PanelBrush}"/>
+                        </DockPanel>
+                    </TabItem>
+
+                    <TabItem Header="{l:Tr stats_tab}" Padding="12,6">
+                        <Grid Margin="8,10,8,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          Visibility="{Binding HasStats, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding StatsSummary}" Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,10"/>
+                                    <TextBlock Text="{l:Tr stats_by_type}" Style="{StaticResource SectionTitle}"/>
+                                    <ItemsControl ItemsSource="{Binding CategoryStats}" ItemTemplate="{StaticResource StatRowTemplate}" Margin="0,0,0,14"/>
+                                    <TextBlock Text="{l:Tr stats_largest}" Style="{StaticResource SectionTitle}"/>
+                                    <ItemsControl ItemsSource="{Binding LargestFiles}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:StatRow}">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="📂" Padding="6,0" MinWidth="0" MinHeight="24" Margin="6,0,0,0"
+                                                            ToolTip="{l:Tr exp_open_explorer}" VerticalAlignment="Center"
+                                                            Command="{Binding DataContext.OpenFileLocationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding Path}"/>
+                                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource StatRowTemplate}"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <TextBlock Text="{l:Tr stats_empty}" Style="{StaticResource Hint}" FontSize="13" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HasStats, Converter={StaticResource InverseBoolToVisibility}}"/>
+                        </Grid>
+                    </TabItem>
+                </TabControl>
+            </Border>
         </Grid>
 
-        <TextBlock Grid.Row="3" Text="{Binding Status}" Margin="2,8,0,0" Foreground="{StaticResource MutedBrush}"/>
+        <TextBlock Grid.Row="2" Text="{Binding Status}" Margin="4,8,0,0" Foreground="{StaticResource MutedBrush}"/>
     </Grid>
 </UserControl>

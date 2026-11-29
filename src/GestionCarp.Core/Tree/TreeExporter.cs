@@ -29,6 +29,12 @@ public sealed class TreeExportOptions
 
     /// <summary>Niveles a exportar por debajo de la raíz. 0 = todos.</summary>
     public int MaxDepth { get; set; }
+
+    /// <summary>Oculta los elementos (archivos o carpetas) más pequeños que esto, en bytes. 0 = todos.</summary>
+    public long MinSize { get; set; }
+
+    /// <summary>Ordena de mayor a menor tamaño en lugar de por nombre (carpetas y archivos mezclados).</summary>
+    public bool SortBySize { get; set; }
 }
 
 /// <summary>Convierte un árbol en texto para copiar, pegar o guardar.</summary>
@@ -259,8 +265,15 @@ public static class TreeExporter
 
     // ---------- Comunes ----------
 
-    private static List<TreeNode> VisibleChildren(TreeNode node, TreeExportOptions options)
-        => options.IncludeFiles ? node.Children : node.Children.Where(c => c.IsDirectory).ToList();
+    /// <summary>Hijos que se muestran según las opciones (archivos, tamaño mínimo y orden).</summary>
+    public static List<TreeNode> VisibleChildren(TreeNode node, TreeExportOptions options)
+    {
+        IEnumerable<TreeNode> children = node.Children;
+        if (!options.IncludeFiles) children = children.Where(c => c.IsDirectory);
+        if (options.MinSize > 0) children = children.Where(c => c.Size >= options.MinSize);
+        if (options.SortBySize) children = children.OrderByDescending(c => c.Size);
+        return children as List<TreeNode> ?? children.ToList();
+    }
 
     private static string DisplayName(TreeNode node)
     {

@@ -40,6 +40,12 @@ public sealed class ExplorerViewModel : ObservableObject
     private string _exportPreview = "";
     private TreeNode? _root;
     private TreeNodeViewModel? _selectedNode;
+    private readonly TreeDisplay _display;
+    private long _minSize;
+    private bool _sortBySize;
+    private IReadOnlyList<StatRow> _categoryStats = Array.Empty<StatRow>();
+    private IReadOnlyList<StatRow> _largestFiles = Array.Empty<StatRow>();
+    private string _statsSummary = "";
     private CancellationTokenSource? _cts;
     private double _scanSeconds;
 
@@ -48,12 +54,14 @@ public sealed class ExplorerViewModel : ObservableObject
         _sendToRenamer = sendToRenamer;
         _sendToSubtitles = sendToSubtitles;
         _sendToStructure = sendToStructure;
+        _display = new TreeDisplay(OnNodeSelected);
 
         BrowseCommand = new RelayCommand(Browse, () => !IsScanning);
         ScanCommand = new RelayCommand(() => _ = ScanAsync(), () => !IsScanning && !string.IsNullOrWhiteSpace(RootPath));
         CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsScanning);
         CopyCommand = new RelayCommand(Copy, () => _root is not null && !TreeExporter.IsBinary(ExportFormat));
         UseAsTemplateCommand = new RelayCommand(UseAsTemplate, () => _root is not null);
+        OpenFileLocationCommand = new RelayCommand(p => { if (p is string path) OpenLocation(path); }, p => p is string);
         SaveCommand = new RelayCommand(Save, () => _root is not null);
         SendToRenamerCommand = new RelayCommand(SendToRenamer, () => _root is not null);
         SendToSubtitlesCommand = new RelayCommand(SendToSubtitles, () => _root is not null);
@@ -71,6 +79,89 @@ public sealed class ExplorerViewModel : ObservableObject
     public ICommand SendToSubtitlesCommand { get; }
     public ICommand OpenInExplorerCommand { get; }
     public ICommand UseAsTemplateCommand { get; }
+    public ICommand OpenFileLocationCommand { get; }
+
+    // ---------- Vista del árbol: orden y filtro por tamaño ----------
+
+    /// <summary>Oculta en el árbol y en la exportación lo que sea más pequeño (en bytes).</summary>
+    public long MinSize
+    {
+        get => _minSize;
+        set { if (SetProperty(ref _minSize, value)) ApplyDisplayChange(); }
+    }
+
+    public bool SortBySize
+    {
+        get => _sortBySize;
+        set { if (SetProperty(ref _sortBySize, value)) ApplyDisplayChange(); }
+    }
+
+    public IReadOnlyList<StatRow> CategoryStats { get => _categoryStats; private set => SetProperty(ref _categoryStats, value); }
+    public IReadOnlyList<StatRow> LargestFiles { get => _largestFiles; private set => SetProperty(ref _largestFiles, value); }
+    public string StatsSummary { get => _statsSummary; private set => SetProperty(ref _statsSummary, value); }
+    public bool HasStats => CategoryStats.Count > 0;
+
+    private void ApplyDisplayChange()
+    {
+        _display.MinSize = MinSize;
+        _display.SortBySize = SortBySize;
+        RebuildTree();
+        UpdatePreview();
+    }
+
+    private void RebuildTree()
+    {
+        string? selected = _selectedNode?.Node.FullPath;
+        RootNodes.Clear();
+        _selectedNode = null;
+        if (_root is null) return;
+        _display.Expanded.Add(_root.FullPath);
+        RootNodes.Add(new TreeNodeViewModel(_root, _display, _root.Size));
+        if (selected is not null) Reselect(RootNodes[0], selected);
+    }
+
+    /// <summary>Vuelve a seleccionar la carpeta que estaba elegida (si sigue visible).</summary>
+    private static bool Reselect(TreeNodeViewModel node, string path)
+    {
+        if (string.Equals(node.Node.FullPath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            node.IsSelected = true;
+            return true;
+        }
+        if (!node.IsExpanded) return false;
+        return node.Children.Any(child => Reselect(child, path));
+    }
+
+    private void UpdateStatistics()
+    {
+        var root = ExportRoot;
+        if (root is null)
+        {
+            CategoryStats = Array.Empty<StatRow>();
+            LargestFiles = Array.Empty<StatRow>();
+            StatsSummary = "";
+        }
+        else
+        {
+            var (categories, largest, summary) = StatisticsBuilder.Build(root);
+            CategoryStats = categories;
+            LargestFiles = largest;
+            StatsSummary = categories.Count == 0 ? L.T("stats_no_files") : L.F("stats_title", root.Name) + " · " + summary;
+        }
+        OnPropertyChanged(nameof(HasStats));
+    }
+
+    private static void OpenLocation(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Dialogs.Error(ex.Message);
+        }
+    }
 
     // ---------- Opciones de análisis ----------
 
@@ -145,8 +236,8 @@ public sealed class ExplorerViewModel : ObservableObject
             var root = await Task.Run(() => TreeScanner.Scan(path, options, progress, token), token);
             _root = root;
             _selectedNode = null;
-            RootNodes.Clear();
-            RootNodes.Add(new TreeNodeViewModel(root, OnNodeSelected) { IsExpanded = true });
+            _display.Expanded.Clear();
+            RebuildTree();
             OnPropertyChanged(nameof(HasTree));
             UpdatePreview();
             _scanSeconds = watch.Elapsed.TotalSeconds;
@@ -194,6 +285,8 @@ public sealed class ExplorerViewModel : ObservableObject
         ShowDates = ShowDates,
         ShowCounts = ShowCounts,
         MaxDepth = ExportDepth,
+        MinSize = MinSize,
+        SortBySize = SortBySize,
     };
 
     private string BuildExport() => ExportRoot is { } root ? TreeExporter.Export(root, CurrentExportOptions()) : "";
@@ -201,6 +294,7 @@ public sealed class ExplorerViewModel : ObservableObject
     private void UpdatePreview()
     {
         OnPropertyChanged(nameof(ExportTitle));
+        UpdateStatistics();
         string text = BuildExport();
         ExportPreview = text.Length <= PreviewLimit
             ? text

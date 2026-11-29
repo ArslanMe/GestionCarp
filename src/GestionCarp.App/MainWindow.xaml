@@ -9,12 +9,19 @@
         WindowStartupLocation="Manual"
         FontFamily="Segoe UI" FontSize="13"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
         Loaded="OnLoaded" Closing="OnClosing">
     <Window.InputBindings>
         <KeyBinding Key="F1" Command="{Binding HelpCommand}"/>
     </Window.InputBindings>
     <DockPanel>
-        <Menu DockPanel.Dock="Top" Padding="4,2" Background="{StaticResource PanelBrush}">
+        <Border DockPanel.Dock="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="10,0,6,0" VerticalAlignment="Center">
+            <Image Source="/Assets/app.png" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="GestionCarp" FontWeight="SemiBold" Margin="6,0,4,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Menu Padding="4,4" Background="Transparent" VerticalAlignment="Center">
             <MenuItem Header="{l:Tr menu_file}">
                 <MenuItem Header="{l:Tr menu_shell}" IsCheckable="True" IsChecked="{Binding ExplorerMenu}" ToolTip="{l:Tr menu_shell_tip}"/>
                 <Separator/>
@@ -38,8 +45,10 @@
                 <MenuItem Header="{l:Tr menu_about}" Command="{Binding AboutCommand}"/>
             </MenuItem>
         </Menu>
+        </DockPanel>
+        </Border>
 
-        <TabControl SelectedIndex="{Binding SelectedTab}" Margin="6" Padding="0">
+        <TabControl SelectedIndex="{Binding SelectedTab}" Margin="8,8,8,6" Padding="0">
             <TabItem Header="{l:Tr tab_explorer}" Padding="12,4">
                 <views:ExplorerView DataContext="{Binding Explorer}"/>
             </TabItem>

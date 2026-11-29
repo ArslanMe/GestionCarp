@@ -13,6 +13,8 @@ para que el reproductor los cargue solo.
 - Exportación en **texto (árbol)**, **Markdown**, **JSON**, **HTML** (página con carpetas plegables),
   **Excel** (.xlsx, una fila por elemento con filtros) y **Word** (.docx), con tamaños, fechas y totales opcionales.
   Botón **Copiar al portapapeles** y **Guardar como…**. Si seleccionas una subcarpeta, se exporta solo esa.
+- **¿Qué ocupa más?**: barras con el porcentaje de cada carpeta y archivo, orden por tamaño, filtro de tamaño mínimo
+  y estadísticas por tipo de archivo con los 25 archivos más grandes.
 - **Usar como plantilla**: lleva las carpetas a la pestaña *Crear carpetas* para repetir la estructura en otro sitio.
 
   ```
