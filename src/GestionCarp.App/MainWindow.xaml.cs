@@ -22,7 +22,17 @@ public partial class MainWindow : Window
         _startupArgs = startupArgs;
         InitializeComponent();
         DataContext = _viewModel;
+        _viewModel.FocusSearchRequested += OnFocusSearchRequested;
         PlaceOnScreen();
+    }
+
+    /// <summary>Ctrl+F / F3: filtro de la pestaña actual (Explorador y Renombrador) o la pestaña Buscar.</summary>
+    private void OnFocusSearchRequested(object? sender, int tab)
+    {
+        if (tab == MainViewModel.TabExplorer) { ExplorerTab.FocusFilter(); return; }
+        if (tab == MainViewModel.TabRename) { RenamerTab.FocusFilter(); return; }
+        _viewModel.SelectedTab = MainViewModel.TabSearch;
+        Dispatcher.BeginInvoke(SearchTab.FocusSearch, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     /// <summary>Argumentos recibidos al abrir (o desde otra copia): «--renombrar ruta», «--explorar ruta»...</summary>
@@ -91,6 +101,7 @@ public partial class MainWindow : Window
         }
         s.WindowMaximized = WindowState == WindowState.Maximized;
         s.Save();
+        SearchIndexService.SaveIfNeeded();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

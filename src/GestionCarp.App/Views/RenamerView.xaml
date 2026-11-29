@@ -364,6 +364,26 @@
                          ToolTip="{l:Tr ren_filter_tip}"/>
             </WrapPanel>
 
+            <Grid DockPanel.Dock="Top" Margin="0,4,0,6">
+                <TextBox x:Name="FilterBox" Text="{Binding ListFilter, UpdateSourceTrigger=PropertyChanged}" Padding="8,3,150,3"
+                         ToolTip="{l:Tr filter_list_tip}" PreviewKeyDown="OnFilterKeyDown"/>
+                <TextBlock Text="{l:Tr filter_list_placeholder}" Foreground="{DynamicResource MutedBrush}" Margin="11,0,0,0"
+                           VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding FilterInfo}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0" IsHitTestVisible="False"/>
+            </Grid>
+
             <CheckBox DockPanel.Dock="Top" Margin="0,2,0,8" IsChecked="{Binding RenameSubtitlesWithVideo}"
                       FontWeight="SemiBold">
                 <CheckBox.Content>

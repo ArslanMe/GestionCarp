@@ -30,6 +30,8 @@ public sealed class RenamerViewModel : ObservableObject
     private string _addFilter = "";
     private string _summary = "";
     private bool _suspendRefresh;
+    private string _listFilter = "";
+    private GestionCarp.Core.Search.SearchQuery? _listQuery;
 
     public RenamerViewModel(RenameService service)
     {
@@ -37,6 +39,8 @@ public sealed class RenamerViewModel : ObservableObject
         _service.FilesChanged += (_, executed) => OnFilesChanged(executed);
         _service.HistoryChanged += (_, _) => OnPropertyChanged(nameof(UndoDescription));
 
+        System.Windows.Data.CollectionViewSource.GetDefaultView(Items).Filter = item =>
+            _listQuery is null || (item is RenameRowViewModel row && _listQuery.IsMatch(row.OriginalName, row.IsDirectory, fullPath: row.Path));
         Rules.CollectionChanged += OnRulesChanged;
         Items.CollectionChanged += (_, _) =>
         {
@@ -139,6 +143,23 @@ public sealed class RenamerViewModel : ObservableObject
     public string AddFilter { get => _addFilter; set => SetProperty(ref _addFilter, value); }
 
     public string Summary { get => _summary; private set => SetProperty(ref _summary, value); }
+
+    /// <summary>Filtra lo que se ve en la lista (renombrar sigue afectando a toda la lista).</summary>
+    public string ListFilter
+    {
+        get => _listFilter;
+        set
+        {
+            if (!SetProperty(ref _listFilter, value ?? "")) return;
+            _listQuery = _listFilter.Trim().Length == 0 ? null : GestionCarp.Core.Search.SearchQuery.Parse(_listFilter);
+            System.Windows.Data.CollectionViewSource.GetDefaultView(Items).Refresh();
+            OnPropertyChanged(nameof(FilterInfo));
+        }
+    }
+
+    public string FilterInfo => _listQuery is null
+        ? ""
+        : L.F("filter_showing", Items.Count(i => _listQuery.IsMatch(i.OriginalName, i.IsDirectory, fullPath: i.Path)), Items.Count);
     public string UndoDescription => _service.UndoDescription;
 
     // ---------- Reglas ----------

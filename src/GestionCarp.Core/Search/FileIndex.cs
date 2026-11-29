@@ -1,0 +1,503 @@
+using System.Collections.Concurrent;
+using System.IO.Compression;
+using System.Text;
+
+namespace GestionCarp.Core.Search;
+
+/// <summary>Columna por la que ordenar los resultados.</summary>
+public enum SearchSort
+{
+    Name,
+    Path,
+    Size,
+    Modified,
+}
+
+/// <summary>Datos de un elemento del índice, para mostrarlo.</summary>
+public readonly record struct IndexEntry(int Id, string Name, string Folder, bool IsDirectory, long Size, DateTime Modified)
+{
+    public string FullPath => Path.Combine(Folder, Name);
+}
+
+public sealed record IndexProgress(int Items, string? CurrentFolder);
+
+/// <summary>
+/// Índice en memoria de nombres de archivos y carpetas (como hace Everything): permite buscar entre
+/// cientos de miles de elementos en milisegundos. Guarda el orden por nombre ya calculado, se puede
+/// guardar en disco y se mantiene al día aplicando los cambios que avisa el sistema.
+/// </summary>
+public sealed class FileIndex
+{
+    private const int FileVersion = 1;
+    private readonly object _lock = new();
+
+    private readonly List<string> _names = new();
+    private readonly List<string> _normalized = new();
+    private readonly List<int> _parents = new();
+    private readonly List<bool> _isDirectory = new();
+    private readonly List<long> _sizes = new();
+    private readonly List<long> _modified = new();
+    private readonly List<bool> _deleted = new();
+    private readonly Dictionary<int, List<int>> _children = new();
+    private readonly List<int> _order = new(); // ids ordenados por nombre normalizado
+    private readonly ConcurrentDictionary<int, string> _folderPaths = new();
+    private readonly ConcurrentDictionary<int, string> _normalizedFolderPaths = new();
+    private readonly List<(string Path, int Id)> _roots = new();
+    private int _deletedCount;
+
+    public FileIndex(bool ignoreAccents = true) => IgnoreAccents = ignoreAccents;
+
+    public bool IgnoreAccents { get; }
+    public DateTime Updated { get; private set; } = DateTime.Now;
+
+    public IReadOnlyList<string> Roots
+    {
+        get { lock (_lock) return _roots.Select(r => r.Path).ToList(); }
+    }
+
+    /// <summary>Elementos vivos (sin contar las carpetas raíz).</summary>
+    public int Count
+    {
+        get { lock (_lock) return _names.Count - _deletedCount - _roots.Count; }
+    }
+
+    // =====================================================================
+    // Construcción
+    // =====================================================================
+
+    public static FileIndex Build(IEnumerable<string> roots, bool includeHidden = true, bool ignoreAccents = true,
+        IProgress<IndexProgress>? progress = null, CancellationToken cancellationToken = default)
+        => Build(roots, Array.Empty<string>(), includeHidden, ignoreAccents, progress, cancellationToken);
+
+    /// <param name="excludes">Carpetas a no indexar: rutas completas («C:\Windows») o nombres («node_modules»).</param>
+    public static FileIndex Build(IEnumerable<string> roots, IEnumerable<string> excludes, bool includeHidden = true, bool ignoreAccents = true,
+        IProgress<IndexProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var index = new FileIndex(ignoreAccents);
+        var excludedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var excludedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in excludes.Select(e => e.Trim()).Where(e => e.Length > 0))
+        {
+            if (raw.Contains('\\') || raw.Contains('/')) excludedPaths.Add(Path.TrimEndingDirectorySeparator(raw));
+            else excludedNames.Add(raw);
+        }
+        var options = new EnumerationOptions
+        {
+            IgnoreInaccessible = true,
+            RecurseSubdirectories = false,
+            ReturnSpecialDirectories = false,
+            AttributesToSkip = includeHidden ? 0 : FileAttributes.Hidden | FileAttributes.System,
+        };
+
+        foreach (var raw in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            string root = NormalizeRoot(raw);
+            if (!Directory.Exists(root)) continue;
+            int rootId = index.AddRaw(root, -1, true, 0, Directory.GetLastWriteTime(root));
+            index._roots.Add((root, rootId));
+
+            var pending = new Stack<(string Path, int Id)>();
+            pending.Push((root, rootId));
+            while (pending.Count > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var (folder, folderId) = pending.Pop();
+                IEnumerable<FileSystemInfo> entries;
+                try { entries = new DirectoryInfo(folder).EnumerateFileSystemInfos("*", options); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { continue; }
+
+                try
+                {
+                    foreach (var entry in entries)
+                    {
+                        bool isDir = entry is DirectoryInfo;
+                        if (isDir && (excludedNames.Contains(entry.Name) || excludedPaths.Contains(entry.FullName))) continue;
+                        long size = entry is FileInfo f ? SafeLength(f) : 0;
+                        int id = index.AddRaw(entry.Name, folderId, isDir, size, SafeDate(entry));
+                        // No se siguen accesos directos de carpeta (evita bucles).
+                        if (isDir && !entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                            pending.Push((entry.FullName, id));
+                        if (index._names.Count % 5000 == 0) progress?.Report(new IndexProgress(index._names.Count, folder));
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                }
+            }
+        }
+
+        index.SortAll();
+        index.Updated = DateTime.Now;
+        progress?.Report(new IndexProgress(index._names.Count, null));
+        return index;
+    }
+
+    private static string NormalizeRoot(string path)
+    {
+        string full = Path.GetFullPath(path);
+        return full.Length > 3 ? Path.TrimEndingDirectorySeparator(full) : full; // "C:\" se queda igual
+    }
+
+    private int AddRaw(string name, int parent, bool isDir, long size, DateTime modified)
+    {
+        int id = _names.Count;
+        _names.Add(name);
+        _normalized.Add(SearchQuery.Normalize(name, IgnoreAccents));
+        _parents.Add(parent);
+        _isDirectory.Add(isDir);
+        _sizes.Add(size);
+        _modified.Add(modified.Ticks);
+        _deleted.Add(false);
+        if (parent >= 0)
+        {
+            if (!_children.TryGetValue(parent, out var list)) _children[parent] = list = new List<int>();
+            list.Add(id);
+        }
+        return id;
+    }
+
+    private void SortAll()
+    {
+        _order.Clear();
+        for (int i = 0; i < _names.Count; i++)
+            if (_parents[i] >= 0) _order.Add(i);
+        _order.Sort(CompareByName);
+    }
+
+    private int CompareByName(int a, int b)
+    {
+        int c = string.CompareOrdinal(_normalized[a], _normalized[b]);
+        return c != 0 ? c : a.CompareTo(b);
+    }
+
+    private static long SafeLength(FileInfo file) { try { return file.Length; } catch { return 0; } }
+    private static DateTime SafeDate(FileSystemInfo info) { try { return info.LastWriteTime; } catch { return DateTime.MinValue; } }
+
+    // =====================================================================
+    // Búsqueda
+    // =====================================================================
+
+    /// <summary>Ids de los elementos que coinciden, ya ordenados por nombre.</summary>
+    public int[] Search(SearchQuery query, CancellationToken cancellationToken = default)
+    {
+        lock (_lock) return Filter(_order, query, cancellationToken);
+    }
+
+    /// <summary>
+    /// Busca solo entre unos resultados anteriores (búsqueda incremental: al seguir escribiendo, la lista
+    /// solo puede encoger). Mantiene su orden.
+    /// </summary>
+    public int[] SearchWithin(IReadOnlyList<int> previous, SearchQuery query, CancellationToken cancellationToken = default)
+    {
+        lock (_lock) return Filter(previous, query, cancellationToken);
+    }
+
+    /// <summary>Filtra en paralelo, por bloques, y une los bloques en orden.</summary>
+    private int[] Filter(IReadOnlyList<int> source, SearchQuery query, CancellationToken cancellationToken)
+    {
+        int count = source.Count;
+        int chunks = count < 40_000 ? 1 : Math.Min(Environment.ProcessorCount, 16);
+        var parts = new List<int>[chunks];
+        int size = (count + chunks - 1) / Math.Max(1, chunks);
+
+        void Run(int chunk)
+        {
+            var part = new List<int>(query.IsEmpty ? size : 256);
+            var candidate = new Candidate(this);
+            int end = Math.Min(count, (chunk + 1) * size);
+            for (int i = chunk * size; i < end; i++)
+            {
+                if ((i & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+                int id = source[i];
+                if (_deleted[id]) continue;
+                if (!query.IsEmpty)
+                {
+                    candidate.Set(id);
+                    if (!query.IsMatch(candidate)) continue;
+                }
+                part.Add(id);
+            }
+            parts[chunk] = part;
+        }
+
+        if (chunks == 1) Run(0);
+        else Parallel.For(0, chunks, new ParallelOptions { CancellationToken = cancellationToken }, Run);
+
+        var result = new int[parts.Sum(p => p.Count)];
+        int offset = 0;
+        foreach (var part in parts) { part.CopyTo(result, offset); offset += part.Count; }
+        return result;
+    }
+
+    public int[] Sort(int[] ids, SearchSort sort, bool descending)
+    {
+        var copy = (int[])ids.Clone();
+        lock (_lock)
+        {
+            switch (sort)
+            {
+                case SearchSort.Size:
+                    Array.Sort(copy, (a, b) => Tie(_sizes[a].CompareTo(_sizes[b]), a, b));
+                    break;
+                case SearchSort.Modified:
+                    Array.Sort(copy, (a, b) => Tie(_modified[a].CompareTo(_modified[b]), a, b));
+                    break;
+                case SearchSort.Path:
+                    var paths = copy.ToDictionary(id => id, id => NormalizedFolderPath(_parents[id]));
+                    Array.Sort(copy, (a, b) => Tie(string.CompareOrdinal(paths[a], paths[b]), a, b));
+                    break;
+                default:
+                    Array.Sort(copy, CompareByName);
+                    break;
+            }
+        }
+        if (descending) Array.Reverse(copy);
+        return copy;
+    }
+
+    private int Tie(int c, int a, int b) => c != 0 ? c : CompareByName(a, b);
+
+    public IndexEntry Get(int id)
+    {
+        lock (_lock)
+        {
+            return new IndexEntry(id, _names[id], _parents[id] >= 0 ? FolderPath(_parents[id]) : "",
+                _isDirectory[id], _sizes[id], new DateTime(_modified[id]));
+        }
+    }
+
+    /// <summary>Ruta de una carpeta del índice (con caché).</summary>
+    private string FolderPath(int id)
+    {
+        if (_folderPaths.TryGetValue(id, out var cached)) return cached;
+        int parent = _parents[id];
+        string path = parent < 0 ? _names[id] : Path.Combine(FolderPath(parent), _names[id]);
+        _folderPaths.TryAdd(id, path);
+        return path;
+    }
+
+    private string NormalizedFolderPath(int id)
+    {
+        if (_normalizedFolderPaths.TryGetValue(id, out var cached)) return cached;
+        // Siempre con «\» (como en Windows) para que «\carpeta\» funcione igual en cualquier sistema.
+        string path = SearchQuery.Normalize(FolderPath(id), IgnoreAccents).Replace('/', '\\');
+        _normalizedFolderPaths.TryAdd(id, path);
+        return path;
+    }
+
+    private sealed class Candidate : ISearchCandidate
+    {
+        private readonly FileIndex _index;
+        private int _id;
+        private string? _path;
+
+        public Candidate(FileIndex index) => _index = index;
+
+        public void Set(int id) { _id = id; _path = null; }
+
+        public string NormalizedName => _index._normalized[_id];
+        public string Name => _index._names[_id];
+        public bool IsDirectory => _index._isDirectory[_id];
+        public long Size => _index._sizes[_id];
+        public DateTime Modified => new(_index._modified[_id]);
+
+        public string NormalizedPath
+            => _path ??= _index.NormalizedFolderPath(_index._parents[_id]).TrimEnd('\\') + "\\" + _index._normalized[_id];
+    }
+
+    // =====================================================================
+    // Cambios en disco (vigilancia)
+    // =====================================================================
+
+    /// <summary>Busca un elemento por su ruta completa. Devuelve -1 si no está.</summary>
+    public int Find(string fullPath)
+    {
+        lock (_lock) return FindUnlocked(fullPath);
+    }
+
+    private int FindUnlocked(string fullPath)
+    {
+        string path = Path.TrimEndingDirectorySeparator(fullPath);
+        var root = _roots
+            .Where(r => path.StartsWith(Path.TrimEndingDirectorySeparator(r.Path), StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(r => r.Path.Length)
+            .FirstOrDefault();
+        if (root.Path is null) return -1;
+
+        string rest = path[Path.TrimEndingDirectorySeparator(root.Path).Length..].TrimStart('\\', '/');
+        int current = root.Id;
+        if (rest.Length == 0) return current;
+        foreach (var segment in rest.Split('\\', '/'))
+        {
+            if (!_children.TryGetValue(current, out var children)) return -1;
+            int next = -1;
+            foreach (int child in children)
+            {
+                if (!_deleted[child] && string.Equals(_names[child], segment, StringComparison.OrdinalIgnoreCase)) { next = child; break; }
+            }
+            if (next < 0) return -1;
+            current = next;
+        }
+        return current;
+    }
+
+    /// <summary>Añade (o actualiza) un archivo o carpeta que acaba de aparecer, con su contenido si es carpeta.</summary>
+    public void AddPath(string fullPath)
+    {
+        lock (_lock) AddPathUnlocked(fullPath, depthBudget: 50_000);
+    }
+
+    private int AddPathUnlocked(string fullPath, int depthBudget)
+    {
+        int existing = FindUnlocked(fullPath);
+        FileSystemInfo info = Directory.Exists(fullPath) ? new DirectoryInfo(fullPath) : new FileInfo(fullPath);
+        if (!info.Exists) return -1;
+        if (existing >= 0)
+        {
+            if (info is FileInfo file) { _sizes[existing] = SafeLength(file); _modified[existing] = SafeDate(file).Ticks; }
+            return existing;
+        }
+
+        string? parentPath = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(fullPath));
+        if (parentPath is null) return -1;
+        int parent = FindUnlocked(parentPath);
+        if (parent < 0) parent = AddPathUnlocked(parentPath, depthBudget);
+        if (parent < 0) return -1;
+
+        int id = AddRaw(info.Name, parent, info is DirectoryInfo, info is FileInfo f ? SafeLength(f) : 0, SafeDate(info));
+        InsertInOrder(id);
+        if (info is DirectoryInfo dir && depthBudget > 0)
+        {
+            try
+            {
+                foreach (var child in dir.EnumerateFileSystemInfos("*", new EnumerationOptions { IgnoreInaccessible = true }))
+                    if (--depthBudget > 0) AddPathUnlocked(child.FullName, depthBudget);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        Updated = DateTime.Now;
+        return id;
+    }
+
+    public void RemovePath(string fullPath)
+    {
+        lock (_lock)
+        {
+            int id = FindUnlocked(fullPath);
+            if (id >= 0 && _parents[id] >= 0) MarkDeleted(id);
+            Updated = DateTime.Now;
+        }
+    }
+
+    public void RenamePath(string oldPath, string newPath)
+    {
+        lock (_lock)
+        {
+            int id = FindUnlocked(oldPath);
+            bool sameFolder = string.Equals(Path.GetDirectoryName(oldPath), Path.GetDirectoryName(newPath), StringComparison.OrdinalIgnoreCase);
+            if (id < 0 || !sameFolder)
+            {
+                if (id >= 0) MarkDeleted(id);
+                AddPathUnlocked(newPath, 50_000);
+                return;
+            }
+
+            _order.Remove(id);
+            _names[id] = Path.GetFileName(newPath);
+            _normalized[id] = SearchQuery.Normalize(_names[id], IgnoreAccents);
+            InsertInOrder(id);
+            if (_isDirectory[id]) { _folderPaths.Clear(); _normalizedFolderPaths.Clear(); }
+            Updated = DateTime.Now;
+        }
+    }
+
+    private void MarkDeleted(int id)
+    {
+        if (_deleted[id]) return;
+        _deleted[id] = true;
+        _deletedCount++;
+        if (_children.TryGetValue(id, out var children))
+            foreach (int child in children) MarkDeleted(child);
+        if (_isDirectory[id]) { _folderPaths.TryRemove(id, out _); _normalizedFolderPaths.TryRemove(id, out _); }
+    }
+
+    private void InsertInOrder(int id)
+    {
+        int position = _order.BinarySearch(id, Comparer<int>.Create(CompareByName));
+        _order.Insert(position < 0 ? ~position : position, id);
+    }
+
+    // =====================================================================
+    // Guardar y cargar
+    // =====================================================================
+
+    public void Save(string path)
+    {
+        lock (_lock)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string temp = path + ".tmp";
+            using (var file = File.Create(temp))
+            using (var zip = new GZipStream(file, CompressionLevel.Fastest))
+            using (var w = new BinaryWriter(zip, Encoding.UTF8))
+            {
+                // Se compactan los ids para no guardar lo borrado.
+                var newIds = new int[_names.Count];
+                int next = 0;
+                for (int i = 0; i < _names.Count; i++) newIds[i] = _deleted[i] ? -1 : next++;
+
+                w.Write("GCIX");
+                w.Write(FileVersion);
+                w.Write(IgnoreAccents);
+                w.Write(Updated.Ticks);
+                w.Write(_roots.Count);
+                foreach (var (rootPath, rootId) in _roots) { w.Write(rootPath); w.Write(newIds[rootId]); }
+                w.Write(next);
+                for (int i = 0; i < _names.Count; i++)
+                {
+                    if (_deleted[i]) continue;
+                    w.Write(_parents[i] >= 0 ? newIds[_parents[i]] : -1);
+                    w.Write(_isDirectory[i]);
+                    w.Write(_sizes[i]);
+                    w.Write(_modified[i]);
+                    w.Write(_names[i]);
+                }
+            }
+            File.Move(temp, path, overwrite: true);
+        }
+    }
+
+    /// <summary>Carga un índice guardado. Devuelve null si no existe o no es válido.</summary>
+    public static FileIndex? Load(string path)
+    {
+        if (!File.Exists(path)) return null;
+        try
+        {
+            using var file = File.OpenRead(path);
+            using var zip = new GZipStream(file, CompressionMode.Decompress);
+            using var r = new BinaryReader(zip, Encoding.UTF8);
+            if (r.ReadString() != "GCIX" || r.ReadInt32() != FileVersion) return null;
+            var index = new FileIndex(r.ReadBoolean()) { Updated = new DateTime(r.ReadInt64()) };
+            int rootCount = r.ReadInt32();
+            var roots = new List<(string, int)>();
+            for (int i = 0; i < rootCount; i++) roots.Add((r.ReadString(), r.ReadInt32()));
+            int count = r.ReadInt32();
+            for (int i = 0; i < count; i++)
+            {
+                int parent = r.ReadInt32();
+                bool isDir = r.ReadBoolean();
+                long size = r.ReadInt64();
+                long ticks = r.ReadInt64();
+                string name = r.ReadString();
+                index.AddRaw(name, parent, isDir, size, new DateTime(ticks));
+            }
+            index._roots.AddRange(roots);
+            index.SortAll();
+            return index;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or EndOfStreamException or ArgumentException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+}

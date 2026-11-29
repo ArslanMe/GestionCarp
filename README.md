@@ -70,7 +70,15 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Marca automáticamente las copias sobrantes (conservando la más antigua, la más reciente o la de ruta más corta)
   y las envía a la **Papelera de reciclaje**.
 
+### 🔎 Buscar (al estilo de Everything)
+- Resultados **instantáneos mientras escribes**: un índice de nombres de archivo (guardado en disco y actualizado
+  solo con los avisos de Windows) permite filtrar cientos de miles de archivos en milisegundos.
+- Sintaxis de Everything: espacio = Y, `|` = O, `!` = NO, `"frase"`, `*.mkv`, `\carpeta\`, `ext:`, `size:`, `dm:`,
+  `folder:`, `file:`. Ignora mayúsculas y tildes.
+- El mismo filtro en el árbol del Explorador y en la lista del Renombrador.
+
 ### General
+- **Atajos de teclado**: Ctrl+F, Ctrl+1…7, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
 - **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.

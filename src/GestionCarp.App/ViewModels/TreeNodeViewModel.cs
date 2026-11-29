@@ -18,6 +18,9 @@ public sealed class TreeDisplay
     public long MinSize { get; set; }
     public bool SortBySize { get; set; }
 
+    /// <summary>Filtro de búsqueda activo: solo se muestran estos nodos (null = todos).</summary>
+    public HashSet<TreeNode>? Visible { get; set; }
+
     /// <summary>Carpetas abiertas, para conservarlas al cambiar el orden o el filtro.</summary>
     public HashSet<string> Expanded { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -97,6 +100,7 @@ public sealed class TreeNodeViewModel : ObservableObject
 
     public IReadOnlyList<TreeNodeViewModel> Children
         => _children ??= TreeExporter.VisibleChildren(Node, _display.Options)
+            .Where(c => _display.Visible is null || _display.Visible.Contains(c))
             .Select(c => new TreeNodeViewModel(c, _display, Node.Size))
             .ToList();
 

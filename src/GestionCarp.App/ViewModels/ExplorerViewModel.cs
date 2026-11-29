@@ -46,6 +46,9 @@ public sealed class ExplorerViewModel : ObservableObject
     private IReadOnlyList<StatRow> _categoryStats = Array.Empty<StatRow>();
     private IReadOnlyList<StatRow> _largestFiles = Array.Empty<StatRow>();
     private string _statsSummary = "";
+    private string _treeFilter = "";
+    private string _filterInfo = "";
+    private readonly System.Windows.Threading.DispatcherTimer _filterTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
     private CancellationTokenSource? _cts;
     private double _scanSeconds;
 
@@ -55,6 +58,7 @@ public sealed class ExplorerViewModel : ObservableObject
         _sendToSubtitles = sendToSubtitles;
         _sendToStructure = sendToStructure;
         _display = new TreeDisplay(OnNodeSelected);
+        _filterTimer.Tick += (_, _) => { _filterTimer.Stop(); ApplyTreeFilter(); };
 
         BrowseCommand = new RelayCommand(Browse, () => !IsScanning);
         ScanCommand = new RelayCommand(() => _ = ScanAsync(), () => !IsScanning && !string.IsNullOrWhiteSpace(RootPath));
@@ -100,6 +104,56 @@ public sealed class ExplorerViewModel : ObservableObject
     public IReadOnlyList<StatRow> LargestFiles { get => _largestFiles; private set => SetProperty(ref _largestFiles, value); }
     public string StatsSummary { get => _statsSummary; private set => SetProperty(ref _statsSummary, value); }
     public bool HasStats => CategoryStats.Count > 0;
+
+    /// <summary>Filtro instantáneo del árbol (misma sintaxis que la pestaña Buscar).</summary>
+    public string TreeFilter
+    {
+        get => _treeFilter;
+        set
+        {
+            if (!SetProperty(ref _treeFilter, value ?? "")) return;
+            _filterTimer.Stop();
+            _filterTimer.Start();
+        }
+    }
+
+    public string FilterInfo { get => _filterInfo; private set => SetProperty(ref _filterInfo, value); }
+
+    private void ApplyTreeFilter()
+    {
+        if (_root is null) return;
+        if (TreeFilter.Trim().Length == 0)
+        {
+            _display.Visible = null;
+            FilterInfo = "";
+            RebuildTree();
+            return;
+        }
+
+        var query = GestionCarp.Core.Search.SearchQuery.Parse(TreeFilter);
+        var visible = new HashSet<TreeNode>(ReferenceEqualityComparer.Instance);
+        int matches = 0;
+
+        // Recorre el árbol: un nodo se ve si coincide o si contiene algo que coincide.
+        bool Visit(TreeNode node)
+        {
+            bool self = query.IsMatch(node.Name, node.IsDirectory, node.Size, node.LastModified, node.FullPath);
+            bool any = false;
+            foreach (var child in node.Children) any |= Visit(child);
+            if (self) matches++;
+            if (!self && !any) return false;
+            visible.Add(node);
+            // Se despliegan las carpetas que llevan a lo encontrado (con un límite, por si son miles).
+            if (any && node.IsDirectory && _display.Expanded.Count < 400) _display.Expanded.Add(node.FullPath);
+            return true;
+        }
+
+        Visit(_root);
+        visible.Add(_root);
+        _display.Visible = visible;
+        FilterInfo = L.F("filter_matches", matches);
+        RebuildTree();
+    }
 
     private void ApplyDisplayChange()
     {
@@ -237,7 +291,8 @@ public sealed class ExplorerViewModel : ObservableObject
             _root = root;
             _selectedNode = null;
             _display.Expanded.Clear();
-            RebuildTree();
+            _display.Visible = null;
+            if (TreeFilter.Trim().Length > 0) ApplyTreeFilter(); else RebuildTree();
             OnPropertyChanged(nameof(HasTree));
             UpdatePreview();
             _scanSeconds = watch.Elapsed.TotalSeconds;
