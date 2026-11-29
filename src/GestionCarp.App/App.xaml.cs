@@ -33,10 +33,25 @@ public partial class App : Application
 
         var window = new MainWindow(e.Args);
         MainWindow = window;
-        window.Show();
+        TrayService.RefreshStartupPath();
+        // Al arrancar con Windows («--bandeja») la ventana empieza oculta, vigilando desde la bandeja.
+        if (Array.IndexOf(e.Args, TrayService.TrayArgument) >= 0 && Settings.WatchRules.Exists(r => r.Enabled))
+        {
+            window.HideToTray();
+        }
+        else
+        {
+            window.Show();
+        }
 
         if (primary)
             SingleInstance.StartListening(args => Dispatcher.BeginInvoke(() => window.HandleArguments(args)));
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        TrayService.Dispose();
+        base.OnExit(e);
     }
 
     /// <summary>Si el programa cambió de carpeta (o de idioma), actualiza el menú contextual.</summary>

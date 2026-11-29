@@ -28,6 +28,7 @@
         <KeyBinding Key="D6" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="5"/>
         <KeyBinding Key="D7" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="6"/>
         <KeyBinding Key="D8" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="7"/>
+        <KeyBinding Key="D9" Modifiers="Control" Command="{Binding GoToTabCommand}" CommandParameter="8"/>
     </Window.InputBindings>
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
@@ -111,6 +112,9 @@
             </TabItem>
             <TabItem Header="{l:Tr tab_organize}" Padding="12,4">
                 <views:OrganizeView DataContext="{Binding Organize}"/>
+            </TabItem>
+            <TabItem Header="{l:Tr tab_watch}" Padding="12,4">
+                <views:WatchView DataContext="{Binding Watch}"/>
             </TabItem>
         </TabControl>
     </DockPanel>

@@ -34,6 +34,24 @@ public sealed class AppSettings
     /// <summary>Búsquedas favoritas. Null = las de ejemplo.</summary>
     public List<GestionCarp.Core.Search.FavoriteSearch>? SearchFavorites { get; set; }
 
+    /// <summary>Carpetas vigiladas (pestaña «Vigilar»).</summary>
+    public List<GestionCarp.Core.Watch.WatchRule> WatchRules { get; set; } = new();
+
+    /// <summary>Vigilancia en pausa.</summary>
+    public bool WatchPaused { get; set; }
+
+    /// <summary>Al cerrar la ventana con carpetas vigiladas, seguir en la bandeja del sistema.</summary>
+    public bool WatchKeepInTray { get; set; } = true;
+
+    /// <summary>Avisar (globo de la bandeja) cuando se procesan archivos con la ventana oculta.</summary>
+    public bool WatchNotify { get; set; } = true;
+
+    /// <summary>Mostrar el panel de vista previa en la pestaña Buscar.</summary>
+    public bool SearchPreview { get; set; }
+
+    /// <summary>Guardar una instantánea de la carpeta en cada análisis del Explorador.</summary>
+    public bool AutoSnapshots { get; set; } = true;
+
     /// <summary>El usuario activó «GestionCarp» en el menú contextual del Explorador.</summary>
     public bool ExplorerMenu { get; set; }
 

@@ -38,6 +38,8 @@ public partial class MainWindow : Window
     /// <summary>Argumentos recibidos al abrir (o desde otra copia): «--renombrar ruta», «--explorar ruta»...</summary>
     public void HandleArguments(string[] args)
     {
+        if (args.Length == 1 && args[0] == TrayService.TrayArgument) return; // otro arranque con Windows: no molestar
+        Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
         Topmost = true;  // traerla al frente aunque Windows no lo permita directamente
@@ -88,7 +90,37 @@ public partial class MainWindow : Window
                && left + 200 <= screenRight && left + width - 200 >= screenLeft;
     }
 
+    private bool _trayHintShown;
+
+    /// <summary>Con carpetas vigiladas, cerrar la ventana la oculta en la bandeja (salvo que se pida salir).</summary>
     private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (!TrayService.IsExiting && App.Settings.WatchKeepInTray && _viewModel.Watch.HasActiveRules)
+        {
+            e.Cancel = true;
+            SaveWindowPlacement();
+            HideToTray();
+            return;
+        }
+        SaveWindowPlacement();
+        SearchIndexService.SaveIfNeeded();
+        TrayService.Dispose();
+    }
+
+    /// <summary>Oculta la ventana y deja el icono junto al reloj.</summary>
+    public void HideToTray()
+    {
+        TrayService.Show(this, () => _viewModel.Watch.IsPaused);
+        Hide();
+        SearchIndexService.SaveIfNeeded();
+        if (!_trayHintShown)
+        {
+            _trayHintShown = true;
+            TrayService.Notify("GestionCarp", GestionCarp.Core.Localization.L.T("tray_hint"));
+        }
+    }
+
+    private void SaveWindowPlacement()
     {
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
         var s = App.Settings;
@@ -101,12 +133,12 @@ public partial class MainWindow : Window
         }
         s.WindowMaximized = WindowState == WindowState.Maximized;
         s.Save();
-        SearchIndexService.SaveIfNeeded();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (_startupArgs.Length > 0) _viewModel.HandleArguments(_startupArgs);
+        var args = Array.FindAll(_startupArgs, a => a != TrayService.TrayArgument);
+        if (args.Length > 0) _viewModel.HandleArguments(args);
         if (App.Settings.CheckUpdatesOnStartup)
             await Updater.CheckAsync(silent: true);
     }

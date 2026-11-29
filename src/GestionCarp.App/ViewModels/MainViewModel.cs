@@ -29,6 +29,7 @@ public sealed class MainViewModel : ObservableObject
         Compare = new CompareViewModel(service);
         Duplicates = new DuplicatesViewModel();
         Organize = new OrganizeViewModel(service);
+        Watch = new WatchViewModel(service);
         Explorer = new ExplorerViewModel(
             sendToRenamer: paths =>
             {
@@ -51,7 +52,7 @@ public sealed class MainViewModel : ObservableObject
             sendToRenamer: paths => { Renamer.AddPaths(paths); SelectedTab = TabRename; },
             exploreFolder: folder => { Explorer.RootPath = folder; _ = Explorer.ScanAsync(); SelectedTab = TabExplorer; });
 
-        ExitCommand = new RelayCommand(() => Application.Current.Shutdown());
+        ExitCommand = new RelayCommand(TrayService.Exit);
         GoToTabCommand = new RelayCommand(p => { if (int.TryParse(p as string, out int tab)) SelectedTab = tab; });
         FocusSearchCommand = new RelayCommand(() => FocusSearchRequested?.Invoke(this, SelectedTab));
         OpenFolderCommand = new RelayCommand(() => Run(SelectedTab switch
@@ -63,6 +64,7 @@ public sealed class MainViewModel : ObservableObject
             TabCompare => Compare.BrowseLeftCommand,
             TabDuplicates => Duplicates.AddFolderCommand,
             TabOrganize => Organize.BrowseCommand,
+            TabWatch => Watch.AddCommand,
             _ => Search.LocationsCommand,
         }));
         RefreshCommand = new RelayCommand(() =>
@@ -88,6 +90,7 @@ public sealed class MainViewModel : ObservableObject
             TabDuplicates => Duplicates.SearchCommand,
             TabSearch => Search.OpenLocationCommand,
             TabOrganize => Organize.RunCommand,
+            TabWatch => Watch.ProcessNowCommand,
             _ => Explorer.ScanCommand,
         }, SelectedTab == TabSearch ? Search.Selected : null));
         UndoCommand = new RelayCommand(() => _service.UndoWithConfirmation(), () => _service.CanUndo);
@@ -108,6 +111,7 @@ public sealed class MainViewModel : ObservableObject
             5 => "duplicados",
             6 => "buscar",
             7 => "organizar",
+            8 => "vigilar",
             _ => "inicio",
         }));
 
@@ -124,6 +128,7 @@ public sealed class MainViewModel : ObservableObject
             Duplicates.OnLanguageChanged();
             Search.OnLanguageChanged();
             Organize.OnLanguageChanged();
+            Watch.OnLanguageChanged();
             App.RefreshShellIntegration();
         };
     }
@@ -136,9 +141,10 @@ public sealed class MainViewModel : ObservableObject
     public DuplicatesViewModel Duplicates { get; }
     public SearchViewModel Search { get; }
     public OrganizeViewModel Organize { get; }
+    public WatchViewModel Watch { get; }
 
-    // Posición de cada pestaña (Ctrl+1 … Ctrl+7).
-    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6, TabOrganize = 7;
+    // Posición de cada pestaña (Ctrl+1 … Ctrl+9).
+    public const int TabExplorer = 0, TabRename = 1, TabSubtitles = 2, TabStructure = 3, TabCompare = 4, TabDuplicates = 5, TabSearch = 6, TabOrganize = 7, TabWatch = 8;
 
     public ICommand ExitCommand { get; }
     public ICommand SetLanguageCommand { get; }
@@ -190,6 +196,7 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!SetProperty(ref _selectedTab, value)) return;
             if (value == TabSearch) Search.OnActivated();
+            if (value == TabWatch) Watch.OnActivated();
         }
     }
 
