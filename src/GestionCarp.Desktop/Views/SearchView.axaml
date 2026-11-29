@@ -3,12 +3,14 @@
              xmlns:l="using:GestionCarp.Desktop.Infrastructure"
              xmlns:vm="using:GestionCarp.Desktop.ViewModels"
              xmlns:s="using:GestionCarp.Core.Search"
+             xmlns:c="using:GestionCarp.Desktop.Controls"
              x:Class="GestionCarp.Desktop.Views.SearchView">
     <DockPanel Margin="10">
         <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
                     <CheckBox Content="{l:Tr search_match_path}" IsChecked="{Binding MatchPath}" Margin="0,0,10,0"/>
+                    <ToggleButton Content="👁" IsChecked="{Binding ShowPreview}" ToolTip.Tip="{l:Tr prev_toggle_tip}" Margin="0,0,6,0"/>
                     <Button Content="⭐">
                         <Button.Flyout>
                             <MenuFlyout>
@@ -47,10 +49,15 @@
                 <Button Content="{l:Tr search_open_location}" Command="{Binding OpenFolderCommand}"/>
                 <Button Content="{l:Tr search_copy_path}" Command="{Binding CopyPathCommand}" Margin="0"/>
             </StackPanel>
+            <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_ocr_opt}" IsChecked="{Binding SearchOcr}" ToolTip.Tip="{l:Tr dsearch_ocr_tip}" Margin="0,0,10,0" IsEnabled="{Binding SearchContent}"/>
+            <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_content_opt}" IsChecked="{Binding SearchContent}" ToolTip.Tip="{l:Tr search_content_opt_tip}" Margin="0,0,10,0"/>
             <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
             <TextBlock Text="{Binding IndexText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
 
+        <Border DockPanel.Dock="Right" Classes="card" Width="340" Margin="8,0,0,0" IsVisible="{Binding ShowPreview}">
+            <c:PreviewPane FilePath="{Binding Selected.FullPath}"/>
+        </Border>
         <Border Classes="card" Padding="4">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="2*,3*,95,140" Margin="12,4,12,4">
@@ -60,7 +67,7 @@
                     <TextBlock Grid.Column="3" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_modified}"/>
                 </Grid>
                 <Grid>
-                    <ListBox x:Name="Results" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" DoubleTapped="OnDoubleTapped" KeyDown="OnResultsKeyDown">
+                    <ListBox x:Name="Results" ContextRequested="OnResultsContext" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" DoubleTapped="OnDoubleTapped" KeyDown="OnResultsKeyDown">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
@@ -69,7 +76,15 @@
                                 <Grid ColumnDefinitions="2*,3*,95,140" ToolTip.Tip="{Binding FullPath}">
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Left" Classes="emoji" Text="{Binding Icon}" Margin="0,0,6,0"/>
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding TagBrushes}" VerticalAlignment="Center" Margin="4,0">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="9" Height="9" Fill="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding DocumentText}" Classes="hint" FontSize="11" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                       IsVisible="{Binding DocumentText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        </StackPanel>
                                     </DockPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding Folder}" Classes="hint" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="8,0"/>
                                     <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" Margin="0,0,10,0"/>

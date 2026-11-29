@@ -59,7 +59,7 @@
                         <TextBlock Text="{l:Tr tab_explorer, Part=Text}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </TabItem.Header>
-                <v:ExplorerView DataContext="{Binding Explorer}"/>
+                <v:ExplorerView x:Name="ExplorerTab" DataContext="{Binding Explorer}"/>
             </TabItem>
             <TabItem>
                 <TabItem.Header>

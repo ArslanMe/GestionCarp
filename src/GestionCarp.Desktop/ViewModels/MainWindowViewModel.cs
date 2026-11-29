@@ -60,7 +60,7 @@ public sealed class MainWindowViewModel : ObservableObject
         }));
         ReleasesCommand = new RelayCommand(() => Platform.Open(UpdateChecker.RepositoryUrl + "/releases/latest"));
         AboutCommand = new RelayCommand(() => _ = Dialogs.InfoAsync(L.F("dabout", Version) + "\n\n" + L.T("dabout_preview")));
-        ExitCommand = new RelayCommand(() => Dialogs.Owner?.Close());
+        ExitCommand = new RelayCommand(DesktopIntegration.Exit);
         Loc.Current.LanguageChanged += (_, _) =>
         {
             Explorer.OnLanguageChanged();

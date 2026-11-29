@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using GestionCarp.Desktop.Infrastructure;
 using GestionCarp.Desktop.ViewModels;
 
 namespace GestionCarp.Desktop;
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
             Height = h;
         }
         KeyDown += OnKeyDown;
+        Closing += OnClosing;
+        DesktopIntegration.IsPaused = () => _viewModel.Watch.IsPaused;
+        DesktopIntegration.PauseToggled += () => _viewModel.Watch.IsPaused = !_viewModel.Watch.IsPaused;
         Opened += async (_, _) => await HandleArgumentsAsync(args);
     }
 
@@ -69,6 +73,8 @@ public partial class MainWindow : Window
                 await DesktopIndex.StartAsync();
                 _viewModel.Search.Query = args[search + 1];
             }
+            int panel = Array.IndexOf(args, "--panel");
+            if (panel >= 0 && panel + 1 < args.Length && int.TryParse(args[panel + 1], out int p)) ExplorerTab.ShowPanel(p);
             await Task.Delay(1500);
             var size = new PixelSize((int)Bounds.Width, (int)Bounds.Height);
             using var bitmap = new RenderTargetBitmap(size);
@@ -83,6 +89,36 @@ public partial class MainWindow : Window
             _viewModel.Explorer.RootPath = path;
             _viewModel.SelectedTab = MainWindowViewModel.TabExplorer;
             await _viewModel.Explorer.ScanAsync();
+        }
+    }
+
+    /// <summary>Hay vigilancia o copias automáticas que deben seguir con la ventana cerrada.</summary>
+    public bool HasBackgroundWork => _viewModel.Watch.HasActiveRules || _viewModel.Backup.HasAutomaticJobs;
+
+    private bool _trayHintShown;
+
+    private void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (!DesktopIntegration.IsExiting && App.Settings.KeepInTray && HasBackgroundWork)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+        // Shutdown vuelve a cerrar las ventanas: solo se pide una vez.
+        if (!DesktopIntegration.IsExiting) DesktopIntegration.Exit();
+    }
+
+    /// <summary>Esconde la ventana y deja el icono en la bandeja.</summary>
+    public void HideToTray()
+    {
+        SaveState();
+        DesktopIntegration.ShowTray(this);
+        Hide();
+        if (!_trayHintShown)
+        {
+            _trayHintShown = true;
+            DesktopIntegration.Notify("GestionCarp", GestionCarp.Core.Localization.L.T("tray_hint"));
         }
     }
 

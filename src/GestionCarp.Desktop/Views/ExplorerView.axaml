@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:GestionCarp.Desktop.Infrastructure"
              xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             xmlns:c="using:GestionCarp.Desktop.Controls"
              x:Class="GestionCarp.Desktop.Views.ExplorerView">
     <DockPanel Margin="10">
         <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
@@ -44,7 +45,7 @@
                         </Grid>
                     </DockPanel>
                     <Grid>
-                        <TreeView ItemsSource="{Binding RootNodes}" SelectedItem="{Binding Selected}">
+                        <TreeView x:Name="Tree" ItemsSource="{Binding RootNodes}" SelectedItem="{Binding Selected}" ContextRequested="OnTreeContext">
                             <TreeView.Styles>
                                 <Style Selector="TreeViewItem" x:DataType="vm:TreeItemViewModel">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
@@ -55,6 +56,10 @@
                                     <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Node.FullPath}">
                                         <TextBlock Classes="emoji" Text="{Binding Icon}" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                        <ItemsControl ItemsSource="{Binding TagBrushes}" VerticalAlignment="Center">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate><DataTemplate><Ellipse Width="9" Height="9" Fill="{Binding}"/></DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                         <ProgressBar Classes="size" Width="64" Value="{Binding Fraction}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                                         <TextBlock Text="{Binding PercentText}" Width="44" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource AccentTextBrush}"/>
@@ -71,9 +76,11 @@
 
             <GridSplitter Grid.Column="1" Background="Transparent"/>
 
-            <Border Grid.Column="2" Classes="card">
+            <Border Grid.Column="2" Classes="card" Padding="4">
+                <TabControl x:Name="RightTabs" Padding="6,8,6,0">
+                    <TabItem>
+                        <TabItem.Header><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="emoji" Text="{l:Tr exp_export_tab, Part=Icon}"/><TextBlock Text="{l:Tr exp_export_tab, Part=Text}"/></StackPanel></TabItem.Header>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr exp_export_tab}"/>
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                         <TextBlock Classes="label" Text="{l:Tr exp_format}"/>
                         <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" Width="160" Margin="0,0,12,4"/>
@@ -95,6 +102,107 @@
                              FontFamily="DejaVu Sans Mono, Cascadia Mono, Consolas, monospace" FontSize="12.5"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
                 </DockPanel>
+                    </TabItem>
+                    <TabItem>
+                        <TabItem.Header><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="emoji" Text="{l:Tr stats_tab, Part=Icon}"/><TextBlock Text="{l:Tr stats_tab, Part=Text}"/></StackPanel></TabItem.Header>
+                        <ScrollViewer>
+                            <StackPanel>
+                                <TextBlock Text="{Binding StatsSummary}" Classes="hint" Margin="0,0,0,10"/>
+                                <TextBlock Classes="title" Text="{l:Tr stats_by_type}"/>
+                                <ItemsControl ItemsSource="{Binding Categories}" Margin="0,0,0,14">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StatBar">
+                                                <Grid ColumnDefinitions="24,2*,3*,80,Auto" Margin="0,3">
+                                                    <TextBlock Classes="emoji" Text="{Binding Icon}" VerticalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Info}" Classes="hint" FontSize="11" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <ProgressBar Grid.Column="2" Classes="size" Height="9" Value="{Binding Fraction}" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="4" Content="📂" IsVisible="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="6,0,0,0"
+                                                            Command="{Binding $parent[UserControl].DataContext.OpenPathCommand}" CommandParameter="{Binding Path}"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="title" Text="{l:Tr stats_largest}"/>
+                                <ItemsControl ItemsSource="{Binding Largest}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StatBar">
+                                                <Grid ColumnDefinitions="24,2*,3*,80,Auto" Margin="0,3">
+                                                    <TextBlock Classes="emoji" Text="{Binding Icon}" VerticalAlignment="Center"/>
+                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Info}" Classes="hint" FontSize="11" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <ProgressBar Grid.Column="2" Classes="size" Height="9" Value="{Binding Fraction}" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="4" Content="📂" IsVisible="{Binding Path, Converter={x:Static ObjectConverters.IsNotNull}}" Margin="6,0,0,0"
+                                                            Command="{Binding $parent[UserControl].DataContext.OpenPathCommand}" CommandParameter="{Binding Path}"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem>
+                        <TabItem.Header><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="emoji" Text="{l:Tr prev_tab, Part=Icon}"/><TextBlock Text="{l:Tr prev_tab, Part=Text}"/></StackPanel></TabItem.Header>
+                        <c:PreviewPane FilePath="{Binding PreviewPath}"/>
+                    </TabItem>
+                    <TabItem>
+                        <TabItem.Header><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="emoji" Text="{l:Tr map_tab, Part=Icon}"/><TextBlock Text="{l:Tr map_tab, Part=Text}"/></StackPanel></TabItem.Header>
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Left" Content="⬆" Command="{Binding MapUpCommand}" ToolTip.Tip="{l:Tr map_up_tip}"/>
+                                <Button DockPanel.Dock="Left" Content="⌂" Command="{Binding MapResetCommand}" ToolTip.Tip="{l:Tr map_reset_tip}"/>
+                                <TextBlock Text="{Binding MapTitle}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Categories}" Margin="0,6,0,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:StatBar">
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,12,2" Spacing="5">
+                                            <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Color}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Label}" FontSize="11.5"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding MapHover}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" MinHeight="17" Margin="0,6,0,0"/>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{l:Tr map_hint}" Classes="hint" Margin="0,4,0,0"/>
+                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+                                <c:TreemapControl x:Name="Map" Root="{Binding MapRoot}" Selected="{Binding Selected.Node}" MinHeight="160"/>
+                            </Border>
+                        </DockPanel>
+                    </TabItem>
+                    <TabItem>
+                        <TabItem.Header><StackPanel Orientation="Horizontal" Spacing="5"><TextBlock Classes="emoji" Text="{l:Tr chg_tab, Part=Icon}"/><TextBlock Text="{l:Tr chg_tab, Part=Text}"/></StackPanel></TabItem.Header>
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <TextBlock Classes="label" Text="{l:Tr chg_compare_with}"/>
+                                <ComboBox ItemsSource="{Binding SnapshotList}" SelectedItem="{Binding SelectedSnapshot}" HorizontalAlignment="Stretch"/>
+                            </DockPanel>
+                            <CheckBox DockPanel.Dock="Top" Content="{l:Tr chg_auto}" IsChecked="{Binding AutoSnapshots}" ToolTip.Tip="{l:Tr chg_auto_tip}" Margin="0,0,0,6"/>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ChangesSummary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <ListBox ItemsSource="{Binding Changes}">
+                                <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ChangeRowItem">
+                                        <Grid ColumnDefinitions="24,*,70,70,80" ToolTip.Tip="{Binding Path}">
+                                            <TextBlock Text="{Binding Icon}" Foreground="{Binding Color}" FontWeight="Bold"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Path}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Before}" Classes="hint" TextWrapping="NoWrap"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding After}" Classes="hint" TextWrapping="NoWrap"/>
+                                            <TextBlock Grid.Column="4" Text="{Binding Delta}" Foreground="{Binding Color}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
             </Border>
         </Grid>
     </DockPanel>

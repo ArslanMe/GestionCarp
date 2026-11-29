@@ -123,6 +123,8 @@ public sealed class ResultRow
     public string FullPath => Entry.FullPath;
     public string SizeText => Entry.IsDirectory ? "" : SizeFormatter.Format(Entry.Size);
     public string ModifiedText => Entry.Modified == DateTime.MinValue ? "" : Entry.Modified.ToString("g", CultureInfo.CurrentCulture);
+    public IReadOnlyList<Avalonia.Media.IBrush> TagBrushes => Tags.BrushesFor(Entry.FullPath);
+    public string DocumentText => Documents.Catalog.Get(Entry.FullPath) is { } d ? (d.Title.Length > 0 && d.Author.Length > 0 ? d.Title + " · " + d.Author : d.Title + d.Author) : "";
     public string Icon => Entry.IsDirectory ? "📁" : MediaFiles.Categorize(Entry.Name) switch
     {
         FileCategory.Video => "🎬",
@@ -205,6 +207,8 @@ public sealed class SearchViewModel : ObservableObject
 
     public SearchViewModel()
     {
+        Documents.Changed += () => Dispatcher.UIThread.Post(UpdateIndexText);
+        Tags.Store.Changed += (_, _) => Dispatcher.UIThread.Post(() => { _lastIds = Array.Empty<int>(); Run(false); });
         DesktopIndex.Changed += () => Dispatcher.UIThread.Post(() =>
         {
             UpdateIndexText();
@@ -265,7 +269,29 @@ public sealed class SearchViewModel : ObservableObject
     public string IndexText { get => _indexText; private set => SetProperty(ref _indexText, value); }
     public bool HasIndex => DesktopIndex.Index is not null;
 
-    public void OnActivated() => _ = DesktopIndex.StartAsync();
+    /// <summary>Panel de vista previa a la derecha (Alt+P).</summary>
+    public bool ShowPreview { get => App.Settings.ShowPreview; set { App.Settings.ShowPreview = value; App.Settings.Save(); OnPropertyChanged(); } }
+
+    public void OnActivated()
+    {
+        _ = DesktopIndex.StartAsync();
+        _ = Documents.StartAsync();
+    }
+
+    /// <summary>Buscar dentro del texto de los documentos («contenido:»).</summary>
+    public bool SearchContent { get => App.Settings.SearchContent; set { _ = Documents.SetContentAsync(value); OnPropertyChanged(); } }
+
+    /// <summary>Leer imágenes y PDF escaneados con Tesseract.</summary>
+    public bool SearchOcr
+    {
+        get => Documents.OcrEnabled;
+        set
+        {
+            if (value && !OcrService.IsAvailable) { _ = Dialogs.InfoAsync(L.T("docr_unavailable")); OnPropertyChanged(); return; }
+            _ = Documents.SetOcrAsync(value);
+            OnPropertyChanged();
+        }
+    }
 
     public void Apply(string query, bool? matchPath = null)
     {
@@ -291,7 +317,7 @@ public sealed class SearchViewModel : ObservableObject
         _cts?.Cancel();
         var cts = _cts = new CancellationTokenSource();
         string text = Query;
-        var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath);
+        var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath, providers: Documents.Providers);
         bool refine = incremental && !MatchPath && SearchQuery.IsRefinement(_lastQuery, text) && _lastIds.Length > 0;
         var previous = _lastIds;
         var watch = Stopwatch.StartNew();
@@ -316,6 +342,9 @@ public sealed class SearchViewModel : ObservableObject
         IndexText = DesktopIndex.IsBuilding
             ? (index is null ? L.F("search_building_first", DesktopIndex.Progress) : L.F("dsearch_updating", index.Count, DesktopIndex.Progress))
             : index is not null ? L.F("dsearch_indexed", index.Count, string.Join(", ", index.Roots)) : L.T("search_not_started");
+        if (Documents.IsUpdating && index is not null)
+            IndexText += " · " + (Documents.Progress.Total > 0 ? L.F("search_content_reading", Documents.Progress.Done, Documents.Progress.Total) : L.T("search_docs_checking"));
+        else if (Documents.Content.Count > 0) IndexText += " · " + L.F("search_content_count", Documents.Content.WithText);
         OnPropertyChanged(nameof(HasIndex));
         RelayCommand.RefreshAll();
     }

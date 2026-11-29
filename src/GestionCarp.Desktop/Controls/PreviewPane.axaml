@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure"
+             x:Class="GestionCarp.Desktop.Controls.PreviewPane">
+    <Grid>
+        <DockPanel x:Name="Body" IsVisible="False">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="ReadTextButton" Content="{l:Tr prev_read_text}" Click="OnReadText" IsVisible="False"/>
+                    <Button Content="{l:Tr prev_open}" Click="OnOpen"/>
+                    <Button Content="📂" Click="OnShow" Margin="0"/>
+                </StackPanel>
+                <TextBlock x:Name="IconText" Classes="emoji" FontSize="16" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock x:Name="NameText" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <ItemsControl x:Name="DetailsList" DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="110,*" Margin="0,1">
+                            <TextBlock Text="{Binding Label}" Classes="hint" TextWrapping="NoWrap"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Background="{DynamicResource BarTrackBrush}" CornerRadius="6" ClipToBounds="True">
+                <Grid>
+                    <Image x:Name="Picture" Stretch="Uniform" StretchDirection="DownOnly" Margin="6"/>
+                    <TextBox x:Name="TextView" IsReadOnly="True" IsVisible="False" AcceptsReturn="True" TextWrapping="NoWrap"
+                             FontFamily="DejaVu Sans Mono, Cascadia Mono, Consolas, monospace" FontSize="12" VerticalContentAlignment="Top"/>
+                    <TextBlock x:Name="BigIcon" Classes="emoji" FontSize="64" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False" Opacity="0.6"/>
+                    <TextBlock x:Name="Loading" Text="…" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False"/>
+                </Grid>
+            </Border>
+        </DockPanel>
+        <TextBlock x:Name="Empty" Text="{l:Tr prev_empty}" Classes="hint" FontSize="13" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"/>
+    </Grid>
+</UserControl>

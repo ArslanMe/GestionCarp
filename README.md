@@ -164,8 +164,11 @@ Las dos se actualizan solas desde *Ayuda → Buscar actualizaciones*.
 La versión de Linux (Avalonia) tiene **las 12 pestañas**: Inicio, Explorador, Renombrar, Subtítulos, Crear carpetas,
 Comparar, Duplicados, Buscar (índice de la carpeta personal y de los discos montados en `/media`, `/run/media` y
 `/mnt`), Organizar, Vigilar, Limpiar y Copias. Lo que se borra va a la papelera del escritorio (`gio trash`) y todo
-se puede deshacer. Aún faltan algunos extras de Windows: bandeja del sistema, vista previa, OCR, mapa de bloques,
-etiquetas y buscar en el contenido. Cada actualización de `main` publica una
+se puede deshacer. También tiene bandeja del sistema e inicio con la sesión (Vigilar y Copias siguen funcionando
+con la ventana cerrada), vista previa, mapa de bloques, estadísticas y cambios en el Explorador, etiquetas de colores
+y búsqueda dentro de los documentos (`contenido:`, `titulo:`, `autor:`, `tag:`). Paquetes opcionales:
+`tesseract-ocr` y `tesseract-ocr-spa` (OCR de fotos y PDF escaneados), `poppler-utils` y `ffmpeg` (miniaturas de
+PDF y vídeo) y `libnotify-bin` (avisos del escritorio). Cada actualización de `main` publica una
 versión nueva automáticamente. Requiere Windows 10 (1809) o Windows 11.
 
 Si Windows muestra «Windows protegió su PC» (el programa no está firmado), pulsa
