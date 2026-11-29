@@ -88,3 +88,31 @@ public class HelpGuideTests
         Assert.DoesNotContain("https://", html); // sin dependencias externas
     }
 }
+
+public class ThemeTests
+{
+    [Fact]
+    public void EveryColorUsedExistsInBothThemes()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "GestionCarp.sln"))) dir = dir.Parent;
+        string app = Path.Combine(dir!.FullName, "src", "GestionCarp.App");
+
+        var keyPattern = new Regex(@"x:Key=""(\w+)""");
+        HashSet<string> Keys(string file) => keyPattern.Matches(File.ReadAllText(Path.Combine(app, "Themes", file))).Select(m => m.Groups[1].Value).ToHashSet();
+        var light = Keys("Light.xaml");
+        var dark = Keys("Dark.xaml");
+        Assert.True(light.SetEquals(dark), "Los temas no tienen las mismas claves: " + string.Join(", ", light.Except(dark).Concat(dark.Except(light))));
+
+        var used = new HashSet<string>();
+        foreach (var file in Directory.EnumerateFiles(app, "*.*", SearchOption.AllDirectories)
+                     .Where(f => (f.EndsWith(".xaml") || f.EndsWith(".cs")) && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
+        {
+            string text = File.ReadAllText(file);
+            foreach (Match m in Regex.Matches(text, @"DynamicResource (\w+)\}")) used.Add(m.Groups[1].Value);
+            foreach (Match m in Regex.Matches(text, @"SetResourceReference\([\w.]+, ""(\w+)""\)")) used.Add(m.Groups[1].Value);
+        }
+        var missing = used.Where(k => !light.Contains(k)).ToList();
+        Assert.True(missing.Count == 0, "Colores sin definir en los temas: " + string.Join(", ", missing));
+    }
+}

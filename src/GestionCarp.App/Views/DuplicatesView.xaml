@@ -46,20 +46,20 @@
                 <Button Content="{l:Tr dup_unmark}" Command="{Binding UnmarkAllCommand}" Margin="0,0,6,4"/>
                 <Button Content="{l:Tr dup_recycle}" Command="{Binding RecycleCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,4"/>
             </WrapPanel>
-            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
         </DockPanel>
 
         <Grid>
             <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding RowsView}" AutoGenerateColumns="False" IsReadOnly="True"
                       CanUserSortColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                      HeadersVisibility="Column" GridLinesVisibility="None" Background="White"
+                      HeadersVisibility="Column" GridLinesVisibility="None"
                       VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.IsVirtualizing="True"
                       SelectionMode="Single">
                 <DataGrid.GroupStyle>
                     <GroupStyle>
                         <GroupStyle.HeaderTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,10,0,3" Foreground="{StaticResource AccentDarkBrush}"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="4,10,0,3" Foreground="{DynamicResource AccentTextBrush}"/>
                             </DataTemplate>
                         </GroupStyle.HeaderTemplate>
                     </GroupStyle>
@@ -69,7 +69,7 @@
                         <Setter Property="ToolTip" Value="{Binding File.Path}"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsMarked}" Value="True">
-                                <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource ErrorRowBrush}"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

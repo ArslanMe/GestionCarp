@@ -189,6 +189,8 @@ public static class Updater
             if (Application.Current.MainWindow is { IsLoaded: true } owner && !ReferenceEquals(owner, this))
                 Owner = owner;
             Content = new StackPanel { Margin = new Thickness(18), Children = { _text, _bar } };
+            SetResourceReference(BackgroundProperty, "CardBrush");
+            SetResourceReference(ForegroundProperty, "TextBrush");
         }
 
         public void SetProgress(int percent)

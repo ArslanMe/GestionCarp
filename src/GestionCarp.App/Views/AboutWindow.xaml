@@ -5,13 +5,14 @@
         Title="{l:Tr about_title}" Icon="/Assets/app.ico"
         Width="440" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
+        Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}">
     <StackPanel Margin="24,20,24,18">
         <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
             <Image Source="/Assets/app.png" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="GestionCarp" FontSize="24" FontWeight="SemiBold"/>
-                <TextBlock x:Name="VersionText" Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock x:Name="VersionText" Foreground="{DynamicResource MutedBrush}"/>
             </StackPanel>
         </StackPanel>
 
@@ -20,8 +21,8 @@
         <TextBlock>
             <Run Text="{l:Tr about_created_by}"/><Run Text=" "/><Run x:Name="AuthorRun" FontWeight="SemiBold"/>
         </TextBlock>
-        <TextBlock x:Name="CopyrightText" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
-        <TextBlock Text="{l:Tr about_license}" Foreground="{StaticResource MutedBrush}"/>
+        <TextBlock x:Name="CopyrightText" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+        <TextBlock Text="{l:Tr about_license}" Foreground="{DynamicResource MutedBrush}"/>
         <TextBlock Margin="0,8,0,0">
             <Hyperlink x:Name="RepoLink" Click="OnRepoClick"><Run x:Name="RepoRun"/></Hyperlink>
         </TextBlock>

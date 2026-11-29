@@ -26,6 +26,10 @@ internal static class Strings
         ["tab_subs"] = new[] { "💬  Subtítulos", "💬  Subtitles", "💬  Legendas" },
         ["menu_file"] = new[] { "_Archivo", "_File", "_Arquivo" },
         ["menu_exit"] = new[] { "_Salir", "E_xit", "_Sair" },
+        ["menu_view"] = new[] { "_Ver", "_View", "E_xibir" },
+        ["theme_system"] = new[] { "Tema según Windows", "Theme from Windows", "Tema do Windows" },
+        ["theme_light"] = new[] { "Tema claro", "Light theme", "Tema claro" },
+        ["theme_dark"] = new[] { "Tema oscuro", "Dark theme", "Tema escuro" },
         ["menu_language"] = new[] { "_Idioma", "_Language", "_Idioma" },
         ["menu_help"] = new[] { "Ay_uda", "_Help", "Aj_uda" },
         ["menu_guide"] = new[] { "_Guía de uso", "User _guide", "_Guia de uso" },
@@ -550,6 +554,30 @@ internal static class Strings
         ["cat_archive"] = new[] { "Comprimidos e imágenes de disco", "Archives and disk images", "Compactados e imagens de disco" },
         ["cat_program"] = new[] { "Programas", "Programs", "Programas" },
         ["cat_other"] = new[] { "Otros", "Other", "Outros" },
+
+        // ---------- Títulos reales (TVMaze) ----------
+        ["series_real_titles"] = new[] { "📺 Títulos reales de los episodios", "📺 Real episode titles", "📺 Títulos reais dos episódios" },
+        ["series_no_show"] = new[] { "Ninguna serie elegida", "No series chosen", "Nenhuma série escolhida" },
+        ["series_search_show"] = new[] { "🔎 Buscar en TVMaze…", "🔎 Search TVMaze…", "🔎 Procurar no TVMaze…" },
+        ["series_clear_show"] = new[] { "Dejar de usar los títulos de TVMaze", "Stop using TVMaze titles", "Deixar de usar os títulos do TVMaze" },
+        ["series_real_help"] = new[]
+        {
+            "Elige la serie y {titulo} pondrá el título oficial de cada episodio, por ejemplo «Mi Serie - T01E05 - Gray Matter». Los títulos están en el idioma original (normalmente inglés). Necesita internet solo al buscar.",
+            "Choose the series and {title} will use each episode's official title, e.g. “My Show - S01E05 - Gray Matter”. Titles are in the original language (usually English). Internet is only needed when searching.",
+            "Escolha a série e {titulo} usará o título oficial de cada episódio, por exemplo «Minha Série - T01E05 - Gray Matter». Os títulos estão no idioma original (geralmente inglês). Só precisa de internet ao procurar.",
+        },
+        ["show_title"] = new[] { "Buscar serie en TVMaze", "Search series on TVMaze", "Procurar série no TVMaze" },
+        ["show_intro"] = new[] { "Escribe el nombre de la serie (mejor en su idioma original) y elige la correcta: fíjate en el año y la cadena si hay varias con el mismo nombre.", "Type the series name (preferably in its original language) and pick the right one: check the year and network if several share the name.", "Digite o nome da série (de preferência no idioma original) e escolha a correta: confira o ano e o canal se houver várias com o mesmo nome." },
+        ["show_query_label"] = new[] { "Serie:", "Series:", "Série:" },
+        ["show_search"] = new[] { "Buscar", "Search", "Procurar" },
+        ["show_use"] = new[] { "Usar esta serie", "Use this series", "Usar esta série" },
+        ["show_searching"] = new[] { "Buscando…", "Searching…", "Procurando…" },
+        ["show_none"] = new[] { "No se encontró ninguna serie con ese nombre. Prueba con el nombre original.", "No series found with that name. Try the original name.", "Nenhuma série encontrada com esse nome. Tente o nome original." },
+        ["show_found"] = new[] { "{0} resultados. Elige la serie correcta.", "{0} results. Pick the right series.", "{0} resultados. Escolha a série correta." },
+        ["show_loading_eps"] = new[] { "Descargando la lista de episodios…", "Downloading the episode list…", "Baixando a lista de episódios…" },
+        ["show_no_episodes"] = new[] { "Esta serie no tiene episodios en TVMaze.", "This series has no episodes on TVMaze.", "Esta série não tem episódios no TVMaze." },
+        ["show_error"] = new[] { "No se pudo conectar con TVMaze: {0}", "Could not connect to TVMaze: {0}", "Não foi possível conectar ao TVMaze: {0}" },
+        ["show_attribution"] = new[] { "Datos de TVMaze.com (licencia CC BY-SA)", "Data from TVMaze.com (CC BY-SA license)", "Dados do TVMaze.com (licença CC BY-SA)" },
 
         // ---------- Subtítulos ----------
         ["ep_format_season"] = new[] { "T{0:00}E{1:00}", "S{0:00}E{1:00}", "T{0:00}E{1:00}" },

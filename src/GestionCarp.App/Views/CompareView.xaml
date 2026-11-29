@@ -57,32 +57,32 @@
                 <Button Content="{l:Tr cmp_copy_to_b}" Command="{Binding CopyToRightCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,0,4"
                         ToolTip="{l:Tr cmp_copy_tip}"/>
             </WrapPanel>
-            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
         </DockPanel>
 
         <Grid>
             <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
                       CanUserSortColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEEEEE"
-                      Background="White" EnableRowVirtualization="True">
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      EnableRowVirtualization="True">
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
                         <Setter Property="ToolTip" Value="{Binding Detail}"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Status}" Value="{x:Static cmp:CompareStatus.Different}">
-                                <Setter Property="Background" Value="{StaticResource WarningRowBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource WarningRowBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="{x:Static cmp:CompareStatus.TypeMismatch}">
-                                <Setter Property="Background" Value="{StaticResource ErrorRowBrush}"/>
+                                <Setter Property="Background" Value="{DynamicResource ErrorRowBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="{x:Static cmp:CompareStatus.OnlyInLeft}">
-                                <Setter Property="Background" Value="#EAF1FF"/>
+                                <Setter Property="Background" Value="{DynamicResource OnlyLeftRowBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="{x:Static cmp:CompareStatus.OnlyInRight}">
-                                <Setter Property="Background" Value="#F3ECFF"/>
+                                <Setter Property="Background" Value="{DynamicResource OnlyRightRowBrush}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="{x:Static cmp:CompareStatus.Equal}">
-                                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

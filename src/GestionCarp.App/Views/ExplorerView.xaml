@@ -10,13 +10,13 @@
             <Setter Property="Height" Value="7"/>
             <Setter Property="Minimum" Value="0"/>
             <Setter Property="Maximum" Value="1"/>
-            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
             <Setter Property="IsHitTestVisible" Value="False"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid SnapsToDevicePixels="True">
-                            <Border x:Name="PART_Track" CornerRadius="4" Background="{StaticResource BarTrackBrush}"/>
+                            <Border x:Name="PART_Track" CornerRadius="4" Background="{DynamicResource BarTrackBrush}"/>
                             <Border x:Name="PART_Indicator" CornerRadius="4" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left"/>
                         </Grid>
                     </ControlTemplate>
@@ -53,7 +53,7 @@
         </Grid.RowDefinitions>
 
         <!-- Barra superior: carpeta y opciones de análisis -->
-        <Border Grid.Row="0" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+        <Border Grid.Row="0" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                 CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
             <StackPanel>
                 <DockPanel>
@@ -131,8 +131,8 @@
                                         <ProgressBar Style="{StaticResource SizeBar}" Width="64" Margin="12,0,6,0" VerticalAlignment="Center"
                                                      Value="{Binding Fraction, Mode=OneWay}"/>
                                         <TextBlock Text="{Binding PercentText}" Width="44" FontSize="11.5" VerticalAlignment="Center"
-                                                   Foreground="{StaticResource AccentDarkBrush}" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{Binding Details}" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,0"
+                                                   Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Details}" Foreground="{DynamicResource MutedBrush}" Margin="4,0,0,0"
                                                    FontSize="11.5" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </HierarchicalDataTemplate>
@@ -148,7 +148,7 @@
             <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"/>
 
             <!-- Panel derecho: exportar y estadísticas -->
-            <Border Grid.Column="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+            <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                     CornerRadius="10" Padding="4,4,4,10">
                 <TabControl>
                     <TabItem Header="{l:Tr exp_export_tab}" Padding="12,6">
@@ -177,7 +177,7 @@
                                      FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12.5"
                                      VerticalContentAlignment="Top" Padding="8,6"
                                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                     TextWrapping="NoWrap" Background="{StaticResource PanelBrush}"/>
+                                     TextWrapping="NoWrap" Background="{DynamicResource PanelBrush}"/>
                         </DockPanel>
                     </TabItem>
 
@@ -214,6 +214,6 @@
             </Border>
         </Grid>
 
-        <TextBlock Grid.Row="2" Text="{Binding Status}" Margin="4,8,0,0" Foreground="{StaticResource MutedBrush}"/>
+        <TextBlock Grid.Row="2" Text="{Binding Status}" Margin="4,8,0,0" Foreground="{DynamicResource MutedBrush}"/>
     </Grid>
 </UserControl>

@@ -15,6 +15,9 @@ public sealed class AppSettings
 
     public bool CheckUpdatesOnStartup { get; set; } = true;
 
+    /// <summary>"system" (según Windows), "light" u "dark".</summary>
+    public string Theme { get; set; } = "system";
+
     /// <summary>El usuario activó «GestionCarp» en el menú contextual del Explorador.</summary>
     public bool ExplorerMenu { get; set; }
 

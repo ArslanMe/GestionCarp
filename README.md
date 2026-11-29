@@ -31,6 +31,7 @@ para que el reproductor los cargue solo.
     sustituyendo el nombre, reinicio por carpeta para temporadas).
   - **Plantilla de series**: `{serie} - T{temp:00}E{ep:00} - {titulo}` → `Mi Serie - T01E05 - Piloto`.
     Detecta temporada y episodio en el nombre (o la temporada en carpetas como `Temporada 2`).
+    Con **títulos reales** de TVMaze: `bb.S05E14.1080p.mkv` → `Breaking Bad - T05E14 - Ozymandias.mkv`.
   - **Limpiar nombres**: `[Grupo] Mi.Serie.S01E02.1080p.WEB-DL.x264-XYZ` → `Mi Serie S01E02`.
   - **Metadatos**: `{fecha:yyyy-MM-dd HH.mm.ss}` o `{pista:00} - {titulo}` con datos internos de fotos (EXIF de
     JPEG, PNG), música (MP3, FLAC, M4A) y vídeo (MP4, MOV): fecha, cámara, resolución, artista, álbum, duración…
@@ -72,6 +73,7 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 ### General
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
+- **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.
 - Interfaz en **español, inglés y portugués** (menú *Idioma*); el cambio es inmediato y se recuerda.
 - **Buscar actualizaciones** (menú *Ayuda*): compara tu versión con la última publicada en GitHub y, si hay una
   nueva, la descarga, sustituye el programa y lo reinicia. Puede comprobarse automáticamente al iniciar.

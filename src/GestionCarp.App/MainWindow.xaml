@@ -9,13 +9,13 @@
         WindowStartupLocation="Manual"
         FontFamily="Segoe UI" FontSize="13"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
-        Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
         Loaded="OnLoaded" Closing="OnClosing">
     <Window.InputBindings>
         <KeyBinding Key="F1" Command="{Binding HelpCommand}"/>
     </Window.InputBindings>
     <DockPanel>
-        <Border DockPanel.Dock="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
         <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="10,0,6,0" VerticalAlignment="Center">
             <Image Source="/Assets/app.png" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -26,6 +26,14 @@
                 <MenuItem Header="{l:Tr menu_shell}" IsCheckable="True" IsChecked="{Binding ExplorerMenu}" ToolTip="{l:Tr menu_shell_tip}"/>
                 <Separator/>
                 <MenuItem Header="{l:Tr menu_exit}" Command="{Binding ExitCommand}" InputGestureText="Alt+F4"/>
+            </MenuItem>
+            <MenuItem Header="{l:Tr menu_view}">
+                <MenuItem Header="{l:Tr theme_system}" IsChecked="{Binding IsThemeSystem, Mode=OneWay}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="system"/>
+                <MenuItem Header="{l:Tr theme_light}" IsChecked="{Binding IsThemeLight, Mode=OneWay}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="light"/>
+                <MenuItem Header="{l:Tr theme_dark}" IsChecked="{Binding IsThemeDark, Mode=OneWay}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="dark"/>
             </MenuItem>
             <MenuItem Header="{l:Tr menu_language}">
                 <MenuItem Header="Español" IsChecked="{Binding IsSpanish, Mode=OneWay}"

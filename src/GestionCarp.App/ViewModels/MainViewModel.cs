@@ -47,6 +47,8 @@ public sealed class MainViewModel : ObservableObject
 
         ExitCommand = new RelayCommand(() => Application.Current.Shutdown());
         SetLanguageCommand = new RelayCommand(p => SetLanguage(p as string));
+        SetThemeCommand = new RelayCommand(p => SetTheme(p as string));
+        ThemeService.ThemeChanged += (_, _) => RaiseThemeProperties();
         CheckUpdatesCommand = new RelayCommand(() => _ = Updater.CheckAsync(silent: false));
         OpenGitHubCommand = new RelayCommand(() => AppInfo.OpenUrl(UpdateChecker.RepositoryUrl));
         AboutCommand = new RelayCommand(ShowAbout);
@@ -85,6 +87,27 @@ public sealed class MainViewModel : ObservableObject
 
     public ICommand ExitCommand { get; }
     public ICommand SetLanguageCommand { get; }
+    public ICommand SetThemeCommand { get; }
+
+    public bool IsThemeSystem => ThemeService.Choice == ThemeChoice.System;
+    public bool IsThemeLight => ThemeService.Choice == ThemeChoice.Light;
+    public bool IsThemeDark => ThemeService.Choice == ThemeChoice.Dark;
+
+    private void SetTheme(string? value)
+    {
+        var choice = ThemeService.Parse(value);
+        App.Settings.Theme = ThemeService.ToSetting(choice);
+        App.Settings.Save();
+        ThemeService.Apply(choice);
+        RaiseThemeProperties();
+    }
+
+    private void RaiseThemeProperties()
+    {
+        OnPropertyChanged(nameof(IsThemeSystem));
+        OnPropertyChanged(nameof(IsThemeLight));
+        OnPropertyChanged(nameof(IsThemeDark));
+    }
     public ICommand CheckUpdatesCommand { get; }
     public ICommand OpenGitHubCommand { get; }
     public ICommand AboutCommand { get; }
