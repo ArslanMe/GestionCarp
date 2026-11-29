@@ -1,0 +1,74 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:GestionCarp.Desktop.Infrastructure"
+        xmlns:v="using:GestionCarp.Desktop.Views"
+        x:Class="GestionCarp.Desktop.MainWindow"
+        Title="{Binding Title}" Icon="avares://GestionCarp/Assets/app.png"
+        Width="1240" Height="800" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterScreen">
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" Padding="6,2">
+            <MenuItem Header="{l:Tr menu_file}">
+                <MenuItem Header="{l:Tr menu_exit}" Command="{Binding ExitCommand}" InputGesture="Ctrl+Q"/>
+            </MenuItem>
+            <MenuItem Header="{l:Tr menu_view}">
+                <MenuItem Header="{l:Tr theme_system}" Command="{Binding SetThemeCommand}" CommandParameter="system"/>
+                <MenuItem Header="{l:Tr theme_light}" Command="{Binding SetThemeCommand}" CommandParameter="light"/>
+                <MenuItem Header="{l:Tr theme_dark}" Command="{Binding SetThemeCommand}" CommandParameter="dark"/>
+                <Separator/>
+                <MenuItem Header="{l:Tr tab_home}" Command="{Binding GoToTabCommand}" CommandParameter="0" InputGesture="Alt+Home"/>
+                <MenuItem Header="{l:Tr tab_explorer}" Command="{Binding GoToTabCommand}" CommandParameter="1" InputGesture="Ctrl+1"/>
+                <MenuItem Header="{l:Tr tab_rename}" Command="{Binding GoToTabCommand}" CommandParameter="2" InputGesture="Ctrl+2"/>
+                <MenuItem Header="{l:Tr tab_search}" Command="{Binding GoToTabCommand}" CommandParameter="3" InputGesture="Ctrl+F"/>
+            </MenuItem>
+            <MenuItem Header="{l:Tr menu_language}">
+                <MenuItem Header="Español" Command="{Binding SetLanguageCommand}" CommandParameter="es"/>
+                <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                <MenuItem Header="Português" Command="{Binding SetLanguageCommand}" CommandParameter="pt"/>
+            </MenuItem>
+            <MenuItem Header="{l:Tr menu_help}">
+                <MenuItem Header="{l:Tr menu_guide}" Command="{Binding HelpCommand}" InputGesture="F1"/>
+                <MenuItem Header="{l:Tr dmenu_releases}" Command="{Binding ReleasesCommand}"/>
+                <MenuItem Header="{l:Tr menu_about}" Command="{Binding AboutCommand}"/>
+            </MenuItem>
+        </Menu>
+
+        <TabControl SelectedIndex="{Binding SelectedTab}" Padding="0" Margin="8,4,8,6">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_home, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_home, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:HomeView DataContext="{Binding Home}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_explorer, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_explorer, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:ExplorerView DataContext="{Binding Explorer}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_rename, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_rename, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:RenamerView DataContext="{Binding Renamer}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="emoji" Text="{l:Tr tab_search, Part=Icon}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:Tr tab_search, Part=Text}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:SearchView x:Name="SearchTab" DataContext="{Binding Search}"/>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

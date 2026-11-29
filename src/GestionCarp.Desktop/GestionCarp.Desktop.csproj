@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GestionCarp multiplataforma (Avalonia): la misma lógica (GestionCarp.Core) con una interfaz que funciona en
+    Linux (y también en Windows y macOS). La versión WPF de Windows (GestionCarp.App) se mantiene hasta que esta
+    tenga todas las funciones.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>GestionCarp</AssemblyName>
+    <RootNamespace>GestionCarp.Desktop</RootNamespace>
+    <Product>GestionCarp</Product>
+    <Version>0.1.0</Version>
+    <Authors>Raudel Camacho</Authors>
+    <Company>Raudel Camacho</Company>
+    <Copyright>© 2026 Raudel Camacho</Copyright>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <EmbeddedResource Include="..\GestionCarp.App\Assets\Help\guia.html" LogicalName="GestionCarp.Help.guia.html" Link="Assets\guia.html" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GestionCarp.Core\GestionCarp.Core.csproj" />
+  </ItemGroup>
+
+</Project>

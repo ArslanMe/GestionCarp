@@ -1,0 +1,118 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure"
+             xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             xmlns:r="using:GestionCarp.Core.Rename"
+             x:Class="GestionCarp.Desktop.Views.RenamerView">
+    <Grid ColumnDefinitions="360,8,*" Margin="10">
+        <!-- Reglas -->
+        <Border Classes="card">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Classes="title" Text="{l:Tr dren_rules}"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock Classes="label" Text="{l:Tr dren_preset}"/>
+                    <Button DockPanel.Dock="Right" Content="💾" Command="{Binding SavePresetCommand}" ToolTip.Tip="{l:Tr dren_save_preset}" Margin="6,0,0,0"/>
+                    <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="r:RulePreset"><TextBlock Text="{Binding Name}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock Classes="label" Text="{l:Tr dren_add_rule}"/>
+                    <ComboBox x:Name="KindBox" ItemsSource="{Binding RuleKinds}" SelectedIndex="0" Width="180"/>
+                    <Button Content="＋" Command="{Binding AddRuleCommand}" CommandParameter="{Binding #KindBox.SelectedItem}" Margin="6,0,0,0"/>
+                </DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button Content="⬆" Command="{Binding MoveUpCommand}"/>
+                    <Button Content="⬇" Command="{Binding MoveDownCommand}"/>
+                    <Button Content="🗑" Command="{Binding RemoveRuleCommand}"/>
+                </StackPanel>
+                <!-- Editor de la regla elegida -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,8,0,0" MaxHeight="330">
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding Fields}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RuleField">
+                                    <StackPanel Margin="0,0,0,6">
+                                        <CheckBox Content="{Binding Label}" IsChecked="{Binding Flag}" IsVisible="{Binding IsFlag}"/>
+                                        <StackPanel IsVisible="{Binding IsText}">
+                                            <TextBlock Text="{Binding Label}" Classes="hint" Margin="0,0,0,2"/>
+                                            <TextBox Text="{Binding Text}"/>
+                                        </StackPanel>
+                                        <StackPanel IsVisible="{Binding IsOption}">
+                                            <TextBlock Text="{Binding Label}" Classes="hint" Margin="0,0,0,2"/>
+                                            <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Option}" HorizontalAlignment="Stretch"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="r:RenameRule">
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsEnabled}" VerticalAlignment="Top" Margin="0,0,6,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Summary}" Classes="hint" FontSize="11.5"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <GridSplitter Grid.Column="1" Background="Transparent"/>
+
+        <!-- Archivos y vista previa -->
+        <Border Grid.Column="2" Classes="card">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                        <Button Content="{l:Tr dren_add_files}" Command="{Binding AddFilesCommand}"/>
+                        <Button Content="{l:Tr dren_add_folder}" Command="{Binding AddFolderCommand}"/>
+                        <Button Content="{l:Tr dren_clear}" Command="{Binding ClearCommand}"/>
+                    </StackPanel>
+                    <CheckBox Content="{l:Tr dren_subtitles}" IsChecked="{Binding RenameSubtitles}" HorizontalAlignment="Right"/>
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="{l:Tr btn_undo}" Command="{Binding UndoCommand}"/>
+                        <Button Classes="primary" Content="{l:Tr dren_rename}" Command="{Binding RenameCommand}" Margin="0"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Summary}" Classes="hint" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="28,*,*,*" Margin="8,0,8,4">
+                    <TextBlock Grid.Column="1" Classes="hint" FontWeight="SemiBold" Text="{l:Tr dren_col_now}"/>
+                    <TextBlock Grid.Column="2" Classes="hint" FontWeight="SemiBold" Text="{l:Tr dren_col_new}"/>
+                    <TextBlock Grid.Column="3" Classes="hint" FontWeight="SemiBold" Text="{l:Tr dren_col_note}"/>
+                </Grid>
+                <Grid>
+                    <ListBox ItemsSource="{Binding Rows}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PreviewRowViewModel">
+                                <Grid ColumnDefinitions="28,*,*,*" ToolTip.Tip="{Binding Folder}">
+                                    <TextBlock Text="{Binding StatusIcon}" Classes.err="{Binding IsError}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding OriginalName}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding NewName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
+                                               Classes.changes="{Binding Changes}" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Message}" Classes="hint" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                        <ListBox.Styles>
+                            <Style Selector="TextBlock.err"><Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/></Style>
+                            <Style Selector="TextBlock.changes"><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></Style>
+                        </ListBox.Styles>
+                    </ListBox>
+                    <TextBlock Text="{l:Tr dren_empty}" Classes="hint" FontSize="13" TextAlignment="Center"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasItems}"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

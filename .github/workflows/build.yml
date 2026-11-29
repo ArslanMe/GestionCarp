@@ -48,9 +48,41 @@ jobs:
             publish/GestionCarp.exe
             publish/GestionCarp-Setup.exe
 
-      # En cada actualización de main se publica una versión descargable en "Releases".
+  # Versión multiplataforma (Avalonia) para Linux: AppImage portable e instalador .deb.
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Pruebas
+        run: dotnet test tests/GestionCarp.Core.Tests -c Release
+
+      - name: Crear AppImage y .deb
+        run: packaging/linux/build-packages.sh 0.1.${{ github.run_number }} publish-linux
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GestionCarp-linux-x64
+          path: |
+            publish-linux/GestionCarp-x86_64.AppImage
+            publish-linux/gestioncarp_0.1.${{ github.run_number }}_amd64.deb
+
+  # En cada actualización de main se publica una versión descargable en "Releases" con todo junto.
+  publicar:
+    needs: [windows, linux]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: release
+          merge-multiple: true
+
       - name: Publicar en Releases
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.1.${{ github.run_number }}
@@ -58,9 +90,16 @@ jobs:
           target_commitish: ${{ github.sha }}
           make_latest: true
           body: |
+            ### Windows
             **Recomendado:** descarga **GestionCarp-Setup.exe** e instálalo (no pide permisos de administrador): crea el acceso en el menú Inicio y se desinstala desde Configuración → Aplicaciones.
             **Portable:** o descarga **GestionCarp.exe** y ábrelo directamente, sin instalar nada.
             Si Windows muestra "Windows protegió su PC", pulsa "Más información" → "Ejecutar de todas formas".
+
+            ### Linux (vista previa: Inicio, Explorador, Renombrar y Buscar)
+            **Instalador (Ubuntu, Debian, Linux Mint…):** descarga el **.deb** y ábrelo con el instalador de software, o en una terminal: `sudo apt install ./gestioncarp_*.deb`
+            **Portable (cualquier distribución):** descarga **GestionCarp-x86_64.AppImage**, dale permiso de ejecución (clic derecho → Propiedades → Permitir ejecutar, o `chmod +x`) y ábrelo.
           files: |
-            publish/GestionCarp-Setup.exe
-            publish/GestionCarp.exe
+            release/GestionCarp-Setup.exe
+            release/GestionCarp.exe
+            release/GestionCarp-x86_64.AppImage
+            release/gestioncarp_0.1.${{ github.run_number }}_amd64.deb

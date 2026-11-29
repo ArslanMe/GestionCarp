@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=GestionCarp
+GenericName=File organizer
+GenericName[es]=Organizador de archivos
+GenericName[pt]=Organizador de arquivos
+Comment=Explore, search, rename and organize your folders
+Comment[es]=Explora, busca, renombra y organiza tus carpetas
+Comment[pt]=Explore, busque, renomeie e organize suas pastas
+Exec=gestioncarp %F
+Icon=gestioncarp
+Terminal=false
+Categories=Utility;FileTools;FileManager;
+Keywords=rename;organize;search;folders;renombrar;organizar;buscar;carpetas;
+MimeType=inode/directory;
+StartupWMClass=GestionCarp

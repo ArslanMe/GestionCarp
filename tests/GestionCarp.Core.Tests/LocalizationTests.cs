@@ -32,7 +32,7 @@ public class LocalizationTests
 
         var used = new HashSet<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
-                     .Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml"))
+                     .Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml") || f.EndsWith(".axaml"))
                      .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
         {
             string text = File.ReadAllText(file);

@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:GestionCarp.Desktop.Infrastructure"
+             xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             xmlns:s="using:GestionCarp.Core.Search"
+             x:Class="GestionCarp.Desktop.Views.SearchView">
+    <DockPanel Margin="10">
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                    <CheckBox Content="{l:Tr search_match_path}" IsChecked="{Binding MatchPath}" Margin="0,0,10,0"/>
+                    <Button Content="⭐">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="{l:Tr fav_save_current}" Command="{Binding SaveFavoriteCommand}"/>
+                                <Separator/>
+                                <MenuItem Header="{l:Tr fav_tip}" ItemsSource="{Binding Favorites}">
+                                    <MenuItem.Styles>
+                                        <Style Selector="MenuItem > MenuItem" x:DataType="s:FavoriteSearch">
+                                            <Setter Property="Header" Value="{Binding Name}"/>
+                                            <Setter Property="Command" Value="{Binding $parent[UserControl].DataContext.ApplyCommand}"/>
+                                            <Setter Property="CommandParameter" Value="{Binding}"/>
+                                        </Style>
+                                    </MenuItem.Styles>
+                                </MenuItem>
+                                <MenuItem Header="{l:Tr shist_tip}" ItemsSource="{Binding History}">
+                                    <MenuItem.Styles>
+                                        <Style Selector="MenuItem > MenuItem">
+                                            <Setter Property="Header" Value="{Binding}"/>
+                                            <Setter Property="Command" Value="{Binding $parent[UserControl].DataContext.ApplyCommand}"/>
+                                            <Setter Property="CommandParameter" Value="{Binding}"/>
+                                        </Style>
+                                    </MenuItem.Styles>
+                                </MenuItem>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Content="{l:Tr search_reindex}" Command="{Binding ReindexCommand}" Margin="0"/>
+                </StackPanel>
+                <TextBox x:Name="SearchBox" Text="{Binding Query}" Watermark="{l:Tr search_placeholder}" FontSize="15" KeyDown="OnSearchKeyDown"/>
+            </DockPanel>
+        </Border>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="2,8,2,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="{l:Tr search_open}" Command="{Binding OpenCommand}"/>
+                <Button Content="{l:Tr search_open_location}" Command="{Binding OpenFolderCommand}"/>
+                <Button Content="{l:Tr search_copy_path}" Command="{Binding CopyPathCommand}" Margin="0"/>
+            </StackPanel>
+            <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding IndexText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+
+        <Border Classes="card" Padding="4">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="2*,3*,95,140" Margin="12,4,12,4">
+                    <TextBlock Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_name}"/>
+                    <TextBlock Grid.Column="1" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_path}"/>
+                    <TextBlock Grid.Column="2" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_size}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="3" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_modified}"/>
+                </Grid>
+                <Grid>
+                    <ListBox x:Name="Results" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" DoubleTapped="OnDoubleTapped" KeyDown="OnResultsKeyDown">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ResultRow">
+                                <Grid ColumnDefinitions="2*,3*,95,140" ToolTip.Tip="{Binding FullPath}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Classes="emoji" Text="{Binding Icon}" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Folder}" Classes="hint" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="8,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding ModifiedText}" Classes="hint" FontSize="13" TextWrapping="NoWrap"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border Classes="card" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="520" Padding="24" IsVisible="{Binding !HasIndex}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="emoji" Text="🔎" FontSize="30" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{l:Tr search_first_title}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{l:Tr dsearch_first_text}" Classes="hint" TextAlignment="Center"/>
+                            <TextBlock Text="{Binding IndexText}" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>
