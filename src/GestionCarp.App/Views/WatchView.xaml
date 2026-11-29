@@ -80,6 +80,7 @@
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
                         <TextBlock Text="{l:Tr watch_name}" Style="{StaticResource FieldLabel}" Margin="0,0,10,6"/>
@@ -142,6 +143,27 @@
                             <RadioButton Content="{l:Tr org_copy}" IsChecked="{Binding IsCopy}" GroupName="WatchAction" Margin="0,0,14,4"/>
                             <TextBlock Text="{l:Tr watch_destination_empty}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,0,4"/>
                         </WrapPanel>
+
+                        <!-- 3. Limpieza programada -->
+                        <StackPanel Grid.Row="9" Grid.ColumnSpan="2" Margin="0,4,0,8">
+                            <WrapPanel>
+                                <CheckBox Content="{l:Tr watch_step_clean}" IsChecked="{Binding CleanupEnabled}" FontWeight="SemiBold" Margin="0,0,6,4"/>
+                                <TextBox Width="50" Text="{Binding CleanupDays, UpdateSourceTrigger=PropertyChanged, Delay=500}" IsEnabled="{Binding CleanupEnabled}" Margin="0,0,6,4"/>
+                                <TextBlock Text="{l:Tr watch_clean_days}" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="22,2,0,0" IsEnabled="{Binding CleanupEnabled}">
+                                <RadioButton Content="{l:Tr watch_clean_notify}" IsChecked="{Binding CleanupNotifyOnly}" GroupName="WatchClean" Margin="0,0,14,4"/>
+                                <RadioButton Content="{l:Tr watch_clean_bin}" IsChecked="{Binding CleanupToRecycleBin}" GroupName="WatchClean" Margin="0,0,14,4"
+                                             ToolTip="{l:Tr watch_clean_bin_tip}"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="22,4,0,0">
+                                <Button Content="{l:Tr watch_clean_now}" Command="{Binding DataContext.CheckCleanupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,6,4"/>
+                                <Button Content="{l:Tr watch_clean_open}" Command="{Binding DataContext.OpenCleanupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        ToolTip="{l:Tr watch_clean_open_tip}" Margin="0,0,10,4"/>
+                                <TextBlock Text="{Binding LastCleanupText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                            <TextBlock Text="{l:Tr watch_clean_hint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="22,2,0,0"/>
+                        </StackPanel>
                     </Grid>
                 </ScrollViewer>
             </GroupBox>

@@ -5,7 +5,8 @@ using System.Text;
 namespace GestionCarp.Core.Metadata;
 
 /// <summary>
-/// Lee metadatos sin librerías externas: EXIF de JPEG, PNG, ID3 de MP3, FLAC y MP4/M4A/MOV.
+/// Lee metadatos sin librerías externas: EXIF de JPEG, PNG, ID3 de MP3, FLAC, MP4/M4A/MOV, MKV/WebM,
+/// PDF, Office (Word, Excel, PowerPoint), OpenDocument y EPUB.
 /// Nunca lanza excepciones: si no puede leer algo, lo deja vacío.
 /// </summary>
 public static class MetadataReader
@@ -42,11 +43,17 @@ public static class MetadataReader
                 ".mp3" => ReadMp3(path),
                 ".flac" => ReadFlac(path),
                 ".mp4" or ".m4a" or ".m4v" or ".mov" or ".m4b" or ".3gp" => ReadMp4(path),
+                ".mkv" or ".webm" or ".mka" or ".mk3d" => MatroskaReader.Read(path),
+                ".pdf" => DocumentReader.ReadPdf(path),
+                ".docx" or ".xlsx" or ".pptx" or ".docm" or ".xlsm" or ".pptm" => DocumentReader.ReadOfficeOpenXml(path),
+                ".odt" or ".ods" or ".odp" => DocumentReader.ReadOpenDocument(path),
+                ".epub" => DocumentReader.ReadEpub(path),
                 _ => MediaMetadata.Empty,
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
-                                       or IndexOutOfRangeException or EndOfStreamException or OverflowException or FormatException)
+                                       or IndexOutOfRangeException or EndOfStreamException or OverflowException or FormatException
+                                       or InvalidDataException or System.Xml.XmlException)
         {
             return MediaMetadata.Empty;
         }

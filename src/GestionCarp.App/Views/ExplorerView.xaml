@@ -131,6 +131,8 @@
                         <Button Content="{l:Tr exp_use_template}" Command="{Binding UseAsTemplateCommand}" Margin="0,0,6,4"
                                 ToolTip="{l:Tr exp_use_template_tip}"/>
                         <Button Content="{l:Tr exp_open_explorer}" Command="{Binding OpenInExplorerCommand}" Margin="0,0,6,4"/>
+                        <Button Content="{l:Tr exp_send_cleanup}" Command="{Binding SendToCleanupCommand}" Margin="0,0,6,4"
+                                ToolTip="{l:Tr exp_send_cleanup_tip}"/>
                     </WrapPanel>
                     <Grid>
                         <TreeView ItemsSource="{Binding RootNodes}"
@@ -174,6 +176,15 @@
                 <TabControl>
                     <TabItem Header="{l:Tr exp_export_tab}" Padding="12,6">
                         <DockPanel Margin="8,10,8,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Left" Text="{l:Tr prof_label}" Style="{StaticResource FieldLabel}" FontWeight="SemiBold"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                                    <Button Content="💾" Command="{Binding SaveProfileCommand}" ToolTip="{l:Tr prof_save_tip}" MinWidth="32" Padding="6,2"/>
+                                    <Button Content="🗑" Command="{Binding DeleteProfileCommand}" ToolTip="{l:Tr prof_delete_tip}" MinWidth="32" Padding="6,2" Margin="0"/>
+                                </StackPanel>
+                                <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name"
+                                          ToolTip="{l:Tr prof_tip}"/>
+                            </DockPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                                 <TextBlock Text="{l:Tr exp_format}" Style="{StaticResource FieldLabel}"/>
                                 <ComboBox Width="150" Margin="0,0,14,4"

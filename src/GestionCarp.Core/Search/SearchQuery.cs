@@ -18,6 +18,13 @@ public interface ISearchCandidate
     string NormalizedPath { get; }
 }
 
+/// <summary>Título y autor de los documentos (PDF, Word, EPUB…), ya normalizados, para «doc:», «titulo:» y «autor:».</summary>
+public interface IDocumentLookup
+{
+    /// <summary>Busca por la ruta completa normalizada (como <see cref="ISearchCandidate.NormalizedPath"/>).</summary>
+    (string Title, string Author)? Find(string normalizedPath);
+}
+
 /// <summary>
 /// Búsqueda con la sintaxis de Everything (voidtools):
 /// espacio = Y, | = O, ! = NO, "frase exacta", comodines * y ?, \ para buscar en la ruta,
@@ -56,13 +63,14 @@ public sealed class SearchQuery
                && next.IndexOfAny(new[] { '!', '|', '"' }) < 0;
     }
 
-    public static SearchQuery Parse(string text, bool ignoreAccents = true, bool matchPath = false)
+    /// <param name="documents">Para buscar por título o autor de documentos («doc:contrato», «autor:pérez»).</param>
+    public static SearchQuery Parse(string text, bool ignoreAccents = true, bool matchPath = false, IDocumentLookup? documents = null)
     {
         var groups = new List<List<Term>>();
         foreach (var token in Tokenize(text ?? ""))
         {
             var alternatives = SplitAlternatives(token)
-                .Select(a => Term.Parse(a, ignoreAccents, matchPath))
+                .Select(a => Term.Parse(a, ignoreAccents, matchPath, documents))
                 .Where(t => t is not null)
                 .Select(t => t!)
                 .ToList();
@@ -198,7 +206,7 @@ public sealed class SearchQuery
 
         protected abstract bool Matches(ISearchCandidate item);
 
-        public static Term? Parse(string raw, bool ignoreAccents, bool matchPath)
+        public static Term? Parse(string raw, bool ignoreAccents, bool matchPath, IDocumentLookup? documents = null)
         {
             bool negated = false;
             while (raw.StartsWith('!')) { negated = !negated; raw = raw[1..]; }
@@ -217,6 +225,9 @@ public sealed class SearchQuery
                     "folder" or "carpeta" or "pasta" => new KindTerm(true) { Negated = negated },
                     "file" or "archivo" or "arquivo" => new KindTerm(false) { Negated = negated },
                     "path" or "ruta" or "caminho" => TextTerm.Create(value, ignoreAccents, inPath: true, negated),
+                    "doc" or "documento" => DocumentTerm.Create(value, DocumentField.Any, ignoreAccents, documents, negated),
+                    "titulo" or "título" or "title" => DocumentTerm.Create(value, DocumentField.Title, ignoreAccents, documents, negated),
+                    "autor" or "author" => DocumentTerm.Create(value, DocumentField.Author, ignoreAccents, documents, negated),
                     _ => null,
                 };
                 if (special is not null) return special;
@@ -233,6 +244,39 @@ public sealed class SearchQuery
             if (!quoted && (text.Contains('*') || text.Contains('?')))
                 return new WildcardTerm(text, ignoreAccents, inPath) { Negated = negated };
             return TextTerm.Create(text, ignoreAccents, inPath, negated);
+        }
+    }
+
+    private enum DocumentField { Any, Title, Author }
+
+    /// <summary>«doc:contrato» (título o autor), «titulo:informe», «autor:pérez»: busca dentro de los documentos.</summary>
+    private sealed class DocumentTerm : Term
+    {
+        private readonly string _text;
+        private readonly DocumentField _field;
+        private readonly IDocumentLookup? _documents;
+
+        private DocumentTerm(string text, DocumentField field, IDocumentLookup? documents)
+        {
+            _text = text;
+            _field = field;
+            _documents = documents;
+        }
+
+        public override bool UsesPath => true;
+
+        public static Term? Create(string value, DocumentField field, bool ignoreAccents, IDocumentLookup? documents, bool negated)
+            => value.Length == 0 ? null : new DocumentTerm(Normalize(value, ignoreAccents), field, documents) { Negated = negated };
+
+        protected override bool Matches(ISearchCandidate item)
+        {
+            if (item.IsDirectory || _documents?.Find(item.NormalizedPath) is not { } doc) return false;
+            return _field switch
+            {
+                DocumentField.Title => doc.Title.Contains(_text, StringComparison.Ordinal),
+                DocumentField.Author => doc.Author.Contains(_text, StringComparison.Ordinal),
+                _ => doc.Title.Contains(_text, StringComparison.Ordinal) || doc.Author.Contains(_text, StringComparison.Ordinal),
+            };
         }
     }
 

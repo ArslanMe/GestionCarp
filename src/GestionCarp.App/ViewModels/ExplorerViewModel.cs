@@ -22,6 +22,7 @@ public sealed class ExplorerViewModel : ObservableObject
     private readonly Action<IEnumerable<string>> _sendToRenamer;
     private readonly Action<string> _sendToSubtitles;
     private readonly Action<string, string?> _sendToStructure;
+    private readonly Action<string> _sendToCleanup;
 
     private string _rootPath = "";
     private int _maxDepth;
@@ -69,9 +70,13 @@ public sealed class ExplorerViewModel : ObservableObject
     private object _changeFilter = "all";
     private bool _changesFilesOnly = true;
     private CancellationTokenSource? _diffCts;
+    private ExportProfile? _selectedProfile;
+    private bool _applyingProfile;
 
-    public ExplorerViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> sendToSubtitles, Action<string, string?> sendToStructure)
+    public ExplorerViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> sendToSubtitles, Action<string, string?> sendToStructure,
+        Action<string> sendToCleanup)
     {
+        _sendToCleanup = sendToCleanup;
         _sendToRenamer = sendToRenamer;
         _sendToSubtitles = sendToSubtitles;
         _sendToStructure = sendToStructure;
@@ -88,6 +93,9 @@ public sealed class ExplorerViewModel : ObservableObject
         SendToRenamerCommand = new RelayCommand(SendToRenamer, () => _root is not null);
         SendToSubtitlesCommand = new RelayCommand(SendToSubtitles, () => _root is not null);
         OpenInExplorerCommand = new RelayCommand(OpenInExplorer, () => _root is not null);
+        SendToCleanupCommand = new RelayCommand(() => { if (ExportRoot is { } root) _sendToCleanup(root.FullPath); }, () => _root is not null);
+        SaveProfileCommand = new RelayCommand(SaveProfile);
+        DeleteProfileCommand = new RelayCommand(DeleteProfile, () => SelectedProfile is not null);
         SaveSnapshotCommand = new RelayCommand(() => _ = SaveSnapshotAsync(), () => _currentSnapshot is not null && !IsScanning);
         DeleteSnapshotCommand = new RelayCommand(DeleteSnapshot, () => SelectedSnapshot is not null);
         CopyChangesCommand = new RelayCommand(CopyChanges, () => Changes.Count > 0);
@@ -108,6 +116,83 @@ public sealed class ExplorerViewModel : ObservableObject
     public ICommand OpenInExplorerCommand { get; }
     public ICommand UseAsTemplateCommand { get; }
     public ICommand OpenFileLocationCommand { get; }
+    public ICommand SendToCleanupCommand { get; }
+    public ICommand SaveProfileCommand { get; }
+    public ICommand DeleteProfileCommand { get; }
+
+    // ---------- Perfiles de exportación ----------
+
+    /// <summary>Combinaciones guardadas de formato y opciones (las de ejemplo hasta que se guarde alguna).</summary>
+    public IReadOnlyList<ExportProfile> Profiles => App.Settings.ExportProfiles ?? (_defaultProfiles ??= ExportProfiles.Defaults(L.T));
+
+    private List<ExportProfile>? _defaultProfiles;
+
+    /// <summary>Elegir un perfil aplica sus opciones; cambiar una opción a mano lo deselecciona.</summary>
+    public ExportProfile? SelectedProfile
+    {
+        get => _selectedProfile;
+        set
+        {
+            if (!SetProperty(ref _selectedProfile, value) || value is null) return;
+            _applyingProfile = true;
+            try
+            {
+                _exportFormat = value.Format;
+                _exportIncludeFiles = value.IncludeFiles;
+                _showSizes = value.ShowSizes;
+                _showDates = value.ShowDates;
+                _showCounts = value.ShowCounts;
+                _exportDepth = value.MaxDepth;
+                foreach (var name in new[] { nameof(ExportFormat), nameof(ExportIncludeFiles), nameof(ShowSizes), nameof(ShowDates), nameof(ShowCounts), nameof(ExportDepth) })
+                    OnPropertyChanged(name);
+                UpdatePreview();
+            }
+            finally { _applyingProfile = false; }
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private ExportProfile CurrentProfile(string name) => new()
+    {
+        Name = name,
+        Format = ExportFormat,
+        IncludeFiles = ExportIncludeFiles,
+        ShowSizes = ShowSizes,
+        ShowDates = ShowDates,
+        ShowCounts = ShowCounts,
+        MaxDepth = ExportDepth,
+    };
+
+    /// <summary>Si las opciones ya no son las del perfil elegido, se quita la selección.</summary>
+    private void OnExportOptionChanged()
+    {
+        if (_applyingProfile || _selectedProfile is null) return;
+        if (!_selectedProfile.SameOptions(CurrentProfile(""))) { _selectedProfile = null; OnPropertyChanged(nameof(SelectedProfile)); }
+    }
+
+    private void SaveProfile()
+    {
+        var name = Dialogs.Prompt(L.T("prof_save_title"), L.T("prof_save_prompt"), SelectedProfile?.Name ?? "");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var profile = CurrentProfile(name.Trim());
+        App.Settings.ExportProfiles = ExportProfiles.Save(Profiles, profile);
+        App.Settings.Save();
+        OnPropertyChanged(nameof(Profiles));
+        _selectedProfile = Profiles.FirstOrDefault(p => p.Name == profile.Name);
+        OnPropertyChanged(nameof(SelectedProfile));
+        Status = L.F("prof_saved", profile.Name);
+    }
+
+    private void DeleteProfile()
+    {
+        if (SelectedProfile is not { } profile || !Dialogs.Confirm(L.F("prof_delete_confirm", profile.Name))) return;
+        App.Settings.ExportProfiles = Profiles.Where(p => p.Name != profile.Name).ToList();
+        App.Settings.Save();
+        _selectedProfile = null;
+        OnPropertyChanged(nameof(Profiles));
+        OnPropertyChanged(nameof(SelectedProfile));
+    }
+
     public ICommand SaveSnapshotCommand { get; }
     public ICommand DeleteSnapshotCommand { get; }
     public ICommand CopyChangesCommand { get; }
@@ -529,12 +614,12 @@ public sealed class ExplorerViewModel : ObservableObject
 
     // ---------- Opciones de exportación ----------
 
-    public TreeExportFormat ExportFormat { get => _exportFormat; set { if (SetProperty(ref _exportFormat, value)) UpdatePreview(); } }
-    public bool ExportIncludeFiles { get => _exportIncludeFiles; set { if (SetProperty(ref _exportIncludeFiles, value)) UpdatePreview(); } }
-    public bool ShowSizes { get => _showSizes; set { if (SetProperty(ref _showSizes, value)) UpdatePreview(); } }
-    public bool ShowDates { get => _showDates; set { if (SetProperty(ref _showDates, value)) UpdatePreview(); } }
-    public bool ShowCounts { get => _showCounts; set { if (SetProperty(ref _showCounts, value)) UpdatePreview(); } }
-    public int ExportDepth { get => _exportDepth; set { if (SetProperty(ref _exportDepth, Math.Max(0, value))) UpdatePreview(); } }
+    public TreeExportFormat ExportFormat { get => _exportFormat; set { if (SetProperty(ref _exportFormat, value)) { OnExportOptionChanged(); UpdatePreview(); } } }
+    public bool ExportIncludeFiles { get => _exportIncludeFiles; set { if (SetProperty(ref _exportIncludeFiles, value)) { OnExportOptionChanged(); UpdatePreview(); } } }
+    public bool ShowSizes { get => _showSizes; set { if (SetProperty(ref _showSizes, value)) { OnExportOptionChanged(); UpdatePreview(); } } }
+    public bool ShowDates { get => _showDates; set { if (SetProperty(ref _showDates, value)) { OnExportOptionChanged(); UpdatePreview(); } } }
+    public bool ShowCounts { get => _showCounts; set { if (SetProperty(ref _showCounts, value)) { OnExportOptionChanged(); UpdatePreview(); } } }
+    public int ExportDepth { get => _exportDepth; set { if (SetProperty(ref _exportDepth, Math.Max(0, value))) { OnExportOptionChanged(); UpdatePreview(); } } }
 
     public string ExportPreview { get => _exportPreview; private set => SetProperty(ref _exportPreview, value); }
 
@@ -628,6 +713,7 @@ public sealed class ExplorerViewModel : ObservableObject
         if (!IsScanning) Status = DoneStatus();
         foreach (var node in RootNodes) node.RefreshTexts();
         OnPropertyChanged(nameof(MapTitle));
+        if (App.Settings.ExportProfiles is null) { _defaultProfiles = null; _selectedProfile = null; OnPropertyChanged(nameof(Profiles)); OnPropertyChanged(nameof(SelectedProfile)); }
         UpdatePreview();
     }
 

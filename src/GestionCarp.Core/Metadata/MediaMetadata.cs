@@ -19,6 +19,15 @@ public sealed record MediaMetadata
     public int? Year { get; init; }
     public TimeSpan? Duration { get; init; }
 
+    /// <summary>Autor de un documento o libro (PDF, Word, EPUB…).</summary>
+    public string? Author { get; init; }
+
+    /// <summary>Calidad sacada del nombre de descarga («1080p»).</summary>
+    public string? Quality { get; init; }
+
+    /// <summary>Páginas (documentos de Word, si las guarda).</summary>
+    public int? Pages { get; init; }
+
     /// <summary>"Canon EOS 80D" sin repetir la marca si el modelo ya la incluye.</summary>
     public string? Camera
     {

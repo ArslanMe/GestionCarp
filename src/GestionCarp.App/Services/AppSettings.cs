@@ -46,6 +46,9 @@ public sealed class AppSettings
     /// <summary>Avisar (globo de la bandeja) cuando se procesan archivos con la ventana oculta.</summary>
     public bool WatchNotify { get; set; } = true;
 
+    /// <summary>Perfiles de exportación del Explorador. Null = los de ejemplo.</summary>
+    public List<GestionCarp.Core.Tree.ExportProfile>? ExportProfiles { get; set; }
+
     /// <summary>Mostrar el panel de vista previa en la pestaña Buscar.</summary>
     public bool SearchPreview { get; set; }
 

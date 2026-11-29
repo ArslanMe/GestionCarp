@@ -130,18 +130,19 @@ public static class FilePreview
         list.Add(new PreviewDetail(L.T("prev_created"), info.CreationTime.ToString("g", culture)));
 
         var kind = Detect(path);
-        if (kind is PreviewKind.Image or PreviewKind.Video or PreviewKind.Audio)
         {
             MediaMetadata meta;
             try { meta = MetadataReader.Read(path); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { meta = MediaMetadata.Empty; }
             if (meta.Width is int w && meta.Height is int h) list.Add(new PreviewDetail(L.T("prev_resolution"), $"{w} × {h}"));
             if (meta.Duration is { } d) list.Add(new PreviewDetail(L.T("prev_duration"), FormatDuration(d)));
-            if (meta.DateTaken is { } taken) list.Add(new PreviewDetail(L.T(kind == PreviewKind.Image ? "prev_taken" : "prev_recorded"), taken.ToString("g", culture)));
+            if (meta.DateTaken is { } taken) list.Add(new PreviewDetail(L.T(kind switch { PreviewKind.Image => "prev_taken", PreviewKind.Video or PreviewKind.Audio => "prev_recorded", _ => "prev_doc_created" }), taken.ToString("g", culture)));
             if (meta.Camera is { } camera) list.Add(new PreviewDetail(L.T("prev_camera"), camera));
             if (meta.Title is { Length: > 0 } title) list.Add(new PreviewDetail(L.T("prev_title"), title));
             if (meta.Artist is { Length: > 0 } artist) list.Add(new PreviewDetail(L.T("prev_artist"), artist));
             if (meta.Album is { Length: > 0 } album) list.Add(new PreviewDetail(L.T("prev_album"), album + (meta.Year is int y ? $" ({y})" : "")));
+            if (meta.Author is { Length: > 0 } author) list.Add(new PreviewDetail(L.T("prev_author"), author));
+            if (meta.Pages is int pages) list.Add(new PreviewDetail(L.T("prev_pages"), pages.ToString(culture)));
         }
         return list;
     }

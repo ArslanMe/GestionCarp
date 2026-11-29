@@ -25,11 +25,15 @@ public sealed class WatchViewModel : ObservableObject
     private string _status = "";
     private IReadOnlyList<string> _presetNames = Array.Empty<string>();
 
-    public WatchViewModel(RenameService service)
+    private readonly Action<string> _sendToCleanup;
+
+    public WatchViewModel(RenameService service, Action<string> sendToCleanup)
     {
-        _watcher = new FolderWatchService(service);
+        _sendToCleanup = sendToCleanup;
+        _watcher = new FolderWatchService(service, () => App.Settings.Save());
         _watcher.StateChanged += UpdateStatus;
         _watcher.Processed += OnProcessed;
+        _watcher.CleanupChecked += OnCleanupChecked;
         _watcher.Paused = App.Settings.WatchPaused;
         TrayService.PauseToggled += () => IsPaused = !IsPaused;
 
@@ -45,6 +49,10 @@ public sealed class WatchViewModel : ObservableObject
         ProcessNowCommand = new RelayCommand(ProcessNow, () => Selected is { Rule.HasAction: true } s && Directory.Exists(s.Folder) && !_watcher.IsBusy);
         OpenFolderCommand = new RelayCommand(OpenFolder, () => Selected is not null && Directory.Exists(Selected.Folder));
         ClearLogCommand = new RelayCommand(() => Log.Clear(), () => Log.Count > 0);
+        CheckCleanupCommand = new RelayCommand(() => { if (Selected is { } r) _ = _watcher.CheckCleanupAsync(r.Rule, manual: true); },
+            () => Selected is { CleanupEnabled: true } s && Directory.Exists(s.Folder) && !_watcher.IsBusy);
+        OpenCleanupCommand = new RelayCommand(() => { if (Selected is { } r) _sendToCleanup(r.Folder); },
+            () => Selected is not null && Directory.Exists(Selected.Folder));
         _watcher.Apply(App.Settings.WatchRules);
     }
 
@@ -65,6 +73,8 @@ public sealed class WatchViewModel : ObservableObject
     public ICommand ProcessNowCommand { get; }
     public ICommand OpenFolderCommand { get; }
     public ICommand ClearLogCommand { get; }
+    public ICommand CheckCleanupCommand { get; }
+    public ICommand OpenCleanupCommand { get; }
 
     public WatchRuleViewModel? Selected
     {
@@ -117,7 +127,7 @@ public sealed class WatchViewModel : ObservableObject
     }
 
     /// <summary>Hay alguna carpeta que vigilar (para decidir si la ventana se oculta en la bandeja al cerrar).</summary>
-    public bool HasActiveRules => Rules.Any(r => r.Enabled && r.Rule.HasAction);
+    public bool HasActiveRules => Rules.Any(r => r.Rule.IsActive);
 
     /// <summary>Al entrar en la pestaña: los presets pueden haber cambiado en el renombrador.</summary>
     public void OnActivated() => RefreshPresets();
@@ -210,6 +220,35 @@ public sealed class WatchViewModel : ObservableObject
             Dialogs.Info(L.T("watch_nothing_done"));
     }
 
+    /// <summary>Resultado de la limpieza programada: se apunta en la actividad y se avisa.</summary>
+    private void OnCleanupChecked(WatchRule rule, List<StaleFile> stale, IReadOnlyCollection<string> recycled, bool manual)
+    {
+        var now = DateTime.Now;
+        long bytes = stale.Sum(f => f.Size);
+        string text;
+        bool error = false;
+        if (stale.Count == 0)
+            text = L.F("watch_clean_none", rule.CleanupDays);
+        else if (recycled.Count > 0)
+        {
+            long freed = stale.Where(f => recycled.Contains(f.Path)).Sum(f => f.Size);
+            text = L.F("watch_clean_recycled", recycled.Count, GestionCarp.Core.Common.SizeFormatter.Format(freed));
+            foreach (var file in stale.Where(f => recycled.Contains(f.Path)))
+                Log.Insert(0, new WatchLogEntry(now, rule.Name, Path.GetFileName(file.Path), L.F("watch_clean_file", file.Days), false));
+        }
+        else
+        {
+            text = L.F("watch_clean_found", stale.Count, GestionCarp.Core.Common.SizeFormatter.Format(bytes), rule.CleanupDays);
+            if (rule.CleanupToRecycleBin && !RecycleBin.HasRecycleBin(rule.Folder)) text += " " + L.T("watch_clean_no_bin");
+            error = !manual;
+        }
+        Log.Insert(0, new WatchLogEntry(now, rule.Name, "🧹", text, error));
+        while (Log.Count > 500) Log.RemoveAt(Log.Count - 1);
+        if (stale.Count > 0 && Notify && System.Windows.Application.Current.MainWindow is { IsVisible: false })
+            TrayService.Notify("GestionCarp", rule.Name + ": " + text);
+        CommandManager.InvalidateRequerySuggested();
+    }
+
     private void UpdateStatus()
     {
         foreach (var rule in Rules) rule.IsWatching = _watcher.IsWatching(rule.Rule);
@@ -274,6 +313,19 @@ public sealed class WatchRuleViewModel : ObservableObject
 
     public bool IsMove { get => !IsCopy; set => IsCopy = !value; }
 
+    public bool CleanupEnabled { get => Rule.CleanupEnabled; set => Change(() => Rule.CleanupEnabled = value, nameof(CleanupEnabled)); }
+    public int CleanupDays { get => Rule.CleanupDays; set => Change(() => Rule.CleanupDays = Math.Clamp(value, 1, 3650), nameof(CleanupDays)); }
+
+    public bool CleanupToRecycleBin
+    {
+        get => Rule.CleanupToRecycleBin;
+        set { Change(() => Rule.CleanupToRecycleBin = value, nameof(CleanupToRecycleBin)); OnPropertyChanged(nameof(CleanupNotifyOnly)); }
+    }
+
+    public bool CleanupNotifyOnly { get => !CleanupToRecycleBin; set => CleanupToRecycleBin = !value; }
+
+    public string LastCleanupText => Rule.LastCleanup is { } d ? L.F("watch_clean_last", d.ToString("g", Loc.Current.Culture)) : "";
+
     /// <summary>Se está vigilando ahora (la carpeta existe y la regla está activa).</summary>
     public bool IsWatching
     {
@@ -281,14 +333,15 @@ public sealed class WatchRuleViewModel : ObservableObject
         set { if (SetProperty(ref _isWatching, value)) OnPropertyChanged(nameof(StateIcon)); }
     }
 
-    public string StateIcon => !Enabled ? "⏸" : IsWatching ? "🟢" : "⚠";
+    public string StateIcon => !Enabled ? "⏸" : IsWatching || (Rule.CleanupEnabled && !Rule.HasAction && Directory.Exists(Rule.Folder)) ? "🟢" : "⚠";
 
     public string Summary
     {
         get
         {
             var parts = new List<string>();
-            if (!Rule.HasAction) return L.T("watch_sum_nothing");
+            if (!Rule.HasAction && !Rule.CleanupEnabled) return L.T("watch_sum_nothing");
+            if (Rule.CleanupEnabled) parts.Add(L.F(Rule.CleanupToRecycleBin ? "watch_sum_clean_bin" : "watch_sum_clean", Rule.CleanupDays));
             if (Rule.RenamePreset.Length > 0) parts.Add(L.F("watch_sum_rename", Rule.RenamePreset));
             if (Rule.Organize) parts.Add(L.F(IsCopy ? "watch_sum_copy" : "watch_sum_move", Rule.Template));
             if (Rule.Patterns.Trim().Length > 0) parts.Add(Rule.Patterns.Trim());
@@ -301,5 +354,6 @@ public sealed class WatchRuleViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(StateIcon));
+        OnPropertyChanged(nameof(LastCleanupText));
     }
 }
