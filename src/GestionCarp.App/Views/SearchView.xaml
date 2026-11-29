@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:GestionCarp.App.Localization"
              xmlns:b="clr-namespace:GestionCarp.App.Behaviors"
+             xmlns:c="clr-namespace:GestionCarp.App.Controls"
              PreviewKeyDown="OnViewKeyDown">
     <DockPanel Margin="10">
         <!-- Caja de búsqueda -->
@@ -11,6 +12,18 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
                     <CheckBox Content="{l:Tr search_match_path}" IsChecked="{Binding MatchPath}" ToolTip="{l:Tr search_match_path_tip}" Margin="0,0,10,0"/>
+                    <Button Content="👁" Click="OnPreviewClick" ToolTip="{l:Tr prev_toggle_tip}" MinWidth="34">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowPreview}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                     <Button x:Name="FavoritesButton" Content="⭐" ToolTip="{l:Tr fav_tip}" MinWidth="34" Click="OnFavoritesClick"/>
                     <Button x:Name="HistoryButton" Content="🕘" ToolTip="{l:Tr shist_tip}" MinWidth="34" Click="OnHistoryClick"/>
                     <Button x:Name="SyntaxButton" Content="❔" ToolTip="{l:Tr search_syntax_title}" MinWidth="34" Click="OnSyntaxClick"/>
@@ -60,6 +73,17 @@
         </DockPanel>
 
         <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="PreviewSplitColumn" Width="0"/>
+                <ColumnDefinition x:Name="PreviewColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"
+                          Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}"/>
+            <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                    CornerRadius="10" Padding="10" Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}">
+                <c:PreviewPane FilePath="{Binding Selected.FullPath}"/>
+            </Border>
             <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}"
                       AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
                       SelectionMode="Extended" CanUserSortColumns="True" Sorting="OnSorting"

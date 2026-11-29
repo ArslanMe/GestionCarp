@@ -17,6 +17,10 @@ para que el reproductor los cargue solo.
   y estadísticas por tipo de archivo con los 25 archivos más grandes.
 - **Mapa de bloques** (al estilo de WinDirStat): cada archivo es un rectángulo del tamaño que ocupa, coloreado por
   tipo y agrupado por carpetas; clic para seleccionarlo en el árbol, doble clic para acercarse.
+- **Vista previa** de lo seleccionado (fotos, fotograma de vídeo, carátulas, texto y subtítulos) con su ficha:
+  tamaño, fechas, resolución, duración, cámara…
+- **🕓 Cambios en el tiempo**: guarda una instantánea en cada análisis y muestra qué es nuevo, qué se borró y qué
+  creció o encogió desde la vez anterior (o desde la fecha que elijas).
 - **Usar como plantilla**: lleva las carpetas a la pestaña *Crear carpetas* para repetir la estructura en otro sitio.
 
   ```
@@ -80,6 +84,7 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - El mismo filtro en el árbol del Explorador y en la lista del Renombrador.
 - Resalta en negrita lo que coincide. Indexa solas las **memorias USB y discos externos** al conectarlos (y deja de
   mostrarlos al desconectarlos).
+- **Vista previa** del resultado seleccionado (👁 o Alt+P).
 - **Favoritas** (⭐, Ctrl+D para guardar la búsqueda actual) e **historial** (🕘) de las últimas búsquedas.
 
 ### 🗂 Organizar
@@ -88,8 +93,14 @@ Para cuando los subtítulos tienen nombres distintos a los vídeos (por ejemplo,
 - Vista previa de adónde va cada archivo, mover o copiar, números ante nombres repetidos (`foto (2).jpg`), borrado
   opcional de carpetas vacías y **deshacer**.
 
+### 👁 Vigilar carpetas
+- Lo que llega a una carpeta (por ejemplo *Descargas*) se **renombra con un preset** y/o se **organiza** solo en
+  subcarpetas, cuando termina de descargarse o copiarse (ignora `.crdownload`, `.part`…).
+- Registro de actividad, «Procesar lo que ya hay», pausa y deshacer con Ctrl+Z.
+- Sigue vigilando desde la **bandeja del sistema** al cerrar la ventana, con avisos, y puede **iniciar con Windows**.
+
 ### General
-- **Atajos de teclado**: Ctrl+F, Ctrl+1…8, Ctrl+D, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
+- **Atajos de teclado**: Ctrl+F, Ctrl+1…9, Ctrl+D, Alt+P, Ctrl+O, F5, Ctrl+Enter, Ctrl+Z, Esc… (Ayuda → Atajos de teclado).
 - **Menú contextual del Explorador** (opcional, *Archivo*): clic derecho en una carpeta → *GestionCarp* (explorar,
   renombrar, subtítulos, comparar, duplicados, crear carpetas) y en archivos → *Renombrar con GestionCarp*.
 - **Tema claro, oscuro o según Windows** (menú *Ver*), con barra de título oscura.

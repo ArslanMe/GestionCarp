@@ -55,6 +55,20 @@ public sealed class ExplorerViewModel : ObservableObject
     private TreeNode? _mapSelected;
     private string _mapHover = "";
     private bool _selectingFromMap;
+    private string? _previewPath;
+
+    // Instantáneas: «fotos» de la carpeta para ver qué cambió desde entonces.
+    private static readonly SnapshotStore Snapshots = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "instantaneas"));
+    private TreeSnapshot? _currentSnapshot;
+    private SnapshotChoice? _selectedSnapshot;
+    private List<SnapshotChange> _allChanges = new();
+    private IReadOnlyList<ChangeRow> _changes = Array.Empty<ChangeRow>();
+    private string _changesSummary = "";
+    private string _changesNote = "";
+    private object _changeFilter = "all";
+    private bool _changesFilesOnly = true;
+    private CancellationTokenSource? _diffCts;
 
     public ExplorerViewModel(Action<IEnumerable<string>> sendToRenamer, Action<string> sendToSubtitles, Action<string, string?> sendToStructure)
     {
@@ -74,6 +88,10 @@ public sealed class ExplorerViewModel : ObservableObject
         SendToRenamerCommand = new RelayCommand(SendToRenamer, () => _root is not null);
         SendToSubtitlesCommand = new RelayCommand(SendToSubtitles, () => _root is not null);
         OpenInExplorerCommand = new RelayCommand(OpenInExplorer, () => _root is not null);
+        SaveSnapshotCommand = new RelayCommand(() => _ = SaveSnapshotAsync(), () => _currentSnapshot is not null && !IsScanning);
+        DeleteSnapshotCommand = new RelayCommand(DeleteSnapshot, () => SelectedSnapshot is not null);
+        CopyChangesCommand = new RelayCommand(CopyChanges, () => Changes.Count > 0);
+        OpenChangeCommand = new RelayCommand(p => { if (p is ChangeRow row) OpenChange(row); }, p => p is ChangeRow);
         MapUpCommand = new RelayCommand(() => SetMapRoot(ParentOf(_mapRoot)), () => _mapRoot is not null && !ReferenceEquals(_mapRoot, _root));
         MapResetCommand = new RelayCommand(() => SetMapRoot(_root), () => _mapRoot is not null && !ReferenceEquals(_mapRoot, _root));
     }
@@ -90,6 +108,179 @@ public sealed class ExplorerViewModel : ObservableObject
     public ICommand OpenInExplorerCommand { get; }
     public ICommand UseAsTemplateCommand { get; }
     public ICommand OpenFileLocationCommand { get; }
+    public ICommand SaveSnapshotCommand { get; }
+    public ICommand DeleteSnapshotCommand { get; }
+    public ICommand CopyChangesCommand { get; }
+    public ICommand OpenChangeCommand { get; }
+
+    // ---------- Cambios desde una instantánea ----------
+
+    public ObservableCollection<SnapshotChoice> SnapshotList { get; } = new();
+
+    /// <summary>Con qué instantánea anterior se compara el análisis actual.</summary>
+    public SnapshotChoice? SelectedSnapshot
+    {
+        get => _selectedSnapshot;
+        set { if (SetProperty(ref _selectedSnapshot, value)) _ = CompareAsync(); }
+    }
+
+    public IReadOnlyList<ChangeRow> Changes { get => _changes; private set { if (SetProperty(ref _changes, value)) OnPropertyChanged(nameof(HasChanges)); } }
+    public bool HasChanges => Changes.Count > 0;
+    public bool HasSnapshots => SnapshotList.Count > 0;
+    public string ChangesSummary { get => _changesSummary; private set => SetProperty(ref _changesSummary, value); }
+    public string ChangesNote { get => _changesNote; private set => SetProperty(ref _changesNote, value); }
+
+    /// <summary>"all", o un <see cref="ChangeKind"/>.</summary>
+    public object ChangeFilter { get => _changeFilter; set { if (SetProperty(ref _changeFilter, value)) ApplyChangeFilter(); } }
+
+    public bool ChangesFilesOnly { get => _changesFilesOnly; set { if (SetProperty(ref _changesFilesOnly, value)) ApplyChangeFilter(); } }
+
+    public bool AutoSnapshots
+    {
+        get => App.Settings.AutoSnapshots;
+        set { App.Settings.AutoSnapshots = value; App.Settings.Save(); OnPropertyChanged(); }
+    }
+
+    /// <summary>Tras cada análisis: guarda la «foto» (si está activado) y compara con la anterior.</summary>
+    private async Task AfterScanAsync(TreeNode root, TreeScanOptions options)
+    {
+        var taken = DateTime.Now;
+        taken = taken.AddTicks(-(taken.Ticks % TimeSpan.TicksPerSecond));
+        bool auto = AutoSnapshots;
+        try
+        {
+            var snapshot = await Task.Run(() =>
+            {
+                var snap = TreeSnapshot.FromTree(root, options.IncludeFiles, options.MaxDepth, taken);
+                if (auto) Snapshots.SaveIfChanged(snap);
+                return snap;
+            });
+            if (!ReferenceEquals(root, _root)) return; // ya se analizó otra cosa
+            _currentSnapshot = snapshot;
+            await RefreshSnapshotsAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ChangesNote = ex.Message;
+        }
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private async Task RefreshSnapshotsAsync(string? select = null)
+    {
+        if (_currentSnapshot is not { } current) return;
+        var headers = await Task.Run(() => Snapshots.List(current.Header.RootPath));
+        // La del análisis actual no cuenta: se compara con las anteriores.
+        headers.RemoveAll(h => h.Taken >= current.Header.Taken);
+        SnapshotList.Clear();
+        foreach (var h in headers) SnapshotList.Add(new SnapshotChoice(h));
+        OnPropertyChanged(nameof(HasSnapshots));
+        _selectedSnapshot = null;
+        SelectedSnapshot = SnapshotList.FirstOrDefault(s => s.Header.FilePath == select) ?? SnapshotList.FirstOrDefault();
+        if (SelectedSnapshot is null)
+        {
+            _allChanges = new();
+            Changes = Array.Empty<ChangeRow>();
+            ChangesSummary = L.T(AutoSnapshots ? "chg_first_time" : "chg_no_snapshots");
+            ChangesNote = "";
+        }
+    }
+
+    private async Task CompareAsync()
+    {
+        _diffCts?.Cancel();
+        if (SelectedSnapshot?.Header.FilePath is not { } file || _currentSnapshot is not { } current) return;
+        var cts = _diffCts = new CancellationTokenSource();
+        ChangesSummary = L.T("chg_comparing");
+        try
+        {
+            var (older, changes) = await Task.Run(() =>
+            {
+                var old = TreeSnapshot.Load(file);
+                return (old, SnapshotDiff.Compare(old, current));
+            });
+            if (cts.IsCancellationRequested) return;
+            _allChanges = changes;
+            var s = SnapshotDiff.Summarize(changes, older, current);
+            string date = older.Header.Taken.ToString("g", Loc.Current.Culture);
+            ChangesSummary = changes.Count == 0
+                ? L.F("chg_none", date)
+                : L.F("chg_summary", date, s.Added, SizeFormatter.Format(s.AddedBytes), s.Removed, SizeFormatter.Format(s.RemovedBytes),
+                      s.Changed, Signed(s.NetDelta));
+            ChangesNote = older.Header.IncludesFiles != current.Header.IncludesFiles || older.Header.MaxDepth != current.Header.MaxDepth
+                ? L.T("chg_options_differ") : "";
+            ApplyChangeFilter();
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or EndOfStreamException or UnauthorizedAccessException)
+        {
+            ChangesSummary = L.F("chg_load_failed", ex.Message);
+        }
+    }
+
+    private void ApplyChangeFilter()
+    {
+        IEnumerable<SnapshotChange> list = _allChanges;
+        if (ChangesFilesOnly) list = list.Where(c => !c.IsDirectory);
+        if (ChangeFilter is ChangeKind kind)
+            list = kind is ChangeKind.Grown
+                ? list.Where(c => c.Kind is ChangeKind.Grown or ChangeKind.Shrunk or ChangeKind.Modified)
+                : list.Where(c => c.Kind == kind);
+        Changes = list.Take(20_000).Select(c => new ChangeRow(c)).ToList();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    internal static string Signed(long bytes) => (bytes > 0 ? "+" : bytes < 0 ? "−" : "") + SizeFormatter.Format(Math.Abs(bytes));
+
+    private async Task SaveSnapshotAsync()
+    {
+        if (_currentSnapshot is not { } current) return;
+        string? previous = SelectedSnapshot?.Header.FilePath;
+        try
+        {
+            await Task.Run(() => Snapshots.Save(current));
+            Status = L.T("chg_saved");
+            // A partir de ahora se compara con esta (los cambios siguientes se verán en el próximo análisis).
+            await RefreshSnapshotsAsync(previous);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Dialogs.Error(ex.Message);
+        }
+    }
+
+    private void DeleteSnapshot()
+    {
+        if (SelectedSnapshot is not { } snapshot) return;
+        if (!Dialogs.Confirm(L.F("chg_delete_confirm", snapshot.Label))) return;
+        Snapshots.Delete(snapshot.Header);
+        _ = RefreshSnapshotsAsync();
+    }
+
+    private void CopyChanges()
+    {
+        var lines = new List<string> { ChangesSummary, "" };
+        lines.AddRange(Changes.Select(r => $"{r.KindText}\t{r.Path}\t{r.Before}\t{r.After}\t{r.DeltaText}"));
+        try
+        {
+            Clipboard.SetText(string.Join(Environment.NewLine, lines));
+            Status = L.F("exp_copied", lines.Count);
+        }
+        catch (Exception ex)
+        {
+            Dialogs.Error(L.F("exp_copy_failed", ex.Message));
+        }
+    }
+
+    /// <summary>Doble clic en un cambio: lo muestra en el Explorador de Windows (o su carpeta, si se borró).</summary>
+    private void OpenChange(ChangeRow row)
+    {
+        if (_root is null) return;
+        string path = Path.Combine(_root.FullPath, row.Path);
+        while (!File.Exists(path) && !Directory.Exists(path) && path.Length > _root.FullPath.Length)
+            path = Path.GetDirectoryName(path) ?? _root.FullPath;
+        OpenLocation(path);
+    }
+
     public ICommand MapUpCommand { get; }
     public ICommand MapResetCommand { get; }
 
@@ -100,6 +291,9 @@ public sealed class ExplorerViewModel : ObservableObject
 
     /// <summary>Lo que se resalta en el mapa (lo seleccionado en el árbol).</summary>
     public TreeNode? MapSelected { get => _mapSelected; private set => SetProperty(ref _mapSelected, value); }
+
+    /// <summary>Lo que muestra la pestaña «Vista previa» (lo seleccionado en el árbol o en el mapa).</summary>
+    public string? PreviewPath { get => _previewPath; private set => SetProperty(ref _previewPath, value); }
 
     /// <summary>Información del bloque bajo el ratón.</summary>
     public string MapHover { get => _mapHover; private set => SetProperty(ref _mapHover, value); }
@@ -148,6 +342,7 @@ public sealed class ExplorerViewModel : ObservableObject
         try { SelectInTree(node); }
         finally { _selectingFromMap = false; }
         MapSelected = node;
+        PreviewPath = node.FullPath;
     }
 
     /// <summary>Doble clic: el mapa se acerca a la carpeta que contiene el bloque (un nivel por debajo del actual).</summary>
@@ -402,6 +597,8 @@ public sealed class ExplorerViewModel : ObservableObject
             MapRoot = null;
             SetMapRoot(root);
             UpdatePreview();
+            _currentSnapshot = null;
+            _ = AfterScanAsync(root, options);
             _scanSeconds = watch.Elapsed.TotalSeconds;
             Status = DoneStatus();
         }
@@ -438,6 +635,7 @@ public sealed class ExplorerViewModel : ObservableObject
     {
         _selectedNode = node;
         UpdatePreview();
+        PreviewPath = node.Node.FullPath;
         if (_selectingFromMap) return;
         MapSelected = node.Node;
         if (node.Node.IsDirectory) SetMapRoot(node.Node);
@@ -573,6 +771,77 @@ public sealed class ExplorerViewModel : ObservableObject
         catch (Exception ex)
         {
             Dialogs.Error(ex.Message);
+        }
+    }
+}
+
+/// <summary>Una instantánea en el desplegable «Comparar con».</summary>
+public sealed class SnapshotChoice
+{
+    public SnapshotChoice(SnapshotHeader header) => Header = header;
+
+    public SnapshotHeader Header { get; }
+
+    public string Label => L.F("chg_snapshot_label", Header.Taken.ToString("g", Loc.Current.Culture),
+        SizeFormatter.Format(Header.TotalSize), Header.FileCount);
+
+    public override string ToString() => Label;
+}
+
+/// <summary>Una fila de la lista de cambios.</summary>
+public sealed class ChangeRow
+{
+    public ChangeRow(SnapshotChange change) => Change = change;
+
+    public SnapshotChange Change { get; }
+    public string Path => Change.RelativePath;
+
+    public string Icon => Change.Kind switch
+    {
+        ChangeKind.Added => "＋",
+        ChangeKind.Removed => "−",
+        ChangeKind.Grown => "▲",
+        ChangeKind.Shrunk => "▼",
+        _ => "✎",
+    };
+
+    public string KindText => L.T(Change.Kind switch
+    {
+        ChangeKind.Added => "chg_added",
+        ChangeKind.Removed => "chg_removed",
+        ChangeKind.Grown => "chg_grown",
+        ChangeKind.Shrunk => "chg_shrunk",
+        _ => "chg_modified",
+    });
+
+    public string TypeIcon => Change.IsDirectory ? "📁" : "📄";
+    public string Before => Change.Kind == ChangeKind.Added ? "" : SizeFormatter.Format(Change.OldSize);
+    public string After => Change.Kind == ChangeKind.Removed ? "" : SizeFormatter.Format(Change.NewSize);
+    public string DeltaText => Change.Delta == 0 ? "" : ExplorerViewModel.Signed(Change.Delta);
+
+    /// <summary>Color según el tipo de cambio (verde nuevo, rojo borrado, ámbar creció, azul encogió).</summary>
+    public System.Windows.Media.Brush Color => Change.Kind switch
+    {
+        ChangeKind.Added => Brushes.Added,
+        ChangeKind.Removed => Brushes.Removed,
+        ChangeKind.Grown => Brushes.Grown,
+        ChangeKind.Shrunk => Brushes.Shrunk,
+        _ => Brushes.Modified,
+    };
+
+    private static class Brushes
+    {
+        public static readonly System.Windows.Media.Brush Added = Make(0x16, 0xA3, 0x4A);
+        public static readonly System.Windows.Media.Brush Removed = Make(0xDC, 0x26, 0x26);
+        public static readonly System.Windows.Media.Brush Grown = Make(0xD9, 0x77, 0x06);
+        public static readonly System.Windows.Media.Brush Shrunk = Make(0x25, 0x63, 0xEB);
+        public static readonly System.Windows.Media.Brush Modified = Make(0x94, 0xA3, 0xB8);
+
+        private static System.Windows.Media.Brush Make(byte r, byte g, byte b)
+        {
+            var brush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
         }
     }
 }

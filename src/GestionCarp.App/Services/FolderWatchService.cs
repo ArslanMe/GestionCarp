@@ -20,7 +20,7 @@ public sealed class FolderWatchService : IDisposable
     {
         public required WatchRule Rule { get; init; }
         public required FileSystemWatcher Watcher { get; init; }
-        public ArrivalTracker Tracker { get; } = new();
+        public required ArrivalTracker Tracker { get; init; }
     }
 
     private static readonly string PresetsPath = Path.Combine(
@@ -66,6 +66,8 @@ public sealed class FolderWatchService : IDisposable
     public void Apply(IEnumerable<WatchRule> rules)
     {
         _rules = rules.ToList();
+        // Al editar una regla se conservan los archivos que estaban esperando a terminar de llegar.
+        var trackers = _watched.ToDictionary(w => w.Rule.Id, w => w.Tracker);
         foreach (var w in _watched) w.Watcher.Dispose();
         _watched.Clear();
 
@@ -79,7 +81,7 @@ public sealed class FolderWatchService : IDisposable
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite,
                     InternalBufferSize = 64 * 1024,
                 };
-                var watched = new Watched { Rule = rule, Watcher = watcher };
+                var watched = new Watched { Rule = rule, Watcher = watcher, Tracker = trackers.GetValueOrDefault(rule.Id) ?? new ArrivalTracker() };
                 void OnPath(string path)
                 {
                     if (rule.Accepts(path)) watched.Tracker.Touch(path, DateTime.Now);

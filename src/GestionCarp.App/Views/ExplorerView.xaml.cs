@@ -34,6 +34,12 @@ public partial class ExplorerView : UserControl
         menu.IsOpen = true;
     }
 
+    private void OnChangeDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is ExplorerViewModel vm && ChangesGrid.SelectedItem is ChangeRow row && vm.OpenChangeCommand.CanExecute(row))
+            vm.OpenChangeCommand.Execute(row);
+    }
+
     /// <summary>Al seleccionar desde el mapa, el árbol se desplaza hasta el elemento.</summary>
     private void OnTreeItemSelected(object sender, RoutedEventArgs e)
     {

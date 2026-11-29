@@ -101,6 +101,19 @@ public sealed class SearchViewModel : ObservableObject
     public bool HasIndex => SearchIndexService.Index is not null;
     public SearchResultRow? Selected { get => _selected; set => SetProperty(ref _selected, value); }
 
+    /// <summary>Panel de vista previa a la derecha de los resultados (Alt+P).</summary>
+    public bool ShowPreview
+    {
+        get => App.Settings.SearchPreview;
+        set
+        {
+            if (App.Settings.SearchPreview == value) return;
+            App.Settings.SearchPreview = value;
+            App.Settings.Save();
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>Aviso cuando se conecta o se desconecta una memoria USB o disco extraíble.</summary>
     public string DriveMessage { get => _driveMessage; private set => SetProperty(ref _driveMessage, value); }
 

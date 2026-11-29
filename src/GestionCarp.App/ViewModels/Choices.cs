@@ -28,6 +28,14 @@ public sealed class Choice : ObservableObject
 /// <summary>Listas de opciones de los desplegables.</summary>
 public static class Choices
 {
+    public static IReadOnlyList<Choice> ChangeFilters { get; } = new[]
+    {
+        new Choice("all", "chg_filter_all"),
+        new Choice(ChangeKind.Added, "chg_filter_added"),
+        new Choice(ChangeKind.Removed, "chg_filter_removed"),
+        new Choice(ChangeKind.Grown, "chg_filter_changed"),
+    };
+
     public static IReadOnlyList<Choice> RuleScopes { get; } = new[]
     {
         new Choice(RuleScope.Name, "scope_name"),

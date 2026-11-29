@@ -71,6 +71,7 @@ article{display:none}article.on{display:block}
     <li><a href="#es-duplicados">👯 Duplicados</a></li>
     <li><a href="#es-integracion">Menú contextual de Windows</a></li>
     <li><a href="#es-organizar">🗂 Organizar</a></li>
+    <li><a href="#es-vigilar">👁 Vigilar carpetas</a></li>
     <li><a href="#es-buscar">🔎 Buscar</a></li>
     <li><a href="#es-atajos">⌨️ Atajos de teclado</a></li>
     <li><a href="#es-deshacer">↶ Deshacer y seguridad</a></li>
@@ -147,6 +148,11 @@ article{display:none}article.on{display:block}
     <li><b>Clic</b>: lo selecciona en el árbol. <b>Doble clic</b>: se acerca a esa carpeta. <span class="ui">⬆</span> sube un nivel y <span class="ui">⌂</span> vuelve a la carpeta analizada.</li>
     <li><b>Clic derecho</b>: abrir su ubicación en el Explorador de Windows.</li>
     <li>Al seleccionar una carpeta en el árbol, el mapa muestra esa carpeta. Los bloques grises son carpetas tan pequeñas que no caben sus archivos.</li>
+  </ul>
+  <h3>👁 Vista previa y 🕓 Cambios</h3>
+  <ul>
+    <li><span class="ui">👁 Vista previa</span> muestra lo seleccionado en el árbol o en el mapa: la foto, el fotograma del vídeo, la carátula de la música, el texto o los subtítulos, y una ficha con tamaño, fechas, resolución, duración, cámara…</li>
+    <li><span class="ui">🕓 Cambios</span>: en cada análisis se guarda una <b>instantánea</b> de la carpeta (solo si algo cambió; las últimas 20). La próxima vez verás qué archivos son <b>nuevos</b>, cuáles se <b>borraron</b> y qué <b>creció o encogió</b>, ordenado por lo que más espacio cambió. Puedes elegir con qué fecha comparar, guardar una a mano con <span class="ui">📸 Guardar instantánea</span> y copiar el informe.</li>
   </ul>
 </section>
 
@@ -342,6 +348,25 @@ article{display:none}article.on{display:block}
   </ul>
 </section>
 
+<section id="es-vigilar">
+  <h2>👁 Vigilar carpetas</h2>
+  <p>Elige una carpeta (por ejemplo <b>Descargas</b>) y GestionCarp se encarga solo de lo que vaya llegando: lo <b>renombra</b> con un preset y/o lo <b>organiza</b> en subcarpetas, sin que tengas que hacer nada.</p>
+  <ol class="steps">
+    <li>Abre la pestaña <span class="ui">👁 Vigilar</span> (<kbd>Ctrl</kbd>+<kbd>9</kbd>) y pulsa <span class="ui">＋ Añadir carpeta…</span>.</li>
+    <li>Si quieres, limita qué archivos le interesan (<code>*.jpg; *.mp4</code>) y activa <span class="ui">Incluir subcarpetas</span>.</li>
+    <li><b>1. Renombrar</b>: elige un preset de la pestaña Renombrar (por ejemplo, el de series). Déjalo en «no renombrar» si no hace falta.</li>
+    <li><b>2. Organizar en carpetas</b>: la misma plantilla que en <a href="#es-organizar">Organizar</a> (<code>{tipo}</code>, <code>{año}/{mes}</code>…). Con el destino vacío se crean dentro de la propia carpeta.</li>
+  </ol>
+  <ul>
+    <li><b>No toca descargas a medias</b>: ignora los <code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… y espera a que el archivo lleve unos segundos sin cambiar y nadie lo esté escribiendo (<span class="ui">Esperar</span>).</li>
+    <li>Solo actúa con lo <b>nuevo</b>. Para aplicar la regla a lo que ya había, pulsa <span class="ui">▶ Procesar lo que ya hay</span>.</li>
+    <li>La <b>Actividad</b> muestra qué se hizo con cada archivo, y todo se puede deshacer con <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+    <li><span class="ui">Seguir vigilando en la bandeja al cerrar</span>: al cerrar la ventana, GestionCarp queda junto al reloj (doble clic para abrirlo; clic derecho para pausar o salir del todo).</li>
+    <li><span class="ui">Iniciar con Windows</span>: arranca oculto en la bandeja al encender el equipo.</li>
+  </ul>
+  <div class="tip">Ejemplo: vigilar <b>Descargas</b> con la plantilla <code>{tipo}</code> → cada descarga va sola a <i>Vídeos</i>, <i>Imágenes</i>, <i>Música</i>, <i>Documentos</i>…</div>
+</section>
+
 <section id="es-buscar">
   <h2>🔎 Buscar</h2>
   <p>Funciona como <b>Everything</b>: escribes y la lista se va quedando solo con lo que coincide, al instante, sin pulsar nada.</p>
@@ -372,6 +397,7 @@ article{display:none}article.on{display:block}
     <li>Marca <span class="ui">Ruta completa</span> para que las palabras se busquen también en la carpeta.</li>
     <li>Lo que coincide con lo que escribes se ve <b>en negrita</b> en cada nombre.</li>
     <li><b>Memorias USB y discos externos</b>: al conectarlos se indexan solos en unos segundos (y si ya se indexaron antes, aparecen al instante); al desconectarlos, sus archivos dejan de salir. Se puede desactivar en <span class="ui">📍 Ubicaciones</span>.</li>
+    <li><span class="ui">👁</span> (o <kbd>Alt</kbd>+<kbd>P</kbd>) abre la <b>vista previa</b> del resultado seleccionado a la derecha; al moverte con las flechas se va actualizando.</li>
   </ul>
   <h3>⭐ Favoritas e 🕘 historial</h3>
   <ul>
@@ -386,11 +412,12 @@ article{display:none}article.on{display:block}
   <table>
     <tr><th>Tecla</th><th>Qué hace</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> o <kbd>F3</kbd></td><td>Ir al buscador: filtra el árbol o la lista, o abre la pestaña Buscar</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd></td><td>Cambiar de pestaña</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd></td><td>Cambiar de pestaña</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Elegir carpeta (en la pestaña actual)</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Analizar / volver a comparar / actualizar</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Acción principal: Renombrar, Renombrar subtítulos, Crear, Organizar… (en Buscar: abrir la carpeta)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Guardar la búsqueda en favoritas (pestaña Buscar)</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>Mostrar u ocultar la vista previa (pestaña Buscar)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Deshacer la última operación</td></tr>
     <tr><td><kbd>Supr</kbd></td><td>Quitar de la lista del Renombrador (no borra archivos)</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Borrar la búsqueda o el filtro</td></tr>
@@ -462,6 +489,7 @@ article{display:none}article.on{display:block}
     <li><a href="#en-duplicados">👯 Duplicates</a></li>
     <li><a href="#en-integracion">Windows context menu</a></li>
     <li><a href="#en-organizar">🗂 Organize</a></li>
+    <li><a href="#en-vigilar">👁 Watch folders</a></li>
     <li><a href="#en-buscar">🔎 Search</a></li>
     <li><a href="#en-atajos">⌨️ Keyboard shortcuts</a></li>
     <li><a href="#en-deshacer">↶ Undo and safety</a></li>
@@ -538,6 +566,11 @@ article{display:none}article.on{display:block}
     <li><b>Click</b>: select it in the tree. <b>Double-click</b>: zoom into that folder. <span class="ui">⬆</span> goes up one level and <span class="ui">⌂</span> back to the scanned folder.</li>
     <li><b>Right-click</b>: open its location in Windows Explorer.</li>
     <li>Selecting a folder in the tree shows that folder in the map. Grey blocks are folders too small to draw their files.</li>
+  </ul>
+  <h3>👁 Preview and 🕓 Changes</h3>
+  <ul>
+    <li><span class="ui">👁 Preview</span> shows what is selected in the tree or the map: the photo, the video frame, the album cover, the text or subtitles, and a card with size, dates, resolution, duration, camera…</li>
+    <li><span class="ui">🕓 Changes</span>: every scan saves a <b>snapshot</b> of the folder (only if something changed; the last 20). Next time you will see which files are <b>new</b>, which were <b>deleted</b> and what <b>grew or shrank</b>, sorted by how much space changed. You can choose which date to compare with, save one by hand with <span class="ui">📸 Save snapshot</span> and copy the report.</li>
   </ul>
 </section>
 
@@ -733,6 +766,25 @@ article{display:none}article.on{display:block}
   </ul>
 </section>
 
+<section id="en-vigilar">
+  <h2>👁 Watch folders</h2>
+  <p>Choose a folder (for example <b>Downloads</b>) and GestionCarp takes care of whatever arrives: it <b>renames</b> it with a preset and/or <b>sorts</b> it into subfolders, without you doing anything.</p>
+  <ol class="steps">
+    <li>Open the <span class="ui">👁 Watch</span> tab (<kbd>Ctrl</kbd>+<kbd>9</kbd>) and click <span class="ui">＋ Add folder…</span>.</li>
+    <li>Optionally limit which files it cares about (<code>*.jpg; *.mp4</code>) and turn on <span class="ui">Include subfolders</span>.</li>
+    <li><b>1. Rename</b>: choose a preset from the Rename tab (for example, the series one). Leave it on “do not rename” if not needed.</li>
+    <li><b>2. Sort into folders</b>: the same template as in <a href="#en-organizar">Organize</a> (<code>{type}</code>, <code>{year}/{month}</code>…). With an empty destination they are created inside the folder itself.</li>
+  </ol>
+  <ul>
+    <li><b>It never touches half-downloaded files</b>: it ignores <code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… and waits until the file has been unchanged for a few seconds and nobody is writing it (<span class="ui">Wait</span>).</li>
+    <li>It only acts on <b>new</b> files. To apply the rule to what was already there, click <span class="ui">▶ Process existing files</span>.</li>
+    <li><b>Activity</b> shows what was done with each file, and everything can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+    <li><span class="ui">Keep watching in the tray when closed</span>: closing the window leaves GestionCarp next to the clock (double-click to open it; right-click to pause or quit completely).</li>
+    <li><span class="ui">Start with Windows</span>: starts hidden in the tray when the computer starts.</li>
+  </ul>
+  <div class="tip">Example: watch <b>Downloads</b> with the template <code>{type}</code> → every download goes by itself to <i>Videos</i>, <i>Images</i>, <i>Music</i>, <i>Documents</i>…</div>
+</section>
+
 <section id="en-buscar">
   <h2>🔎 Search</h2>
   <p>It works like <b>Everything</b>: as you type, the list keeps only what matches, instantly, without pressing anything.</p>
@@ -763,6 +815,7 @@ article{display:none}article.on{display:block}
     <li>Check <span class="ui">Full path</span> to match the words in the folder too.</li>
     <li>The part that matches what you type is shown <b>in bold</b> in each name.</li>
     <li><b>USB sticks and external drives</b>: when connected they are indexed automatically in a few seconds (instantly if they were indexed before); when removed, their files stop showing. You can turn this off in <span class="ui">📍 Locations</span>.</li>
+    <li><span class="ui">👁</span> (or <kbd>Alt</kbd>+<kbd>P</kbd>) opens the <b>preview</b> of the selected result on the right; it updates as you move with the arrow keys.</li>
   </ul>
   <h3>⭐ Favorites and 🕘 history</h3>
   <ul>
@@ -777,11 +830,12 @@ article{display:none}article.on{display:block}
   <table>
     <tr><th>Key</th><th>What it does</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> or <kbd>F3</kbd></td><td>Go to the search box: filters the tree or list, or opens the Search tab</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd></td><td>Switch tab</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd></td><td>Switch tab</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Choose folder (in the current tab)</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Scan / compare again / refresh</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Main action: Rename, Rename subtitles, Create, Organize… (in Search: open folder)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Save the search to favorites (Search tab)</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>Show or hide the preview (Search tab)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo the last operation</td></tr>
     <tr><td><kbd>Del</kbd></td><td>Remove from the Renamer list (does not delete files)</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Clear the search or the filter</td></tr>
@@ -853,6 +907,7 @@ article{display:none}article.on{display:block}
     <li><a href="#pt-duplicados">👯 Duplicados</a></li>
     <li><a href="#pt-integracion">Menu de contexto do Windows</a></li>
     <li><a href="#pt-organizar">🗂 Organizar</a></li>
+    <li><a href="#pt-vigilar">👁 Vigiar pastas</a></li>
     <li><a href="#pt-buscar">🔎 Buscar</a></li>
     <li><a href="#pt-atajos">⌨️ Atalhos de teclado</a></li>
     <li><a href="#pt-deshacer">↶ Desfazer e segurança</a></li>
@@ -929,6 +984,11 @@ article{display:none}article.on{display:block}
     <li><b>Clique</b>: seleciona na árvore. <b>Duplo clique</b>: aproxima dessa pasta. <span class="ui">⬆</span> sobe um nível e <span class="ui">⌂</span> volta à pasta analisada.</li>
     <li><b>Botão direito</b>: abrir o local no Explorador do Windows.</li>
     <li>Ao selecionar uma pasta na árvore, o mapa mostra essa pasta. Os blocos cinza são pastas pequenas demais para desenhar os arquivos.</li>
+  </ul>
+  <h3>👁 Pré-visualização e 🕓 Mudanças</h3>
+  <ul>
+    <li><span class="ui">👁 Pré-visualização</span> mostra o que está selecionado na árvore ou no mapa: a foto, o quadro do vídeo, a capa da música, o texto ou as legendas, e uma ficha com tamanho, datas, resolução, duração, câmera…</li>
+    <li><span class="ui">🕓 Mudanças</span>: em cada análise é salvo um <b>instantâneo</b> da pasta (só se algo mudou; os últimos 20). Na próxima vez você verá quais arquivos são <b>novos</b>, quais foram <b>apagados</b> e o que <b>cresceu ou diminuiu</b>, ordenado pelo que mais mudou de espaço. Dá para escolher com qual data comparar, salvar um manualmente com <span class="ui">📸 Salvar instantâneo</span> e copiar o relatório.</li>
   </ul>
 </section>
 
@@ -1124,6 +1184,25 @@ article{display:none}article.on{display:block}
   </ul>
 </section>
 
+<section id="pt-vigilar">
+  <h2>👁 Vigiar pastas</h2>
+  <p>Escolha uma pasta (por exemplo <b>Downloads</b>) e o GestionCarp cuida sozinho do que for chegando: <b>renomeia</b> com um preset e/ou <b>organiza</b> em subpastas, sem você fazer nada.</p>
+  <ol class="steps">
+    <li>Abra a aba <span class="ui">👁 Vigiar</span> (<kbd>Ctrl</kbd>+<kbd>9</kbd>) e clique em <span class="ui">＋ Adicionar pasta…</span>.</li>
+    <li>Se quiser, limite os arquivos que interessam (<code>*.jpg; *.mp4</code>) e ative <span class="ui">Incluir subpastas</span>.</li>
+    <li><b>1. Renomear</b>: escolha um preset da aba Renomear (por exemplo, o de séries). Deixe «não renomear» se não for preciso.</li>
+    <li><b>2. Organizar em pastas</b>: o mesmo modelo de <a href="#pt-organizar">Organizar</a> (<code>{tipo}</code>, <code>{ano}/{mês}</code>…). Com o destino vazio, são criadas dentro da própria pasta.</li>
+  </ol>
+  <ul>
+    <li><b>Não mexe em downloads pela metade</b>: ignora <code>.crdownload</code>, <code>.part</code>, <code>.!qb</code>… e espera o arquivo ficar alguns segundos sem mudar e sem ninguém escrevendo nele (<span class="ui">Esperar</span>).</li>
+    <li>Só age com o que é <b>novo</b>. Para aplicar a regra ao que já existia, clique em <span class="ui">▶ Processar o que já existe</span>.</li>
+    <li>A <b>Atividade</b> mostra o que foi feito com cada arquivo, e tudo pode ser desfeito com <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+    <li><span class="ui">Continuar vigiando na bandeja ao fechar</span>: ao fechar a janela, o GestionCarp fica ao lado do relógio (clique duplo para abrir; botão direito para pausar ou sair de vez).</li>
+    <li><span class="ui">Iniciar com o Windows</span>: inicia oculto na bandeja ao ligar o computador.</li>
+  </ul>
+  <div class="tip">Exemplo: vigiar <b>Downloads</b> com o modelo <code>{tipo}</code> → cada download vai sozinho para <i>Vídeos</i>, <i>Imagens</i>, <i>Música</i>, <i>Documentos</i>…</div>
+</section>
+
 <section id="pt-buscar">
   <h2>🔎 Buscar</h2>
   <p>Funciona como o <b>Everything</b>: você digita e a lista vai ficando só com o que corresponde, na hora, sem clicar em nada.</p>
@@ -1154,6 +1233,7 @@ article{display:none}article.on{display:block}
     <li>Marque <span class="ui">Caminho completo</span> para buscar as palavras também na pasta.</li>
     <li>O que corresponde ao que você digita aparece <b>em negrito</b> em cada nome.</li>
     <li><b>Pendrives e HDs externos</b>: ao conectá-los são indexados sozinhos em alguns segundos (na hora, se já tinham sido indexados); ao desconectá-los, os arquivos deixam de aparecer. Dá para desativar em <span class="ui">📍 Locais</span>.</li>
+    <li><span class="ui">👁</span> (ou <kbd>Alt</kbd>+<kbd>P</kbd>) abre a <b>pré-visualização</b> do resultado selecionado à direita; ela se atualiza ao mover com as setas.</li>
   </ul>
   <h3>⭐ Favoritas e 🕘 histórico</h3>
   <ul>
@@ -1168,11 +1248,12 @@ article{display:none}article.on{display:block}
   <table>
     <tr><th>Tecla</th><th>O que faz</th></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd> ou <kbd>F3</kbd></td><td>Ir para a busca: filtra a árvore ou a lista, ou abre a aba Buscar</td></tr>
-    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd></td><td>Trocar de aba</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>9</kbd></td><td>Trocar de aba</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Escolher pasta (na aba atual)</td></tr>
     <tr><td><kbd>F5</kbd></td><td>Analisar / comparar de novo / atualizar</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Ação principal: Renomear, Renomear legendas, Criar, Organizar… (em Buscar: abrir a pasta)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Salvar a pesquisa nas favoritas (aba Buscar)</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>Mostrar ou ocultar a pré-visualização (aba Buscar)</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Desfazer a última operação</td></tr>
     <tr><td><kbd>Del</kbd></td><td>Remover da lista do Renomeador (não apaga arquivos)</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Limpar a busca ou o filtro</td></tr>
