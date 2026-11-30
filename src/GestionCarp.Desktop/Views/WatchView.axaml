@@ -8,7 +8,9 @@
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
                 <WrapPanel>
                     <CheckBox Content="{l:Tr watch_pause}" IsChecked="{Binding IsPaused}" Margin="0,0,18,0"/>
-                    <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:Tr dwatch_open_hint}"/>
+                    <CheckBox Content="{l:Tr watch_keep_tray}" IsChecked="{Binding KeepInTray}" ToolTip.Tip="{l:Tr dwatch_keep_tray_tip}" Margin="0,0,18,0"/>
+                    <CheckBox Content="{l:Tr dwatch_startup}" IsChecked="{Binding StartWithSession}" IsVisible="{Binding AutostartSupported}" ToolTip.Tip="{l:Tr dwatch_startup_tip}" Margin="0,0,18,0"/>
+                    <CheckBox Content="{l:Tr watch_notify_opt}" IsChecked="{Binding Notify}"/>
                 </WrapPanel>
             </DockPanel>
         </Border>

@@ -105,7 +105,10 @@ public sealed class CleanupViewModel : ToolViewModel
     public bool FindDuplicates { get => _findDuplicates; set => SetProperty(ref _findDuplicates, value); }
     public int LargeMinMb { get => _largeMinMb; set => SetProperty(ref _largeMinMb, Math.Max(1, value)); }
     public int OldMonths { get => _oldMonths; set => SetProperty(ref _oldMonths, Math.Max(1, value)); }
-    public CleanupGroup? SelectedGroup { get => _selectedGroup; set { if (SetProperty(ref _selectedGroup, value)) RelayCommand.RefreshAll(); } }
+    public CleanupGroup? SelectedGroup { get => _selectedGroup; set { if (SetProperty(ref _selectedGroup, value)) { SelectedItem = value?.Items.FirstOrDefault(); RelayCommand.RefreshAll(); } } }
+
+    private CleanupItemRow? _selectedItem;
+    public CleanupItemRow? SelectedItem { get => _selectedItem; set => SetProperty(ref _selectedItem, value); }
     public bool HasGroups => Groups.Count > 0;
     private IEnumerable<CleanupItemRow> Checked => Groups.SelectMany(g => g.Items).Where(i => i.IsChecked);
 
@@ -278,6 +281,7 @@ public sealed class BackupViewModel : ToolViewModel
     public BackupJobRow? Selected { get => _selected; set { if (SetProperty(ref _selected, value)) { OnPropertyChanged(nameof(HasSelection)); RelayCommand.RefreshAll(); } } }
     public bool HasSelection => Selected is not null;
     public bool HasJobs => Jobs.Count > 0;
+    public bool HasAutomaticJobs => Jobs.Any(j => j.Job.Enabled && j.Job.RunOnConnect);
     public double Progress { get => _progress; private set => SetProperty(ref _progress, value); }
 
     private static List<(string Root, string Label, long Size)> Drives() => DesktopDrives.List().Select(d => (d.Root, d.Label, d.Total)).ToList();
@@ -357,6 +361,7 @@ public sealed class BackupViewModel : ToolViewModel
             job.LastResult = text;
             AddLog(job.Name, text, result.Failed.Count > 0);
             Summary = text;
+            if (App.Settings.Notify && Dialogs.Owner is { IsVisible: false }) DesktopIntegration.Notify("GestionCarp", job.Name + ": " + text);
         }
         catch (OperationCanceledException) { AddLog(job.Name, L.T("bk_cancelled"), false); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AddLog(job.Name, L.F("exp_error", ex.Message), true); }
@@ -522,6 +527,22 @@ public sealed class WatchViewModel : ToolViewModel
     public WatchRuleRow? Selected { get => _selected; set { if (SetProperty(ref _selected, value)) { OnPropertyChanged(nameof(HasSelection)); RelayCommand.RefreshAll(); } } }
     public bool HasSelection => Selected is not null;
     public bool HasRules => Rules.Count > 0;
+    public bool HasActiveRules => Rules.Any(r => r.Rule.IsActive);
+
+    public bool KeepInTray { get => App.Settings.KeepInTray; set { App.Settings.KeepInTray = value; App.Settings.Save(); OnPropertyChanged(); } }
+    public bool Notify { get => App.Settings.Notify; set { App.Settings.Notify = value; App.Settings.Save(); OnPropertyChanged(); } }
+    public bool AutostartSupported => DesktopIntegration.AutostartSupported;
+
+    public bool StartWithSession
+    {
+        get => DesktopIntegration.StartsWithSession;
+        set
+        {
+            try { DesktopIntegration.StartsWithSession = value; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _ = Dialogs.ErrorAsync(ex.Message); }
+            OnPropertyChanged();
+        }
+    }
     public bool IsPaused { get => _paused; set { if (SetProperty(ref _paused, value)) UpdateStatus(); } }
 
     public void OnActivated() => RefreshPresets();
@@ -597,6 +618,8 @@ public sealed class WatchViewModel : ToolViewModel
             foreach (var o in outcome.Outputs) tracker?.Suppress(o, DateTime.Now.AddMinutes(2));
             foreach (var r in outcome.Results) AppServices.Record(r);
             foreach (var e in outcome.Log) Log.Insert(0, new LogEntry(e.Time, e.Rule, (e.File.Length > 0 ? e.File + ": " : "") + e.Result, e.IsError));
+            if (outcome.Processed > 0 && App.Settings.Notify && Dialogs.Owner is { IsVisible: false })
+                DesktopIntegration.Notify("GestionCarp", L.F("watch_notify", outcome.Processed, rule.Name));
             while (Log.Count > 500) Log.RemoveAt(Log.Count - 1);
         }
         finally { IsBusy = false; UpdateStatus(); }

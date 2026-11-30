@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:GestionCarp.Desktop.Infrastructure" xmlns:vm="using:GestionCarp.Desktop.ViewModels"
+             xmlns:c="using:GestionCarp.Desktop.Controls"
              x:Class="GestionCarp.Desktop.Views.CleanupView">
     <DockPanel Margin="10">
         <TextBlock DockPanel.Dock="Top" Classes="hint" Text="{l:Tr clean_intro}" Margin="0,0,0,8"/>
@@ -31,7 +32,7 @@
             </StackPanel>
             <TextBlock Text="{Binding Summary}" Classes="hint" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
-        <Grid ColumnDefinitions="260,8,*">
+        <Grid ColumnDefinitions="260,8,*,8,300">
             <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:CleanupGroup">
@@ -58,7 +59,7 @@
                             <TextBlock Text="{Binding SelectedGroup.Description}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12"/>
                         </DockPanel>
                     </Border>
-                    <ListBox ItemsSource="{Binding SelectedGroup.Items}">
+                    <ListBox ItemsSource="{Binding SelectedGroup.Items}" SelectedItem="{Binding SelectedItem}">
                         <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:CleanupItemRow">
@@ -74,6 +75,9 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
+            </Border>
+            <Border Grid.Column="4" Classes="card" IsVisible="{Binding HasGroups}">
+                <c:PreviewPane FilePath="{Binding SelectedItem.Item.Path}"/>
             </Border>
         </Grid>
     </DockPanel>

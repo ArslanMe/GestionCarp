@@ -1,5 +1,6 @@
 using System.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -23,9 +24,20 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var window = new MainWindow(desktop.Args ?? System.Array.Empty<string>());
+            var args = desktop.Args ?? System.Array.Empty<string>();
+            var window = new MainWindow(args);
             desktop.MainWindow = window;
-            desktop.ShutdownRequested += (_, _) => window.SaveState();
+            // La app se cierra cuando se pide (Salir), no al esconder la ventana en la bandeja.
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            desktop.ShutdownRequested += (_, _) => { window.SaveState(); DesktopIntegration.HideTray(); };
+            DesktopIntegration.RefreshAutostart();
+            // Al iniciar con la sesión («--bandeja») la ventana empieza escondida.
+            // (Avalonia muestra la ventana principal al arrancar; se esconde en cuanto se abre.)
+            if (System.Array.IndexOf(args, DesktopIntegration.TrayArgument) >= 0 && window.HasBackgroundWork)
+            {
+                void HideOnce(object? s, System.EventArgs e) { window.Opened -= HideOnce; window.HideToTray(); }
+                window.Opened += HideOnce;
+            }
         }
         base.OnFrameworkInitializationCompleted();
     }

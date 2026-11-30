@@ -50,6 +50,15 @@ public sealed class TreeItemViewModel : ObservableObject
         ? L.F("node_files", SizeFormatter.Format(Node.Size), Node.FileCount) + (Node.FolderCount > 0 ? L.F("node_folders", Node.FolderCount) : "")
         : SizeFormatter.Format(Node.Size);
 
+    public IReadOnlyList<Avalonia.Media.IBrush> TagBrushes => Infrastructure.Tags.BrushesFor(Node.FullPath);
+
+    public void RefreshTags()
+    {
+        OnPropertyChanged(nameof(TagBrushes));
+        if (_children is null) return;
+        foreach (var child in _children) child.RefreshTags();
+    }
+
     public bool IsExpanded
     {
         get => _isExpanded;
@@ -65,7 +74,7 @@ public sealed class TreeItemViewModel : ObservableObject
 }
 
 /// <summary>Pestaña «Explorador»: analizar una carpeta, ver qué ocupa y exportar su estructura.</summary>
-public sealed class ExplorerViewModel : ObservableObject
+public sealed partial class ExplorerViewModel : ObservableObject
 {
     private string _rootPath = "";
     private int _maxDepth;
@@ -99,6 +108,7 @@ public sealed class ExplorerViewModel : ObservableObject
         };
         _format = Formats[0];
         _filterTimer.Tick += (_, _) => { _filterTimer.Stop(); ApplyFilter(); };
+        Tags.Store.Changed += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => { foreach (var n in RootNodes) n.RefreshTags(); });
         BrowseCommand = new RelayCommand(async () =>
         {
             var folder = await Dialogs.PickFolderAsync(L.T("exp_pick_folder"));
@@ -162,7 +172,7 @@ public sealed class ExplorerViewModel : ObservableObject
     public TreeItemViewModel? Selected
     {
         get => _selected;
-        set { if (SetProperty(ref _selected, value)) { UpdatePreview(); OnPropertyChanged(nameof(ExportTitle)); } }
+        set { if (SetProperty(ref _selected, value)) { UpdatePreview(); OnPropertyChanged(nameof(ExportTitle)); OnSelectionChanged(); } }
     }
 
     public string ExportTitle => ExportRoot is { } root
@@ -206,6 +216,7 @@ public sealed class ExplorerViewModel : ObservableObject
             UpdatePreview();
             Status = L.F("exp_done", _root.FolderCount, _root.FileCount, SizeFormatter.Format(_root.Size), watch.Elapsed.TotalSeconds);
             App.Settings.RememberFolder(path);
+            _ = AfterScanAsync(_root, options);
             Scanned?.Invoke();
         }
         catch (OperationCanceledException) { Status = L.T("exp_cancelled"); }

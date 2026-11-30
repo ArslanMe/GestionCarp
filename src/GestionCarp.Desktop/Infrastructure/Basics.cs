@@ -122,6 +122,14 @@ public sealed class DesktopSettings
     public List<FavoriteSearch>? SearchFavorites { get; set; }
     public List<GestionCarp.Core.Backup.BackupJob> BackupJobs { get; set; } = new();
     public List<GestionCarp.Core.Watch.WatchRule> WatchRules { get; set; } = new();
+    /// <summary>Al cerrar la ventana con vigilancia o copias automáticas, seguir en la bandeja.</summary>
+    public bool KeepInTray { get; set; } = true;
+    /// <summary>Avisos del escritorio cuando se procesan archivos con la ventana oculta.</summary>
+    public bool Notify { get; set; } = true;
+    public bool SearchContent { get; set; } = true;
+    public bool SearchOcr { get; set; }
+    public bool ShowPreview { get; set; } = true;
+    public bool AutoSnapshots { get; set; } = true;
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
 

@@ -43,6 +43,7 @@ Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE_KB
 Depends: libc6, libfontconfig1, libx11-6, libice6, libsm6, libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu71 | libicu70 | libicu67 | libicu66, xdg-utils
+Suggests: tesseract-ocr, tesseract-ocr-spa, poppler-utils, ffmpeg, libnotify-bin
 Maintainer: Raudel Camacho <ArslanMe@users.noreply.github.com>
 Homepage: https://github.com/ArslanMe/GestionCarp
 Description: Explora, busca, renombra y organiza tus carpetas

@@ -22,13 +22,18 @@ public static class AppServices
     {
         if (!result.Success || result.Batch is null) return;
         History.Push(result.Batch);
+        foreach (var op in result.Executed) Tags.Store.Move(op.SourcePath, op.TargetPath);
         FilesChanged?.Invoke();
     }
 
     public static RenameResult Undo()
     {
         var result = History.UndoLast();
-        if (result.Success) FilesChanged?.Invoke();
+        if (result.Success)
+        {
+            foreach (var op in result.Executed) Tags.Store.Move(op.SourcePath, op.TargetPath);
+            FilesChanged?.Invoke();
+        }
         return result;
     }
 }
