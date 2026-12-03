@@ -250,3 +250,24 @@ public class ContentCompactionTests
         Assert.Equal(a, Assert.Single(ids.Select(id => index.Get(id).FullPath)));
     }
 }
+
+public class WatchLimitTests
+{
+    [Fact]
+    public void CountsFoldersAndChecksTheLinuxLimit()
+    {
+        using var t = new TempFolder();
+        t.File("a/b/c.txt");
+        t.File("d/e.txt");
+        var index = FileIndex.Build(new[] { t.Path });
+        Assert.Equal(4, index.FolderCount); // raíz, a, a/b y d
+
+        Assert.True(IndexWatcher.FitsWatchLimit(10));
+        if (IndexWatcher.LinuxWatchLimit() is { } limit)
+        {
+            Assert.True(IndexWatcher.FitsWatchLimit((int)(limit * 0.5)));
+            Assert.False(IndexWatcher.FitsWatchLimit(limit));
+        }
+        else Assert.True(IndexWatcher.FitsWatchLimit(int.MaxValue)); // fuera de Linux no hay límite
+    }
+}

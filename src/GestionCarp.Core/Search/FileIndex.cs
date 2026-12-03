@@ -74,6 +74,14 @@ public sealed class FileIndex
         get { return Read(() => _roots.Select(r => r.Path).ToList()); }
     }
 
+    /// <summary>Carpetas vivas (incluidas las raíz).</summary>
+    public int FolderCount => Read(() =>
+    {
+        int count = 0;
+        for (int i = 0; i < _names.Count; i++) if (_isDirectory[i] && !_deleted[i]) count++;
+        return count;
+    });
+
     /// <summary>Elementos vivos (sin contar las carpetas raíz).</summary>
     public int Count
     {

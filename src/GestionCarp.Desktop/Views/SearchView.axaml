@@ -52,7 +52,7 @@
             <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_ocr_opt}" IsChecked="{Binding SearchOcr}" ToolTip.Tip="{l:Tr dsearch_ocr_tip}" Margin="0,0,10,0" IsEnabled="{Binding SearchContent}"/>
             <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_content_opt}" IsChecked="{Binding SearchContent}" ToolTip.Tip="{l:Tr search_content_opt_tip}" Margin="0,0,10,0"/>
             <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding IndexText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding IndexText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding IndexTip}"/>
         </DockPanel>
 
         <Border DockPanel.Dock="Right" Classes="card" Width="340" Margin="8,0,0,0" IsVisible="{Binding ShowPreview}">

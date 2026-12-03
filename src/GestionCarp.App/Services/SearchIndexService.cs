@@ -281,10 +281,11 @@ public static class SearchIndexService
         };
         part.Watcher.Overflowed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            // Con mucha actividad en el disco se pierden avisos a menudo: se vuelve a indexar como mucho cada 10 minutos.
-            if (DateTime.Now - part.LastOverflowBuild < TimeSpan.FromMinutes(10)) { part.Dirty = true; return; }
+            // Se perdieron avisos (mucha actividad en el disco): basta un repaso rápido de las carpetas que
+            // cambiaron, como mucho uno por minuto, en vez de recorrer toda la unidad.
+            if (DateTime.Now - part.LastOverflowBuild < TimeSpan.FromMinutes(1)) { part.Dirty = true; return; }
             part.LastOverflowBuild = DateTime.Now;
-            _ = BuildAsync(part);
+            if (part.Index is { } current) _ = RefreshAsync(part, current);
         });
         UpdateSnapshot();
     }

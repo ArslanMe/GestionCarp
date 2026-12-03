@@ -140,15 +140,53 @@ public static class DesktopIndex
         Index = index;
         Changed?.Invoke();
         // En Linux, vigilar toda la carpeta personal recorre cada subcarpeta: se hace fuera de la ventana.
-        var watcher = await Task.Run(() =>
+        // Si son demasiadas para el límite del sistema, no se vigilan (dejaría sin avisos a otros programas).
+        var (watcher, limited) = await Task.Run(() =>
         {
-            try { return new IndexWatcher(index, Excludes(), skipHidden: true); }
-            catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { return null; }
+            if (!IndexWatcher.FitsWatchLimit(index.FolderCount)) return ((IndexWatcher?)null, true);
+            try { return (new IndexWatcher(index, Excludes(), skipHidden: true), false); }
+            catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { return (null, false); }
         });
-        if (watcher is null) return;
-        if (!ReferenceEquals(Index, index)) { watcher.Dispose(); return; }
-        _watcher = watcher;
-        _watcher.Changed += (_, _) => Dispatcher.UIThread.Post(() => Changed?.Invoke());
+        if (!ReferenceEquals(Index, index)) { watcher?.Dispose(); return; }
+        if (watcher is not null)
+        {
+            _watcher = watcher;
+            watcher.Changed += (_, _) => Dispatcher.UIThread.Post(() => Changed?.Invoke());
+            watcher.Overflowed += (_, _) => Dispatcher.UIThread.Post(QuickRefresh);
+            watcher.LimitReached += (_, _) => Dispatcher.UIThread.Post(() => SetLimited(true));
+            limited |= watcher.IsLimited;
+        }
+        SetLimited(limited);
+    }
+
+    /// <summary>Linux no deja vigilar todas las carpetas: el índice se repasa cada 10 minutos.</summary>
+    public static bool IsLimited { get; private set; }
+
+    private static DispatcherTimer? _periodic;
+    private static DateTime _lastQuick;
+
+    private static void SetLimited(bool limited)
+    {
+        IsLimited = limited;
+        if (limited)
+        {
+            if (_periodic is null)
+            {
+                _periodic = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
+                _periodic.Tick += (_, _) => QuickRefresh();
+            }
+            _periodic.Start();
+        }
+        else _periodic?.Stop();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Repaso rápido (como mucho uno por minuto): si se perdieron avisos o no se puede vigilar.</summary>
+    private static void QuickRefresh()
+    {
+        if (Index is not { } index || _building || DateTime.Now - _lastQuick < TimeSpan.FromMinutes(1)) return;
+        _lastQuick = DateTime.Now;
+        _ = RefreshAsync(index);
     }
 }
 
@@ -308,6 +346,9 @@ public sealed class SearchViewModel : ObservableObject
     public ResultRow? Selected { get => _selected; set { if (SetProperty(ref _selected, value)) RelayCommand.RefreshAll(); } }
     public string ResultText { get => _resultText; private set => SetProperty(ref _resultText, value); }
     public string IndexText { get => _indexText; private set => SetProperty(ref _indexText, value); }
+
+    private string? _indexTip;
+    public string? IndexTip { get => _indexTip; private set => SetProperty(ref _indexTip, value); }
     public bool HasIndex => DesktopIndex.Index is not null;
 
     /// <summary>Panel de vista previa a la derecha (Alt+P).</summary>
@@ -398,6 +439,8 @@ public sealed class SearchViewModel : ObservableObject
         if (Documents.IsUpdating && index is not null)
             IndexText += " · " + (Documents.Progress.Total > 0 ? L.F("search_content_reading", Documents.Progress.Done, Documents.Progress.Total) : L.T("search_docs_checking"));
         else if (Documents.Content.Count > 0) IndexText += " · " + L.F("search_content_count", Documents.Content.WithText);
+        if (DesktopIndex.IsLimited) IndexText += " · ⚠ " + L.T("dsearch_watch_limited");
+        IndexTip = DesktopIndex.IsLimited ? L.T("dsearch_watch_limited_tip") : null;
         OnPropertyChanged(nameof(HasIndex));
         if (_wasBuilding != DesktopIndex.IsBuilding)
         {
