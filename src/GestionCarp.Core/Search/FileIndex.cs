@@ -474,6 +474,8 @@ public sealed class FileIndex
     /// <summary>
     /// Pone al día un índice cargado de disco sin volver a recorrerlo entero: solo se vuelven a leer las carpetas
     /// cuya fecha de modificación cambió (al crear, borrar o renombrar algo dentro, el sistema cambia esa fecha).
+    /// En NTFS la fecha de una subcarpeta que da el listado de su carpeta puede ir atrasada: el primer repaso tras
+    /// un recorrido completo puede releer algunas de más (sin efecto en el resultado) y a partir de ahí guarda la real.
     /// Es mucho más rápido que <see cref="Build(IEnumerable{string}, IEnumerable{string}, bool, bool, IProgress{IndexProgress}?, CancellationToken)"/>,
     /// pero no ve los archivos editados por dentro (mismo nombre, otro tamaño): para eso está el recorrido completo de vez en cuando.
     /// </summary>

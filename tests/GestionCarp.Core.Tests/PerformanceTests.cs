@@ -109,6 +109,11 @@ public class IndexRefreshTests
         using var t = new TempFolder();
         t.File("a/uno.txt");
         var index = FileIndex.Build(new[] { t.Path });
+        // En NTFS la fecha de una subcarpeta que da el listado de su carpeta puede ir atrasada: el primer
+        // repaso puede volver a leerla (sin añadir ni quitar nada) y guarda la fecha real.
+        var first = index.Refresh(Array.Empty<string>());
+        Assert.Equal(0, first.Added);
+        Assert.Equal(0, first.Removed);
         var result = index.Refresh(Array.Empty<string>());
         Assert.False(result.HasChanges);
         Assert.Equal(2, result.FoldersChecked); // la raíz y «a»
