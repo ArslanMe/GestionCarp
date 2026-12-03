@@ -161,7 +161,7 @@ public sealed class FileIndex
         _parents.Add(parent);
         _isDirectory.Add(isDir);
         _sizes.Add(size);
-        _modified.Add(modified.Ticks);
+        _modified.Add(isDir ? FolderTicks(modified) : modified.Ticks);
         _deleted.Add(false);
         if (parent >= 0)
         {
@@ -457,7 +457,7 @@ public sealed class FileIndex
     /// <summary>Qué cambió en un repaso rápido.</summary>
     public sealed record RefreshResult(int FoldersChecked, int FoldersChanged, int Added, int Removed)
     {
-        public bool HasChanges => Added > 0 || Removed > 0 || FoldersChanged > 0;
+        public bool HasChanges => Added > 0 || Removed > 0;
     }
 
     /// <summary>Lo que se encontró en disco al volver a leer una carpeta.</summary>
@@ -557,7 +557,7 @@ public sealed class FileIndex
                     added += AddScanned(entry, id, newIds);
                 }
                 foreach (int child in existing.Values) { MarkDeleted(child); removed++; }
-                _modified[id] = ticks;
+                _modified[id] = FolderTicks(new DateTime(ticks));
             }
             if (newIds.Count > 5_000) SortAll(); // muchos de golpe: ordenar todo es más rápido que insertar uno a uno
             else foreach (int id in newIds) InsertInOrder(id);
@@ -566,6 +566,14 @@ public sealed class FileIndex
         progress?.Report(new IndexProgress(folders.Count, null));
         return new RefreshResult(folders.Count, changed.Count, added, removed);
     }
+
+    /// <summary>
+    /// Las fechas de los archivos avanzan a saltos de unos milisegundos: si una carpeta cambió hace nada, otro cambio
+    /// dentro de ella en el mismo salto no movería su fecha y el repaso no lo vería. Por eso, si es muy reciente,
+    /// se guarda una diezmillonésima de segundo distinta, para que el siguiente repaso la vuelva a leer.
+    /// </summary>
+    private static long FolderTicks(DateTime modified)
+        => DateTime.Now - modified < TimeSpan.FromSeconds(2) ? modified.Ticks - 1 : modified.Ticks;
 
     private static StringComparer NameComparer => OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 

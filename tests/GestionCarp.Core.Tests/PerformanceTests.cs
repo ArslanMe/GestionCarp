@@ -115,8 +115,23 @@ public class IndexRefreshTests
         Assert.Equal(0, first.Added);
         Assert.Equal(0, first.Removed);
         var result = index.Refresh(Array.Empty<string>());
-        Assert.False(result.HasChanges);
+        Assert.False(result.HasChanges); // puede releer carpetas recién cambiadas, pero sin añadir ni quitar nada
         Assert.Equal(2, result.FoldersChecked); // la raíz y «a»
+    }
+
+    [Fact]
+    public void RefreshSeesChangesThatKeptTheSameFolderDate()
+    {
+        // Un cambio en el mismo «salto» del reloj del sistema de archivos no mueve la fecha de la carpeta.
+        using var t = new TempFolder();
+        t.File("a/uno.txt");
+        var date = Directory.GetLastWriteTime(t.Combine("a"));
+        var index = FileIndex.Build(new[] { t.Path });
+        t.File("a/dos.txt");
+        Directory.SetLastWriteTime(t.Combine("a"), date);
+
+        index.Refresh(Array.Empty<string>());
+        Assert.True(index.Find(t.Combine("a/dos.txt")) >= 0);
     }
 
     [Fact]
