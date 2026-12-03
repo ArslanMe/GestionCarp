@@ -9,6 +9,9 @@ public sealed class DuplicateOptions
     public bool IncludeHidden { get; set; }
     public List<string> FilePatterns { get; set; } = new();
     public List<string> ExcludePatterns { get; set; } = new();
+
+    /// <summary>Archivo donde guardar las huellas calculadas, para no volver a leer lo que no cambió (opcional).</summary>
+    public string? HashCachePath { get; set; }
 }
 
 public sealed record DuplicateFile(string Path, long Size, DateTime LastModified);
@@ -34,6 +37,10 @@ public static class DuplicateFinder
 {
     private const long PartialBytes = 64 * 1024;
 
+    // Huellas en paralelo: las del comienzo (lecturas cortas) con más hilos que las completas, que en discos
+    // mecánicos irían peor si se leen muchos archivos grandes a la vez.
+    private const int PartialParallel = 4, FullParallel = 2;
+
     public static List<DuplicateGroup> Find(IEnumerable<string> roots, DuplicateOptions options,
         IProgress<DuplicateProgress>? progress = null, CancellationToken cancellationToken = default)
     {
@@ -50,26 +57,43 @@ public static class DuplicateFinder
             .Where(g => g.Count() > 1)
             .ToList();
 
-        int total = sameSize.Sum(g => g.Count());
-        int done = 0;
+        var cache = options.HashCachePath is { } cachePath ? HashCache.Load(cachePath) : null;
+        string HashOf(FileInfo f, bool full) => cache is null
+            ? FileHasher.Hash(f.FullName, full ? long.MaxValue : PartialBytes, cancellationToken)
+            : cache.GetOrCompute(f.FullName, f.Length, f.LastWriteTime, full,
+                () => FileHasher.Hash(f.FullName, full ? long.MaxValue : PartialBytes, cancellationToken));
+
         var groups = new List<DuplicateGroup>();
-
-        foreach (var bySize in sameSize)
+        try
         {
-            // 1) huella de los primeros 64 KB; 2) huella completa solo si hace falta.
-            var byPartial = HashGroups(bySize, f => FileHasher.Hash(f.FullName, PartialBytes, cancellationToken));
-            foreach (var candidates in byPartial)
-            {
-                var byFull = bySize.Key <= PartialBytes
-                    ? new List<(string Hash, List<FileInfo> Files)> { candidates }
-                    : HashGroups(candidates.Files, f => FileHasher.Hash(f.FullName, cancellationToken));
+            // 1) Huella de los primeros 64 KB de todos los candidatos.
+            var partial = HashAll(sameSize.SelectMany(g => g).ToList(), f => HashOf(f, full: false), PartialParallel, progress, cancellationToken);
 
-                foreach (var (hash, dupes) in byFull)
+            // 2) Huella completa solo de los que coinciden al principio (los pequeños ya se leyeron enteros).
+            var needFull = new List<FileInfo>();
+            var candidates = new List<(long Size, List<FileInfo> Files)>();
+            foreach (var bySize in sameSize)
+            {
+                foreach (var same in bySize.Where(partial.ContainsKey).GroupBy(f => partial[f]).Where(g => g.Count() > 1))
+                {
+                    var group = same.ToList();
+                    candidates.Add((bySize.Key, group));
+                    if (bySize.Key > PartialBytes) needFull.AddRange(group);
+                }
+            }
+            var full = HashAll(needFull, f => HashOf(f, full: true), FullParallel, progress, cancellationToken);
+
+            foreach (var (size, group) in candidates)
+            {
+                var byHash = size <= PartialBytes
+                    ? group.GroupBy(f => partial[f])
+                    : group.Where(full.ContainsKey).GroupBy(f => full[f]);
+                foreach (var dupes in byHash.Where(g => g.Count() > 1))
                 {
                     groups.Add(new DuplicateGroup
                     {
-                        Hash = hash,
-                        Size = bySize.Key,
+                        Hash = dupes.Key,
+                        Size = size,
                         Files = dupes
                             .OrderBy(f => f.LastWriteTime)
                             .ThenBy(f => f.FullName, NaturalStringComparer.Instance)
@@ -78,25 +102,37 @@ public static class DuplicateFinder
                     });
                 }
             }
-            done += bySize.Count();
-            progress?.Report(new DuplicateProgress("hash", done, total));
+        }
+        catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(e => e is OperationCanceledException))
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+        finally
+        {
+            if (cache is not null && options.HashCachePath is { } cachePath2 && cache.Computed > 0)
+            {
+                try { cache.Save(cachePath2); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
         }
 
         return groups.OrderByDescending(g => g.WastedBytes).ThenBy(g => g.Files[0].Path, NaturalStringComparer.Instance).ToList();
     }
 
-    private static List<(string Hash, List<FileInfo> Files)> HashGroups(IEnumerable<FileInfo> files, Func<FileInfo, string> hasher)
+    /// <summary>Calcula las huellas en paralelo; los archivos que no se pueden leer se quedan fuera.</summary>
+    private static Dictionary<FileInfo, string> HashAll(List<FileInfo> files, Func<FileInfo, string> hasher, int parallel,
+        IProgress<DuplicateProgress>? progress, CancellationToken cancellationToken)
     {
-        var byHash = new Dictionary<string, List<FileInfo>>();
-        foreach (var file in files)
+        var hashes = new System.Collections.Concurrent.ConcurrentDictionary<FileInfo, string>();
+        int done = 0;
+        Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = parallel, CancellationToken = cancellationToken }, file =>
         {
-            string hash;
-            try { hash = hasher(file); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
-            if (!byHash.TryGetValue(hash, out var list)) byHash[hash] = list = new List<FileInfo>();
-            list.Add(file);
-        }
-        return byHash.Where(kv => kv.Value.Count > 1).Select(kv => (kv.Key, kv.Value)).ToList();
+            try { hashes[file] = hasher(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            int n = Interlocked.Increment(ref done);
+            if (n % 50 == 0 || n == files.Count) progress?.Report(new DuplicateProgress("hash", n, files.Count));
+        });
+        return new Dictionary<FileInfo, string>(hashes);
     }
 
     private static void Collect(DirectoryInfo dir, DuplicateOptions options, List<WildcardPattern> include, List<WildcardPattern> exclude,

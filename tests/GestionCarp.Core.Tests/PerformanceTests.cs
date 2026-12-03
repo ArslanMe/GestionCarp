@@ -166,3 +166,51 @@ public class ParallelScanTests
             GestionCarp.Core.Tree.TreeScanner.Scan(t.Path, new GestionCarp.Core.Tree.TreeScanOptions(), null, cts.Token));
     }
 }
+
+public class DuplicateCacheTests
+{
+    [Fact]
+    public void CacheAvoidsRereadingAndNoticesChanges()
+    {
+        using var t = new TempFolder();
+        string big = new string('a', 200_000);
+        t.File("a/grande.bin", big);
+        t.File("b/grande-copia.bin", big);
+        t.File("a/distinto-al-final.bin", big[..^1] + "b"); // mismo comienzo, distinto final
+        t.File("a/peque.txt", "hola");
+        t.File("b/peque-copia.txt", "hola");
+        string cachePath = Path.Combine(t.Path, "cache", "huellas.bin");
+        var options = new GestionCarp.Core.Duplicates.DuplicateOptions { HashCachePath = cachePath, ExcludePatterns = new() { "cache" } };
+
+        var first = GestionCarp.Core.Duplicates.DuplicateFinder.Find(new[] { t.Path }, options);
+        Assert.Equal(2, first.Count);
+        Assert.All(first, g => Assert.Equal(2, g.Files.Count));
+        Assert.True(File.Exists(cachePath));
+
+        // Segunda vez: todo sale de la caché.
+        var cache = GestionCarp.Core.Common.HashCache.Load(cachePath);
+        Assert.True(cache.Count >= 5);
+        var second = GestionCarp.Core.Duplicates.DuplicateFinder.Find(new[] { t.Path }, options);
+        Assert.Equal(first.Select(g => g.Hash), second.Select(g => g.Hash));
+
+        // Si un archivo cambia (otra fecha), se vuelve a leer y deja de ser duplicado.
+        File.WriteAllText(t.Combine("b/grande-copia.bin"), big[..^1] + "c");
+        File.SetLastWriteTime(t.Combine("b/grande-copia.bin"), DateTime.Now.AddMinutes(1));
+        var third = GestionCarp.Core.Duplicates.DuplicateFinder.Find(new[] { t.Path }, options);
+        Assert.Single(third);
+        Assert.Equal(4, third[0].Size);
+    }
+
+    [Fact]
+    public void CacheReturnsStoredHashOnlyWhenSizeAndDateMatch()
+    {
+        var cache = new GestionCarp.Core.Common.HashCache();
+        var date = new DateTime(2026, 1, 1);
+        Assert.Equal("A", cache.GetOrCompute("/x", 10, date, true, () => "A"));
+        Assert.Equal("A", cache.GetOrCompute("/x", 10, date, true, () => "B"));
+        Assert.Equal("C", cache.GetOrCompute("/x", 11, date, true, () => "C"));
+        Assert.Equal("D", cache.GetOrCompute("/x", 11, date, false, () => "D")); // comienzo y completa van aparte
+        Assert.Equal(1, cache.Hits);
+        Assert.Equal(3, cache.Computed);
+    }
+}

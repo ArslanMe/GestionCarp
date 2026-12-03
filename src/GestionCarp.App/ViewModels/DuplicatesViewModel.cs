@@ -94,6 +94,7 @@ public sealed class DuplicatesViewModel : ObservableObject
             IncludeHidden = IncludeHidden,
             FilePatterns = WildcardPattern.SplitList(FilePatterns),
             ExcludePatterns = WildcardPattern.SplitList(ExcludePatterns),
+            HashCachePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GestionCarp", "indices", "huellas.bin"),
         };
         var roots = Folders.ToList();
         _cts = new CancellationTokenSource();
