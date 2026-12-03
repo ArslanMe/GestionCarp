@@ -28,7 +28,7 @@ public sealed record IndexProgress(int Items, string? CurrentFolder);
 /// </summary>
 public sealed class FileIndex
 {
-    private const int FileVersion = 1;
+    private const int FileVersion = 2; // 2: guarda también la fecha del último recorrido completo
     // Lecturas en paralelo (buscar, mostrar filas, guardar en disco) y escrituras exclusivas (cambios en disco):
     // así la lista de resultados no se queda esperando mientras se guarda el índice o se busca.
     private readonly ReaderWriterLockSlim _lock = new(LockRecursionPolicy.SupportsRecursion);
@@ -66,6 +66,9 @@ public sealed class FileIndex
     public bool IgnoreAccents { get; }
     public DateTime Updated { get; private set; } = DateTime.Now;
 
+    /// <summary>Cuándo se recorrió todo el disco por última vez (los repasos rápidos no la cambian).</summary>
+    public DateTime LastFullScan { get; private set; } = DateTime.Now;
+
     public IReadOnlyList<string> Roots
     {
         get { return Read(() => _roots.Select(r => r.Path).ToList()); }
@@ -90,20 +93,8 @@ public sealed class FileIndex
         IProgress<IndexProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var index = new FileIndex(ignoreAccents);
-        var excludedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var excludedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in excludes.Select(e => e.Trim()).Where(e => e.Length > 0))
-        {
-            if (raw.Contains('\\') || raw.Contains('/')) excludedPaths.Add(Path.TrimEndingDirectorySeparator(raw));
-            else excludedNames.Add(raw);
-        }
-        var options = new EnumerationOptions
-        {
-            IgnoreInaccessible = true,
-            RecurseSubdirectories = false,
-            ReturnSpecialDirectories = false,
-            AttributesToSkip = includeHidden ? 0 : FileAttributes.Hidden | FileAttributes.System,
-        };
+        var rules = new ScanRules(excludes, includeHidden);
+        var options = rules.Options;
 
         foreach (var raw in roots.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -127,7 +118,7 @@ public sealed class FileIndex
                     foreach (var entry in entries)
                     {
                         bool isDir = entry is DirectoryInfo;
-                        if (isDir && (excludedNames.Contains(entry.Name) || excludedPaths.Contains(entry.FullName))) continue;
+                        if (isDir && rules.Skips(entry)) continue;
                         long size = entry is FileInfo f ? SafeLength(f) : 0;
                         int id = index.AddRaw(entry.Name, folderId, isDir, size, SafeDate(entry));
                         // No se siguen accesos directos de carpeta (evita bucles).
@@ -143,7 +134,7 @@ public sealed class FileIndex
         }
 
         index.SortAll();
-        index.Updated = DateTime.Now;
+        index.Updated = index.LastFullScan = DateTime.Now;
         progress?.Report(new IndexProgress(index._names.Count, null));
         return index;
     }
@@ -452,6 +443,204 @@ public sealed class FileIndex
     }
 
     // =====================================================================
+    // Repaso rápido (al abrir la app con un índice guardado)
+    // =====================================================================
+
+    /// <summary>Qué cambió en un repaso rápido.</summary>
+    public sealed record RefreshResult(int FoldersChecked, int FoldersChanged, int Added, int Removed)
+    {
+        public bool HasChanges => Added > 0 || Removed > 0 || FoldersChanged > 0;
+    }
+
+    /// <summary>Lo que se encontró en disco al volver a leer una carpeta.</summary>
+    private sealed class ScannedEntry
+    {
+        public required string Name { get; init; }
+        public bool IsDirectory { get; init; }
+        public bool IsLink { get; init; }
+        public long Size { get; init; }
+        public DateTime Modified { get; init; }
+        public List<ScannedEntry>? Children { get; set; } // solo en carpetas nuevas
+    }
+
+    /// <summary>
+    /// Pone al día un índice cargado de disco sin volver a recorrerlo entero: solo se vuelven a leer las carpetas
+    /// cuya fecha de modificación cambió (al crear, borrar o renombrar algo dentro, el sistema cambia esa fecha).
+    /// Es mucho más rápido que <see cref="Build(IEnumerable{string}, IEnumerable{string}, bool, bool, IProgress{IndexProgress}?, CancellationToken)"/>,
+    /// pero no ve los archivos editados por dentro (mismo nombre, otro tamaño): para eso está el recorrido completo de vez en cuando.
+    /// </summary>
+    public RefreshResult Refresh(IEnumerable<string> excludes, bool includeHidden = true,
+        IProgress<IndexProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var rules = new ScanRules(excludes, includeHidden);
+
+        // 1. Las carpetas que conoce el índice (lectura rápida).
+        var folders = Read(() =>
+        {
+            var list = new List<(int Id, string Path, long Ticks)>();
+            for (int i = 0; i < _names.Count; i++)
+                if (_isDirectory[i] && !_deleted[i]) list.Add((i, FolderPath(i), _modified[i]));
+            return list;
+        });
+
+        // 2. Fuera del bloqueo: qué carpetas cambiaron y qué tienen ahora.
+        var changed = new System.Collections.Concurrent.ConcurrentBag<(int Id, string Path, long Ticks, List<ScannedEntry> Entries)>();
+        var gone = new System.Collections.Concurrent.ConcurrentBag<int>();
+        int done = 0;
+        Parallel.ForEach(folders, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken }, folder =>
+        {
+            int n = Interlocked.Increment(ref done);
+            if (n % 5000 == 0) progress?.Report(new IndexProgress(n, folder.Path));
+            DateTime now;
+            try
+            {
+                var info = new DirectoryInfo(folder.Path);
+                if (!info.Exists) { gone.Add(folder.Id); return; }
+                now = info.LastWriteTime;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { return; }
+            if (now.Ticks == folder.Ticks) return;
+            var entries = ScanFolder(folder.Path, rules);
+            if (entries is not null) changed.Add((folder.Id, folder.Path, now.Ticks, entries));
+        });
+
+        // Las carpetas nuevas se leen enteras (aún fuera del bloqueo).
+        var comparer = NameComparer;
+        var known = Read(() => changed.ToDictionary(c => c.Id, c => LiveChildren(c.Id).Select(id => _names[id]).ToHashSet(comparer)));
+        foreach (var (id, path, _, entries) in changed)
+        {
+            foreach (var entry in entries.Where(e => e.IsDirectory && !e.IsLink && !known[id].Contains(e.Name)))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                entry.Children = ScanTree(Path.Combine(path, entry.Name), rules, cancellationToken);
+            }
+        }
+
+        // 3. Se aplica todo de una vez (escritura corta).
+        int added = 0, removed = 0;
+        Write(() =>
+        {
+            var newIds = new List<int>();
+            foreach (int id in gone)
+            {
+                if (_deleted[id] || _parents[id] < 0) continue;
+                MarkDeleted(id);
+                removed++;
+            }
+            foreach (var (id, _, ticks, entries) in changed)
+            {
+                if (_deleted[id]) continue;
+                var existing = new Dictionary<string, int>(comparer);
+                foreach (int child in LiveChildren(id)) existing.TryAdd(_names[child], child);
+                foreach (var entry in entries)
+                {
+                    if (existing.Remove(entry.Name, out int child))
+                    {
+                        if (_isDirectory[child] == entry.IsDirectory)
+                        {
+                            if (!entry.IsDirectory) { _sizes[child] = entry.Size; _modified[child] = entry.Modified.Ticks; }
+                            continue;
+                        }
+                        MarkDeleted(child); // pasó de archivo a carpeta o al revés
+                        removed++;
+                    }
+                    added += AddScanned(entry, id, newIds);
+                }
+                foreach (int child in existing.Values) { MarkDeleted(child); removed++; }
+                _modified[id] = ticks;
+            }
+            if (newIds.Count > 5_000) SortAll(); // muchos de golpe: ordenar todo es más rápido que insertar uno a uno
+            else foreach (int id in newIds) InsertInOrder(id);
+            if (added > 0 || removed > 0) Updated = DateTime.Now;
+        });
+        progress?.Report(new IndexProgress(folders.Count, null));
+        return new RefreshResult(folders.Count, changed.Count, added, removed);
+    }
+
+    private static StringComparer NameComparer => OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    private IEnumerable<int> LiveChildren(int id)
+        => _children.TryGetValue(id, out var children) ? children.Where(c => !_deleted[c]) : Enumerable.Empty<int>();
+
+    private int AddScanned(ScannedEntry entry, int parent, List<int> newIds)
+    {
+        int id = AddRaw(entry.Name, parent, entry.IsDirectory, entry.Size, entry.Modified);
+        newIds.Add(id);
+        int count = 1;
+        if (entry.Children is not null)
+            foreach (var child in entry.Children) count += AddScanned(child, id, newIds);
+        return count;
+    }
+
+    private static List<ScannedEntry>? ScanFolder(string path, ScanRules rules)
+    {
+        var list = new List<ScannedEntry>();
+        try
+        {
+            foreach (var entry in new DirectoryInfo(path).EnumerateFileSystemInfos("*", rules.Options))
+            {
+                bool isDir = entry is DirectoryInfo;
+                if (isDir && rules.Skips(entry)) continue;
+                list.Add(new ScannedEntry
+                {
+                    Name = entry.Name,
+                    IsDirectory = isDir,
+                    IsLink = entry.Attributes.HasFlag(FileAttributes.ReparsePoint),
+                    Size = entry is FileInfo f ? SafeLength(f) : 0,
+                    Modified = SafeDate(entry),
+                });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
+        }
+        return list;
+    }
+
+    private static List<ScannedEntry> ScanTree(string path, ScanRules rules, CancellationToken cancellationToken)
+    {
+        var root = ScanFolder(path, rules) ?? new List<ScannedEntry>();
+        var pending = new Stack<(string Path, ScannedEntry Entry)>();
+        foreach (var e in root.Where(e => e.IsDirectory && !e.IsLink)) pending.Push((Path.Combine(path, e.Name), e));
+        while (pending.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (folder, entry) = pending.Pop();
+            entry.Children = ScanFolder(folder, rules) ?? new List<ScannedEntry>();
+            foreach (var e in entry.Children.Where(e => e.IsDirectory && !e.IsLink)) pending.Push((Path.Combine(folder, e.Name), e));
+        }
+        return root;
+    }
+
+    /// <summary>Qué se salta al recorrer: carpetas excluidas (por ruta o por nombre) y, si se pide, las ocultas.</summary>
+    private sealed class ScanRules
+    {
+        private readonly HashSet<string> _paths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _names = new(StringComparer.OrdinalIgnoreCase);
+
+        public ScanRules(IEnumerable<string> excludes, bool includeHidden)
+        {
+            foreach (var raw in excludes.Select(e => e.Trim()).Where(e => e.Length > 0))
+            {
+                if (raw.Contains('\\') || raw.Contains('/')) _paths.Add(Path.TrimEndingDirectorySeparator(raw));
+                else _names.Add(raw);
+            }
+            Options = new EnumerationOptions
+            {
+                IgnoreInaccessible = true,
+                RecurseSubdirectories = false,
+                ReturnSpecialDirectories = false,
+                AttributesToSkip = includeHidden ? 0 : FileAttributes.Hidden | FileAttributes.System,
+            };
+        }
+
+        public EnumerationOptions Options { get; }
+
+        public bool Skips(FileSystemInfo directory) => _names.Contains(directory.Name) || _paths.Contains(directory.FullName);
+    }
+
+    // =====================================================================
     // Guardar y cargar
     // =====================================================================
 
@@ -475,6 +664,7 @@ public sealed class FileIndex
                 w.Write(FileVersion);
                 w.Write(IgnoreAccents);
                 w.Write(Updated.Ticks);
+                w.Write(LastFullScan.Ticks);
                 w.Write(_roots.Count);
                 foreach (var (rootPath, rootId) in _roots) { w.Write(rootPath); w.Write(newIds[rootId]); }
                 w.Write(next);
@@ -502,8 +692,12 @@ public sealed class FileIndex
             using var file = File.OpenRead(path);
             using var zip = new GZipStream(file, CompressionMode.Decompress);
             using var r = new BinaryReader(zip, Encoding.UTF8);
-            if (r.ReadString() != "GCIX" || r.ReadInt32() != FileVersion) return null;
+            if (r.ReadString() != "GCIX") return null;
+            int version = r.ReadInt32();
+            if (version is < 1 or > FileVersion) return null;
             var index = new FileIndex(r.ReadBoolean()) { Updated = new DateTime(r.ReadInt64()) };
+            // Los índices antiguos no sabían cuándo fue el último recorrido completo: se hará uno.
+            index.LastFullScan = version >= 2 ? new DateTime(r.ReadInt64()) : DateTime.MinValue;
             int rootCount = r.ReadInt32();
             var roots = new List<(string, int)>();
             for (int i = 0; i < rootCount; i++) roots.Add((r.ReadString(), r.ReadInt32()));

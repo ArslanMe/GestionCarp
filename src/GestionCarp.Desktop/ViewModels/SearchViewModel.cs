@@ -68,11 +68,45 @@ public static class DesktopIndex
         if (cached is not null)
         {
             await UseAsync(cached);
-            _ = RebuildAsync(); // se refresca en segundo plano (pudo cambiar con la app cerrada)
+            // Al abrir solo se repasan las carpetas que cambiaron; el recorrido completo, cada pocos días
+            // (o si cambiaron los discos montados).
+            bool sameRoots = cached.Roots.ToHashSet().SetEquals(Roots());
+            if (sameRoots && DateTime.Now - cached.LastFullScan < FullScanEvery) _ = RefreshAsync(cached);
+            else _ = RebuildAsync();
         }
         else
         {
             await RebuildAsync();
+        }
+    }
+
+    /// <summary>Cada cuánto se recorre todo (para ver los archivos editados por dentro con la app cerrada).</summary>
+    public static readonly TimeSpan FullScanEvery = TimeSpan.FromDays(3);
+
+    /// <summary>Repaso rápido: solo las carpetas que cambiaron desde la última vez.</summary>
+    private static async Task RefreshAsync(FileIndex index)
+    {
+        if (_building) return;
+        _building = true;
+        Changed?.Invoke();
+        try
+        {
+            var progress = new Progress<IndexProgress>(p => { Progress = p.Items; Changed?.Invoke(); });
+            var result = await Task.Factory.StartNew(() =>
+            {
+                Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+                return index.Refresh(Excludes(), includeHidden: false, progress);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            if (result.HasChanges)
+                await Task.Run(() => { try { index.Save(CachePath); } catch (IOException) { } catch (UnauthorizedAccessException) { } });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        finally
+        {
+            _building = false;
+            Changed?.Invoke();
         }
     }
 

@@ -63,3 +63,76 @@ public class PerformanceTests
         Assert.Equal(1, ContentIndex.Load(saved).WithText);
     }
 }
+
+public class IndexRefreshTests
+{
+    private static bool Has(FileIndex index, string path) => index.Find(path) >= 0;
+
+    [Fact]
+    public void RefreshOnlyRereadsChangedFoldersAndMatchesAFullScan()
+    {
+        using var t = new TempFolder();
+        t.File("a/uno.txt");
+        t.File("a/dos.txt");
+        t.File("b/tres.txt");
+        t.File("b/sub/cuatro.txt");
+        var index = FileIndex.Build(new[] { t.Path }, new[] { "node_modules" });
+
+        File.Delete(t.Combine("a/dos.txt"));
+        t.File("a/cinco.txt");
+        File.Move(t.Combine("b/tres.txt"), t.Combine("b/TRES-renombrado.txt"));
+        t.File("nueva/honda/seis.txt");
+        t.File("a/node_modules/x.js");
+        Directory.Delete(t.Combine("b/sub"), recursive: true);
+
+        var result = index.Refresh(new[] { "node_modules" });
+
+        Assert.True(result.HasChanges);
+        Assert.False(Has(index, t.Combine("a/dos.txt")));
+        Assert.True(Has(index, t.Combine("a/cinco.txt")));
+        Assert.False(Has(index, t.Combine("b/tres.txt")));
+        Assert.True(Has(index, t.Combine("b/TRES-renombrado.txt")));
+        Assert.True(Has(index, t.Combine("nueva/honda/seis.txt")));
+        Assert.False(Has(index, t.Combine("a/node_modules")));
+        Assert.False(Has(index, t.Combine("b/sub/cuatro.txt")));
+
+        // El resultado coincide con recorrer todo de nuevo, y aparece en las búsquedas en orden.
+        var full = FileIndex.Build(new[] { t.Path }, new[] { "node_modules" });
+        Assert.Equal(full.Count, index.Count);
+        var names = index.Search(SearchQuery.Parse("file:")).Select(id => index.Get(id).Name).ToList();
+        Assert.Equal(full.Search(SearchQuery.Parse("file:")).Select(id => full.Get(id).Name).ToList(), names);
+    }
+
+    [Fact]
+    public void RefreshWithoutChangesTouchesNothing()
+    {
+        using var t = new TempFolder();
+        t.File("a/uno.txt");
+        var index = FileIndex.Build(new[] { t.Path });
+        var result = index.Refresh(Array.Empty<string>());
+        Assert.False(result.HasChanges);
+        Assert.Equal(2, result.FoldersChecked); // la raíz y «a»
+    }
+
+    [Fact]
+    public void LastFullScanSurvivesSaveAndRefreshDoesNotChangeIt()
+    {
+        using var t = new TempFolder();
+        t.File("a/uno.txt");
+        var index = FileIndex.Build(new[] { t.Path });
+        var fullScan = index.LastFullScan;
+        t.File("a/dos.txt");
+        index.Refresh(Array.Empty<string>());
+        Assert.Equal(fullScan, index.LastFullScan);
+
+        string file = Path.Combine(t.Path, "..", Path.GetFileName(t.Path) + ".bin");
+        try
+        {
+            index.Save(file);
+            var loaded = FileIndex.Load(file)!;
+            Assert.Equal(fullScan, loaded.LastFullScan);
+            Assert.True(loaded.Find(t.Combine("a/dos.txt")) >= 0);
+        }
+        finally { File.Delete(file); }
+    }
+}
