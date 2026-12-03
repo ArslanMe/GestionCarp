@@ -29,7 +29,23 @@ public sealed record IndexProgress(int Items, string? CurrentFolder);
 public sealed class FileIndex
 {
     private const int FileVersion = 1;
-    private readonly object _lock = new();
+    // Lecturas en paralelo (buscar, mostrar filas, guardar en disco) y escrituras exclusivas (cambios en disco):
+    // así la lista de resultados no se queda esperando mientras se guarda el índice o se busca.
+    private readonly ReaderWriterLockSlim _lock = new(LockRecursionPolicy.SupportsRecursion);
+
+    private T Read<T>(Func<T> read)
+    {
+        _lock.EnterReadLock();
+        try { return read(); }
+        finally { _lock.ExitReadLock(); }
+    }
+
+    private void Write(Action write)
+    {
+        _lock.EnterWriteLock();
+        try { write(); }
+        finally { _lock.ExitWriteLock(); }
+    }
 
     private readonly List<string> _names = new();
     private readonly List<string> _normalized = new();
@@ -52,13 +68,13 @@ public sealed class FileIndex
 
     public IReadOnlyList<string> Roots
     {
-        get { lock (_lock) return _roots.Select(r => r.Path).ToList(); }
+        get { return Read(() => _roots.Select(r => r.Path).ToList()); }
     }
 
     /// <summary>Elementos vivos (sin contar las carpetas raíz).</summary>
     public int Count
     {
-        get { lock (_lock) return _names.Count - _deletedCount - _roots.Count; }
+        get { return Read(() => _names.Count - _deletedCount - _roots.Count); }
     }
 
     // =====================================================================
@@ -180,7 +196,7 @@ public sealed class FileIndex
     /// <summary>Ids de los elementos que coinciden, ya ordenados por nombre.</summary>
     public int[] Search(SearchQuery query, CancellationToken cancellationToken = default)
     {
-        lock (_lock) return Filter(_order, query, cancellationToken);
+        return Read(() => Filter(_order, query, cancellationToken));
     }
 
     /// <summary>
@@ -189,7 +205,7 @@ public sealed class FileIndex
     /// </summary>
     public int[] SearchWithin(IReadOnlyList<int> previous, SearchQuery query, CancellationToken cancellationToken = default)
     {
-        lock (_lock) return Filter(previous, query, cancellationToken);
+        return Read(() => Filter(previous, query, cancellationToken));
     }
 
     /// <summary>Filtra en paralelo, por bloques, y une los bloques en orden.</summary>
@@ -232,7 +248,8 @@ public sealed class FileIndex
     public int[] Sort(int[] ids, SearchSort sort, bool descending)
     {
         var copy = (int[])ids.Clone();
-        lock (_lock)
+        _lock.EnterReadLock();
+        try
         {
             switch (sort)
             {
@@ -251,6 +268,7 @@ public sealed class FileIndex
                     break;
             }
         }
+        finally { _lock.ExitReadLock(); }
         if (descending) Array.Reverse(copy);
         return copy;
     }
@@ -258,18 +276,20 @@ public sealed class FileIndex
     private int Tie(int c, int a, int b) => c != 0 ? c : CompareByName(a, b);
 
     // Accesos de bajo nivel para combinar varios índices (IndexSet).
-    internal string NormalizedNameOf(int id) { lock (_lock) return _normalized[id]; }
-    internal long SizeOf(int id) { lock (_lock) return _sizes[id]; }
-    internal long ModifiedOf(int id) { lock (_lock) return _modified[id]; }
-    internal string NormalizedFolderOf(int id) { lock (_lock) return _parents[id] >= 0 ? NormalizedFolderPath(_parents[id]) : ""; }
+    internal string NormalizedNameOf(int id) => Read(() => _normalized[id]);
+    internal long SizeOf(int id) => Read(() => _sizes[id]);
+    internal long ModifiedOf(int id) => Read(() => _modified[id]);
+    internal string NormalizedFolderOf(int id) => Read(() => _parents[id] >= 0 ? NormalizedFolderPath(_parents[id]) : "");
 
     public IndexEntry Get(int id)
     {
-        lock (_lock)
+        _lock.EnterReadLock();
+        try
         {
             return new IndexEntry(id, _names[id], _parents[id] >= 0 ? FolderPath(_parents[id]) : "",
                 _isDirectory[id], _sizes[id], new DateTime(_modified[id]));
         }
+        finally { _lock.ExitReadLock(); }
     }
 
     /// <summary>Ruta de una carpeta del índice (con caché).</summary>
@@ -318,7 +338,7 @@ public sealed class FileIndex
     /// <summary>Busca un elemento por su ruta completa. Devuelve -1 si no está.</summary>
     public int Find(string fullPath)
     {
-        lock (_lock) return FindUnlocked(fullPath);
+        return Read(() => FindUnlocked(fullPath));
     }
 
     private int FindUnlocked(string fullPath)
@@ -350,7 +370,7 @@ public sealed class FileIndex
     /// <summary>Añade (o actualiza) un archivo o carpeta que acaba de aparecer, con su contenido si es carpeta.</summary>
     public void AddPath(string fullPath)
     {
-        lock (_lock) AddPathUnlocked(fullPath, depthBudget: 50_000);
+        Write(() => AddPathUnlocked(fullPath, depthBudget: 50_000));
     }
 
     private int AddPathUnlocked(string fullPath, int depthBudget)
@@ -385,19 +405,17 @@ public sealed class FileIndex
         return id;
     }
 
-    public void RemovePath(string fullPath)
+    public void RemovePath(string fullPath) => Write(() =>
     {
-        lock (_lock)
         {
             int id = FindUnlocked(fullPath);
             if (id >= 0 && _parents[id] >= 0) MarkDeleted(id);
             Updated = DateTime.Now;
         }
-    }
+    });
 
-    public void RenamePath(string oldPath, string newPath)
+    public void RenamePath(string oldPath, string newPath) => Write(() =>
     {
-        lock (_lock)
         {
             int id = FindUnlocked(oldPath);
             bool sameFolder = string.Equals(Path.GetDirectoryName(oldPath), Path.GetDirectoryName(newPath), StringComparison.OrdinalIgnoreCase);
@@ -415,7 +433,7 @@ public sealed class FileIndex
             if (_isDirectory[id]) { _folderPaths.Clear(); _normalizedFolderPaths.Clear(); }
             Updated = DateTime.Now;
         }
-    }
+    });
 
     private void MarkDeleted(int id)
     {
@@ -439,7 +457,8 @@ public sealed class FileIndex
 
     public void Save(string path)
     {
-        lock (_lock)
+        _lock.EnterReadLock(); // guardar solo lee: se puede seguir buscando mientras tanto
+        try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string temp = path + ".tmp";
@@ -471,6 +490,7 @@ public sealed class FileIndex
             }
             File.Move(temp, path, overwrite: true);
         }
+        finally { _lock.ExitReadLock(); }
     }
 
     /// <summary>Carga un índice guardado. Devuelve null si no existe o no es válido.</summary>

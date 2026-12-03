@@ -26,6 +26,7 @@ public static class SearchIndexService
         public bool Removable { get; init; }
         public FileIndex? Index { get; set; }
         public IndexWatcher? Watcher { get; set; }
+        public DateTime LastOverflowBuild { get; set; }
         public bool Dirty { get; set; }
     }
 
@@ -227,13 +228,19 @@ public static class SearchIndexService
         part.Watcher?.Dispose();
         part.Index = index;
         part.Dirty = false;
-        part.Watcher = new IndexWatcher(index);
+        part.Watcher = new IndexWatcher(index, Excludes);
         part.Watcher.Changed += (_, _) =>
         {
             part.Dirty = true;
             Application.Current?.Dispatcher.BeginInvoke(() => Changed?.Invoke(null, EventArgs.Empty));
         };
-        part.Watcher.Overflowed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() => _ = BuildAsync(part));
+        part.Watcher.Overflowed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            // Con mucha actividad en el disco se pierden avisos a menudo: se vuelve a indexar como mucho cada 10 minutos.
+            if (DateTime.Now - part.LastOverflowBuild < TimeSpan.FromMinutes(10)) { part.Dirty = true; return; }
+            part.LastOverflowBuild = DateTime.Now;
+            _ = BuildAsync(part);
+        });
         UpdateSnapshot();
     }
 
