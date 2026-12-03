@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -7,7 +8,25 @@ namespace GestionCarp.Desktop.Views;
 
 public partial class SearchView : UserControl
 {
-    public SearchView() => InitializeComponent();
+    private SearchViewModel? _subscribed;
+    private bool _previewShown;
+
+    public SearchView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (_subscribed is not null) _subscribed.PropertyChanged -= OnViewModelChanged;
+            _subscribed = ViewModel;
+            if (_subscribed is not null) _subscribed.PropertyChanged += OnViewModelChanged;
+            UpdatePreviewColumns();
+        };
+    }
+
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SearchViewModel.ShowPreview)) UpdatePreviewColumns();
+    }
 
     public void FocusSearch()
     {
@@ -59,6 +78,36 @@ public partial class SearchView : UserControl
         menu.Items.Add(GestionCarp.Desktop.Infrastructure.Tags.BuildMenu(new[] { row.FullPath }));
         menu.Open(Results);
         e.Handled = true;
+    }
+
+    /// <summary>Abre o cierra la columna de la vista previa con el ancho que el usuario le dio.</summary>
+    private void UpdatePreviewColumns()
+    {
+        var column = Body.ColumnDefinitions[2];
+        bool show = ViewModel?.ShowPreview == true;
+        if (show == _previewShown && column.Width.Value > 0 == show) return;
+        if (show)
+        {
+            column.MinWidth = 240;
+            column.Width = new GridLength(Math.Clamp(App.Settings.SearchPreviewWidth, 240, 1200));
+            Body.ColumnDefinitions[1].Width = new GridLength(8);
+            _previewShown = true;
+        }
+        else
+        {
+            SaveLayout();
+            _previewShown = false;
+            column.MinWidth = 0;
+            column.Width = new GridLength(0);
+            Body.ColumnDefinitions[1].Width = new GridLength(0);
+        }
+    }
+
+    /// <summary>Guarda el ancho de la vista previa (se llama al cerrarla y al cerrar la ventana).</summary>
+    public void SaveLayout()
+    {
+        var column = Body.ColumnDefinitions[2];
+        if (_previewShown && column.ActualWidth >= 240) App.Settings.SearchPreviewWidth = column.ActualWidth;
     }
 
     private void OnDoubleTapped(object? sender, TappedEventArgs e) => ViewModel?.OpenCommand.Execute(null);

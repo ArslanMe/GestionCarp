@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -38,13 +39,26 @@ public partial class SearchView : UserControl
         }
         else
         {
-            if (PreviewColumn.ActualWidth > 0) _previewWidth = new GridLength(PreviewColumn.ActualWidth);
+            if (PreviewColumn.ActualWidth > 0) RememberPreviewWidth();
             PreviewColumn.MinWidth = 0;
             PreviewColumn.Width = new GridLength(0);
         }
     }
 
-    private GridLength _previewWidth = new(360);
+    private GridLength _previewWidth = new(Math.Clamp(App.Settings.SearchPreviewWidth, 260, 1200));
+
+    /// <summary>Al soltar el separador, el ancho se guarda para la próxima vez.</summary>
+    private void OnPreviewSplitterDragged(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (PreviewColumn.ActualWidth > 0) RememberPreviewWidth();
+    }
+
+    private void RememberPreviewWidth()
+    {
+        _previewWidth = new GridLength(PreviewColumn.ActualWidth);
+        App.Settings.SearchPreviewWidth = PreviewColumn.ActualWidth;
+        App.Settings.Save();
+    }
 
     private SearchViewModel? ViewModel => DataContext as SearchViewModel;
 

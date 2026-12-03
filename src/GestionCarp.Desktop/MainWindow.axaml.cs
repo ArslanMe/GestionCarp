@@ -21,11 +21,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _viewModel;
-        if (App.Settings.WindowWidth is double w && App.Settings.WindowHeight is double h && w > 600 && h > 400)
-        {
-            Width = w;
-            Height = h;
-        }
+        RestoreBounds();
         KeyDown += OnKeyDown;
         Closing += OnClosing;
         DesktopIntegration.IsPaused = () => _viewModel.Watch.IsPaused;
@@ -73,6 +69,8 @@ public partial class MainWindow : Window
                 await DesktopIndex.StartAsync();
                 _viewModel.Search.Query = args[search + 1];
             }
+            int order = Array.IndexOf(args, "--ordenar");
+            if (order >= 0 && order + 1 < args.Length) _viewModel.Search.SortCommand.Execute(args[order + 1]);
             int panel = Array.IndexOf(args, "--panel");
             if (panel >= 0 && panel + 1 < args.Length && int.TryParse(args[panel + 1], out int p)) ExplorerTab.ShowPanel(p);
             await Task.Delay(1500);
@@ -122,10 +120,42 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Tamaño, posición y si estaba maximizada, como se dejó (si la posición sigue dentro de una pantalla).</summary>
+    private void RestoreBounds()
+    {
+        var s = App.Settings;
+        if (s.WindowWidth is double w && s.WindowHeight is double h && w > 600 && h > 400)
+        {
+            Width = w;
+            Height = h;
+        }
+        if (s.WindowX is int x && s.WindowY is int y)
+        {
+            Opened += (_, _) =>
+            {
+                var point = new Avalonia.PixelPoint(x, y);
+                // Solo si la esquina queda en alguna pantalla (pudo desconectarse un monitor).
+                if (Screens.All.Any(sc => sc.WorkingArea.Contains(point + new Avalonia.PixelPoint(40, 40))))
+                    Position = point;
+            };
+            WindowStartupLocation = WindowStartupLocation.Manual;
+        }
+        if (s.WindowMaximized) WindowState = WindowState.Maximized;
+    }
+
     public void SaveState()
     {
-        App.Settings.WindowWidth = Width;
-        App.Settings.WindowHeight = Height;
-        App.Settings.Save();
+        var s = App.Settings;
+        s.WindowMaximized = WindowState == WindowState.Maximized;
+        // El tamaño y la posición «normales» (no los de maximizada ni minimizada).
+        if (WindowState == WindowState.Normal)
+        {
+            s.WindowWidth = Width;
+            s.WindowHeight = Height;
+            s.WindowX = Position.X;
+            s.WindowY = Position.Y;
+        }
+        SearchTab.SaveLayout();
+        s.Save();
     }
 }

@@ -132,6 +132,10 @@ public sealed class DesktopSettings
     public bool AutoSnapshots { get; set; } = true;
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
+    public int? WindowX { get; set; }
+    public int? WindowY { get; set; }
+    public bool WindowMaximized { get; set; }
+    public double SearchPreviewWidth { get; set; } = 340;
 
     public static DesktopSettings Load()
     {

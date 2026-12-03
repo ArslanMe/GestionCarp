@@ -279,6 +279,8 @@ public sealed class SearchViewModel : ObservableObject
     private string _indexText = "";
     private CancellationTokenSource? _cts;
     private bool _wasBuilding;
+    private SearchSort _sort = SearchSort.Name;
+    private bool _descending;
     private string _lastQuery = "";
     private int[] _lastIds = Array.Empty<int>();
     private readonly DispatcherTimer _historyTimer = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -309,6 +311,7 @@ public sealed class SearchViewModel : ObservableObject
             App.Settings.Save();
             OnPropertyChanged(nameof(Favorites));
         }, () => Query.Trim().Length > 0);
+        SortCommand = new RelayCommand(p => { if (p is string s && Enum.TryParse<SearchSort>(s, out var sort)) SortBy(sort); });
         ApplyCommand = new RelayCommand(p =>
         {
             if (p is FavoriteSearch f) Apply(f.Query, f.MatchPath);
@@ -324,6 +327,28 @@ public sealed class SearchViewModel : ObservableObject
     public ICommand ClearCommand { get; }
     public ICommand SaveFavoriteCommand { get; }
     public ICommand ApplyCommand { get; }
+    public ICommand SortCommand { get; }
+
+    // Cabeceras con una flecha en la columna por la que se ordena.
+    public string NameHeader => Header(L.T("xl_name"), SearchSort.Name);
+    public string PathHeader => Header(L.T("xl_path"), SearchSort.Path);
+    public string SizeHeader => Header(L.T("xl_size"), SearchSort.Size);
+    public string ModifiedHeader => Header(L.T("xl_modified"), SearchSort.Modified);
+
+    private string Header(string text, SearchSort sort) => _sort == sort ? text + (_descending ? " ▼" : " ▲") : text;
+
+    /// <summary>Ordenar por una columna; pulsarla otra vez invierte el orden (tamaño y fecha empiezan por lo mayor).</summary>
+    public void SortBy(SearchSort sort)
+    {
+        _descending = _sort == sort ? !_descending : sort is SearchSort.Size or SearchSort.Modified;
+        _sort = sort;
+        _lastIds = Array.Empty<int>();
+        OnPropertyChanged(nameof(NameHeader));
+        OnPropertyChanged(nameof(PathHeader));
+        OnPropertyChanged(nameof(SizeHeader));
+        OnPropertyChanged(nameof(ModifiedHeader));
+        Run(false);
+    }
 
     public IReadOnlyList<FavoriteSearch> Favorites => App.Settings.SearchFavorites ?? SavedSearches.Defaults(L.T);
     public IReadOnlyList<string> History => App.Settings.SearchHistory ?? new List<string>();
@@ -414,8 +439,16 @@ public sealed class SearchViewModel : ObservableObject
         var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath, providers: Documents.Providers);
         bool refine = incremental && !MatchPath && SearchQuery.IsRefinement(_lastQuery, text) && _lastIds.Length > 0;
         var previous = _lastIds;
+        var sort = _sort;
+        bool descending = _descending;
         var watch = Stopwatch.StartNew();
-        Task.Run(() => refine ? index.SearchWithin(previous, query, cts.Token) : index.Search(query, cts.Token), cts.Token)
+        Task.Run(() =>
+            {
+                // Al seguir escribiendo se filtra lo anterior, que ya está en el orden elegido.
+                if (refine) return index.SearchWithin(previous, query, cts.Token);
+                var ids = index.Search(query, cts.Token);
+                return sort != SearchSort.Name || descending ? index.Sort(ids, sort, descending) : ids;
+            }, cts.Token)
             .ContinueWith(task =>
             {
                 if (cts.IsCancellationRequested || task.IsCanceled || task.IsFaulted) return;
@@ -452,6 +485,10 @@ public sealed class SearchViewModel : ObservableObject
     public void OnLanguageChanged()
     {
         UpdateIndexText();
+        OnPropertyChanged(nameof(NameHeader));
+        OnPropertyChanged(nameof(PathHeader));
+        OnPropertyChanged(nameof(SizeHeader));
+        OnPropertyChanged(nameof(ModifiedHeader));
         OnPropertyChanged(nameof(Favorites));
     }
 }
