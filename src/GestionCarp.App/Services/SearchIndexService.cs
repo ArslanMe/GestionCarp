@@ -177,9 +177,54 @@ public static class SearchIndexService
             && Parts.ContainsKey(part.Root))
         {
             Use(part, cached);
+            // Al abrir solo se repasan las carpetas que cambiaron con la app cerrada o la unidad desconectada;
+            // el recorrido completo (que también ve los archivos editados por dentro) se hace cada pocos días.
+            if (DateTime.Now - cached.LastFullScan < FullScanEvery)
+            {
+                await RefreshAsync(part, cached);
+                return;
+            }
         }
-        // Siempre se actualiza (los cambios hechos con la unidad desconectada o la app cerrada no se vieron).
         await BuildAsync(part);
+    }
+
+    /// <summary>Cada cuánto se recorre toda la unidad.</summary>
+    public static readonly TimeSpan FullScanEvery = TimeSpan.FromDays(3);
+
+    private static async Task RefreshAsync(Part part, FileIndex index)
+    {
+        Interlocked.Increment(ref _pendingBuilds);
+        Changed?.Invoke(null, EventArgs.Empty);
+        await BuildLock.WaitAsync(); // de una en una, para no saturar los discos
+        try
+        {
+            if (!Parts.ContainsKey(part.Root) || !ReferenceEquals(part.Index, index)) return;
+            BuildingRoot = part.Root;
+            BuildProgress = 0;
+            var excludes = Excludes.ToList();
+            var progress = new Progress<IndexProgress>(p =>
+            {
+                BuildProgress = p.Items;
+                Changed?.Invoke(null, EventArgs.Empty);
+            });
+            var result = await Task.Factory.StartNew(() =>
+            {
+                Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+                return index.Refresh(excludes, includeHidden: true, progress);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            if (result.HasChanges) await Task.Run(() => SafeSave(index, part.CachePath));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Unidad retirada a mitad: se ignora, el siguiente repaso la quitará.
+        }
+        finally
+        {
+            BuildingRoot = null;
+            BuildLock.Release();
+            Interlocked.Decrement(ref _pendingBuilds);
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
     }
 
     private static async Task BuildAsync(Part part)
@@ -236,10 +281,11 @@ public static class SearchIndexService
         };
         part.Watcher.Overflowed += (_, _) => Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            // Con mucha actividad en el disco se pierden avisos a menudo: se vuelve a indexar como mucho cada 10 minutos.
-            if (DateTime.Now - part.LastOverflowBuild < TimeSpan.FromMinutes(10)) { part.Dirty = true; return; }
+            // Se perdieron avisos (mucha actividad en el disco): basta un repaso rápido de las carpetas que
+            // cambiaron, como mucho uno por minuto, en vez de recorrer toda la unidad.
+            if (DateTime.Now - part.LastOverflowBuild < TimeSpan.FromMinutes(1)) { part.Dirty = true; return; }
             part.LastOverflowBuild = DateTime.Now;
-            _ = BuildAsync(part);
+            if (part.Index is { } current) _ = RefreshAsync(part, current);
         });
         UpdateSnapshot();
     }

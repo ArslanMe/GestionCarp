@@ -52,7 +52,11 @@ public sealed class IndexWatcher : IDisposable
                     else if (oldIgnored) _pending.Enqueue((WatcherChangeTypes.Created, e.FullPath, null));
                     else _pending.Enqueue((WatcherChangeTypes.Renamed, e.FullPath, e.OldFullPath));
                 };
-                watcher.Error += (_, _) => Overflowed?.Invoke(this, EventArgs.Empty);
+                watcher.Error += (_, e) =>
+                {
+                    if (IsWatchLimit(e.GetException())) OnLimitReached();
+                    else Overflowed?.Invoke(this, EventArgs.Empty);
+                };
                 watcher.EnableRaisingEvents = true;
                 _watchers.Add(watcher);
             }
@@ -88,6 +92,42 @@ public sealed class IndexWatcher : IDisposable
 
     /// <summary>Se perdieron avisos: conviene volver a indexar.</summary>
     public event EventHandler? Overflowed;
+
+    /// <summary>
+    /// Linux no deja vigilar tantas carpetas (límite de inotify). La vigilancia se apaga para no dejar sin avisos
+    /// a otros programas (editores, sincronizadores…): hay que repasar el índice de vez en cuando.
+    /// </summary>
+    public event EventHandler? LimitReached;
+
+    public bool IsLimited { get; private set; }
+
+    private void OnLimitReached()
+    {
+        if (IsLimited) return;
+        IsLimited = true;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            foreach (var w in _watchers.ToList()) w.Dispose();
+            LimitReached?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    private static bool IsWatchLimit(Exception? ex)
+        => ex is IOException && ex.Message.Contains("inotify", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Cuántas carpetas deja vigilar Linux a cada usuario (null en otros sistemas o si no se sabe).</summary>
+    public static int? LinuxWatchLimit()
+    {
+        if (!OperatingSystem.IsLinux()) return null;
+        try { return int.TryParse(File.ReadAllText("/proc/sys/fs/inotify/max_user_watches").Trim(), out int n) ? n : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>
+    /// ¿Conviene vigilar estas carpetas? En Linux cada carpeta gasta un aviso del límite, que comparten todos los
+    /// programas: si se usaría más del 60 %, mejor no vigilar y repasar de vez en cuando.
+    /// </summary>
+    public static bool FitsWatchLimit(int folders) => LinuxWatchLimit() is not { } limit || folders <= limit * 0.6;
 
     private void Flush()
     {

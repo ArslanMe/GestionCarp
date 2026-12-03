@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -38,13 +39,26 @@ public partial class SearchView : UserControl
         }
         else
         {
-            if (PreviewColumn.ActualWidth > 0) _previewWidth = new GridLength(PreviewColumn.ActualWidth);
+            if (PreviewColumn.ActualWidth > 0) RememberPreviewWidth();
             PreviewColumn.MinWidth = 0;
             PreviewColumn.Width = new GridLength(0);
         }
     }
 
-    private GridLength _previewWidth = new(360);
+    private GridLength _previewWidth = new(Math.Clamp(App.Settings.SearchPreviewWidth, 260, 1200));
+
+    /// <summary>Al soltar el separador, el ancho se guarda para la próxima vez.</summary>
+    private void OnPreviewSplitterDragged(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (PreviewColumn.ActualWidth > 0) RememberPreviewWidth();
+    }
+
+    private void RememberPreviewWidth()
+    {
+        _previewWidth = new GridLength(PreviewColumn.ActualWidth);
+        App.Settings.SearchPreviewWidth = PreviewColumn.ActualWidth;
+        App.Settings.Save();
+    }
 
     private SearchViewModel? ViewModel => DataContext as SearchViewModel;
 
@@ -214,6 +228,37 @@ public partial class SearchView : UserControl
         vm.SortBy(sort);
         foreach (var column in ResultsGrid.Columns) column.SortDirection = null;
         e.Column.SortDirection = vm.Descending ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
+    }
+
+    /// <summary>
+    /// Clic derecho: el menú actúa sobre la fila pulsada. Si ya estaba entre las seleccionadas se respeta la
+    /// selección (para abrir o copiar varias); si no, se selecciona solo esa.
+    /// </summary>
+    private void OnGridRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var row = FindRow(e.OriginalSource as DependencyObject);
+        if (row is null) return;
+        if (!row.IsSelected)
+        {
+            ResultsGrid.SelectedItems.Clear();
+            row.IsSelected = true;
+        }
+        row.Focus();
+    }
+
+    /// <summary>Sin ninguna fila (clic en una zona vacía) no se abre el menú.</summary>
+    private void OnGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (ResultsGrid.SelectedItems.Count == 0) e.Handled = true;
+    }
+
+    private static DataGridRow? FindRow(DependencyObject? source)
+    {
+        while (source is not null and not DataGridRow)
+            source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        return source as DataGridRow;
     }
 
     private void OnMenuOpen(object sender, RoutedEventArgs e) => ExecuteOnSelection(ViewModel?.OpenCommand);

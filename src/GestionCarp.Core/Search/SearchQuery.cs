@@ -283,18 +283,24 @@ public sealed class SearchQuery
     private sealed class SetTerm : Term
     {
         private readonly Lazy<IReadOnlySet<string>?> _set;
+        private readonly Lazy<HashSet<string>> _names;
         private readonly bool _filesOnly;
 
         public SetTerm(Func<IReadOnlySet<string>?> compute, bool filesOnly)
         {
             _set = new Lazy<IReadOnlySet<string>?>(compute, LazyThreadSafetyMode.ExecutionAndPublication);
+            // Los nombres sueltos sirven de filtro rápido: así solo se arma la ruta completa de los que pueden coincidir.
+            _names = new Lazy<HashSet<string>>(() => (_set.Value ?? new HashSet<string>())
+                .Select(path => path[(path.LastIndexOf('\\') + 1)..]).ToHashSet(StringComparer.Ordinal),
+                LazyThreadSafetyMode.ExecutionAndPublication);
             _filesOnly = filesOnly;
         }
 
         public override bool UsesPath => true;
 
         protected override bool Matches(ISearchCandidate item)
-            => !(_filesOnly && item.IsDirectory) && _set.Value is { Count: > 0 } set && set.Contains(item.NormalizedPath);
+            => !(_filesOnly && item.IsDirectory) && _set.Value is { Count: > 0 } set
+               && _names.Value.Contains(item.NormalizedName) && set.Contains(item.NormalizedPath);
     }
 
     private enum DocumentField { Any, Title, Author }

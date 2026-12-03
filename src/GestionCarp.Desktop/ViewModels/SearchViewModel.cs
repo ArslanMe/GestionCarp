@@ -68,11 +68,45 @@ public static class DesktopIndex
         if (cached is not null)
         {
             await UseAsync(cached);
-            _ = RebuildAsync(); // se refresca en segundo plano (pudo cambiar con la app cerrada)
+            // Al abrir solo se repasan las carpetas que cambiaron; el recorrido completo, cada pocos días
+            // (o si cambiaron los discos montados).
+            bool sameRoots = cached.Roots.ToHashSet().SetEquals(Roots());
+            if (sameRoots && DateTime.Now - cached.LastFullScan < FullScanEvery) _ = RefreshAsync(cached);
+            else _ = RebuildAsync();
         }
         else
         {
             await RebuildAsync();
+        }
+    }
+
+    /// <summary>Cada cuánto se recorre todo (para ver los archivos editados por dentro con la app cerrada).</summary>
+    public static readonly TimeSpan FullScanEvery = TimeSpan.FromDays(3);
+
+    /// <summary>Repaso rápido: solo las carpetas que cambiaron desde la última vez.</summary>
+    private static async Task RefreshAsync(FileIndex index)
+    {
+        if (_building) return;
+        _building = true;
+        Changed?.Invoke();
+        try
+        {
+            var progress = new Progress<IndexProgress>(p => { Progress = p.Items; Changed?.Invoke(); });
+            var result = await Task.Factory.StartNew(() =>
+            {
+                Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+                return index.Refresh(Excludes(), includeHidden: false, progress);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            if (result.HasChanges)
+                await Task.Run(() => { try { index.Save(CachePath); } catch (IOException) { } catch (UnauthorizedAccessException) { } });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        finally
+        {
+            _building = false;
+            Changed?.Invoke();
         }
     }
 
@@ -106,15 +140,53 @@ public static class DesktopIndex
         Index = index;
         Changed?.Invoke();
         // En Linux, vigilar toda la carpeta personal recorre cada subcarpeta: se hace fuera de la ventana.
-        var watcher = await Task.Run(() =>
+        // Si son demasiadas para el límite del sistema, no se vigilan (dejaría sin avisos a otros programas).
+        var (watcher, limited) = await Task.Run(() =>
         {
-            try { return new IndexWatcher(index, Excludes(), skipHidden: true); }
-            catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { return null; }
+            if (!IndexWatcher.FitsWatchLimit(index.FolderCount)) return ((IndexWatcher?)null, true);
+            try { return (new IndexWatcher(index, Excludes(), skipHidden: true), false); }
+            catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { return (null, false); }
         });
-        if (watcher is null) return;
-        if (!ReferenceEquals(Index, index)) { watcher.Dispose(); return; }
-        _watcher = watcher;
-        _watcher.Changed += (_, _) => Dispatcher.UIThread.Post(() => Changed?.Invoke());
+        if (!ReferenceEquals(Index, index)) { watcher?.Dispose(); return; }
+        if (watcher is not null)
+        {
+            _watcher = watcher;
+            watcher.Changed += (_, _) => Dispatcher.UIThread.Post(() => Changed?.Invoke());
+            watcher.Overflowed += (_, _) => Dispatcher.UIThread.Post(QuickRefresh);
+            watcher.LimitReached += (_, _) => Dispatcher.UIThread.Post(() => SetLimited(true));
+            limited |= watcher.IsLimited;
+        }
+        SetLimited(limited);
+    }
+
+    /// <summary>Linux no deja vigilar todas las carpetas: el índice se repasa cada 10 minutos.</summary>
+    public static bool IsLimited { get; private set; }
+
+    private static DispatcherTimer? _periodic;
+    private static DateTime _lastQuick;
+
+    private static void SetLimited(bool limited)
+    {
+        IsLimited = limited;
+        if (limited)
+        {
+            if (_periodic is null)
+            {
+                _periodic = new DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
+                _periodic.Tick += (_, _) => QuickRefresh();
+            }
+            _periodic.Start();
+        }
+        else _periodic?.Stop();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Repaso rápido (como mucho uno por minuto): si se perdieron avisos o no se puede vigilar.</summary>
+    private static void QuickRefresh()
+    {
+        if (Index is not { } index || _building || DateTime.Now - _lastQuick < TimeSpan.FromMinutes(1)) return;
+        _lastQuick = DateTime.Now;
+        _ = RefreshAsync(index);
     }
 }
 
@@ -207,6 +279,8 @@ public sealed class SearchViewModel : ObservableObject
     private string _indexText = "";
     private CancellationTokenSource? _cts;
     private bool _wasBuilding;
+    private SearchSort _sort = SearchSort.Name;
+    private bool _descending;
     private string _lastQuery = "";
     private int[] _lastIds = Array.Empty<int>();
     private readonly DispatcherTimer _historyTimer = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -224,8 +298,8 @@ public sealed class SearchViewModel : ObservableObject
         });
         _refresh.Tick += (_, _) => { _refresh.Stop(); _lastIds = Array.Empty<int>(); Run(false); };
         _historyTimer.Tick += (_, _) => { _historyTimer.Stop(); Remember(); };
-        OpenCommand = new RelayCommand(() => { if (Selected is { } r) { Remember(); Platform.Open(r.FullPath); } }, () => Selected is not null);
-        OpenFolderCommand = new RelayCommand(() => { if (Selected is { } r) { Remember(); Platform.ShowInFolder(r.FullPath); } }, () => Selected is not null);
+        OpenCommand = new RelayCommand(() => { if (Selected is { } r) Open(r); }, () => Selected is not null);
+        OpenFolderCommand = new RelayCommand(() => { if (Selected is { } r) ShowInFolder(r); }, () => Selected is not null);
         CopyPathCommand = new RelayCommand(async () => { if (Selected is { } r) await Dialogs.CopyTextAsync(r.FullPath); }, () => Selected is not null);
         ReindexCommand = new RelayCommand(() => _ = DesktopIndex.RebuildAsync(), () => !DesktopIndex.IsBuilding);
         ClearCommand = new RelayCommand(() => Query = "");
@@ -237,6 +311,7 @@ public sealed class SearchViewModel : ObservableObject
             App.Settings.Save();
             OnPropertyChanged(nameof(Favorites));
         }, () => Query.Trim().Length > 0);
+        SortCommand = new RelayCommand(p => { if (p is string s && Enum.TryParse<SearchSort>(s, out var sort)) SortBy(sort); });
         ApplyCommand = new RelayCommand(p =>
         {
             if (p is FavoriteSearch f) Apply(f.Query, f.MatchPath);
@@ -252,6 +327,28 @@ public sealed class SearchViewModel : ObservableObject
     public ICommand ClearCommand { get; }
     public ICommand SaveFavoriteCommand { get; }
     public ICommand ApplyCommand { get; }
+    public ICommand SortCommand { get; }
+
+    // Cabeceras con una flecha en la columna por la que se ordena.
+    public string NameHeader => Header(L.T("xl_name"), SearchSort.Name);
+    public string PathHeader => Header(L.T("xl_path"), SearchSort.Path);
+    public string SizeHeader => Header(L.T("xl_size"), SearchSort.Size);
+    public string ModifiedHeader => Header(L.T("xl_modified"), SearchSort.Modified);
+
+    private string Header(string text, SearchSort sort) => _sort == sort ? text + (_descending ? " ▼" : " ▲") : text;
+
+    /// <summary>Ordenar por una columna; pulsarla otra vez invierte el orden (tamaño y fecha empiezan por lo mayor).</summary>
+    public void SortBy(SearchSort sort)
+    {
+        _descending = _sort == sort ? !_descending : sort is SearchSort.Size or SearchSort.Modified;
+        _sort = sort;
+        _lastIds = Array.Empty<int>();
+        OnPropertyChanged(nameof(NameHeader));
+        OnPropertyChanged(nameof(PathHeader));
+        OnPropertyChanged(nameof(SizeHeader));
+        OnPropertyChanged(nameof(ModifiedHeader));
+        Run(false);
+    }
 
     public IReadOnlyList<FavoriteSearch> Favorites => App.Settings.SearchFavorites ?? SavedSearches.Defaults(L.T);
     public IReadOnlyList<string> History => App.Settings.SearchHistory ?? new List<string>();
@@ -274,6 +371,9 @@ public sealed class SearchViewModel : ObservableObject
     public ResultRow? Selected { get => _selected; set { if (SetProperty(ref _selected, value)) RelayCommand.RefreshAll(); } }
     public string ResultText { get => _resultText; private set => SetProperty(ref _resultText, value); }
     public string IndexText { get => _indexText; private set => SetProperty(ref _indexText, value); }
+
+    private string? _indexTip;
+    public string? IndexTip { get => _indexTip; private set => SetProperty(ref _indexTip, value); }
     public bool HasIndex => DesktopIndex.Index is not null;
 
     /// <summary>Panel de vista previa a la derecha (Alt+P).</summary>
@@ -298,6 +398,18 @@ public sealed class SearchViewModel : ObservableObject
             _ = Documents.SetOcrAsync(value);
             OnPropertyChanged();
         }
+    }
+
+    public void Open(ResultRow row)
+    {
+        Remember();
+        Platform.Open(row.FullPath);
+    }
+
+    public void ShowInFolder(ResultRow row)
+    {
+        Remember();
+        Platform.ShowInFolder(row.FullPath);
     }
 
     public void Apply(string query, bool? matchPath = null)
@@ -327,8 +439,16 @@ public sealed class SearchViewModel : ObservableObject
         var query = SearchQuery.Parse(text, ignoreAccents: true, matchPath: MatchPath, providers: Documents.Providers);
         bool refine = incremental && !MatchPath && SearchQuery.IsRefinement(_lastQuery, text) && _lastIds.Length > 0;
         var previous = _lastIds;
+        var sort = _sort;
+        bool descending = _descending;
         var watch = Stopwatch.StartNew();
-        Task.Run(() => refine ? index.SearchWithin(previous, query, cts.Token) : index.Search(query, cts.Token), cts.Token)
+        Task.Run(() =>
+            {
+                // Al seguir escribiendo se filtra lo anterior, que ya está en el orden elegido.
+                if (refine) return index.SearchWithin(previous, query, cts.Token);
+                var ids = index.Search(query, cts.Token);
+                return sort != SearchSort.Name || descending ? index.Sort(ids, sort, descending) : ids;
+            }, cts.Token)
             .ContinueWith(task =>
             {
                 if (cts.IsCancellationRequested || task.IsCanceled || task.IsFaulted) return;
@@ -352,6 +472,8 @@ public sealed class SearchViewModel : ObservableObject
         if (Documents.IsUpdating && index is not null)
             IndexText += " · " + (Documents.Progress.Total > 0 ? L.F("search_content_reading", Documents.Progress.Done, Documents.Progress.Total) : L.T("search_docs_checking"));
         else if (Documents.Content.Count > 0) IndexText += " · " + L.F("search_content_count", Documents.Content.WithText);
+        if (DesktopIndex.IsLimited) IndexText += " · ⚠ " + L.T("dsearch_watch_limited");
+        IndexTip = DesktopIndex.IsLimited ? L.T("dsearch_watch_limited_tip") : null;
         OnPropertyChanged(nameof(HasIndex));
         if (_wasBuilding != DesktopIndex.IsBuilding)
         {
@@ -363,6 +485,10 @@ public sealed class SearchViewModel : ObservableObject
     public void OnLanguageChanged()
     {
         UpdateIndexText();
+        OnPropertyChanged(nameof(NameHeader));
+        OnPropertyChanged(nameof(PathHeader));
+        OnPropertyChanged(nameof(SizeHeader));
+        OnPropertyChanged(nameof(ModifiedHeader));
         OnPropertyChanged(nameof(Favorites));
     }
 }

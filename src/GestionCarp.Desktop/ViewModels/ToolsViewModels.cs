@@ -419,7 +419,11 @@ public sealed class DuplicatesViewModel : ToolViewModel
             Summary = p.Total > 0 ? L.F("dup_hashing", p.Done, p.Total) : L.F("dup_scanning_n", p.Done));
         try
         {
-            var groups = await Task.Run(() => DuplicateFinder.Find(Folders.ToList(), new DuplicateOptions { MinSize = Math.Max(1, MinSizeKb * 1024) }, progress, token), token);
+            var groups = await Task.Run(() => DuplicateFinder.Find(Folders.ToList(), new DuplicateOptions
+            {
+                MinSize = Math.Max(1, MinSizeKb * 1024),
+                HashCachePath = System.IO.Path.Combine(DesktopSettings.Folder, "indices", "huellas.bin"),
+            }, progress, token), token);
             var rows = new List<DuplicateRow>();
             int n = 0;
             foreach (var g in groups.OrderByDescending(g => g.WastedBytes))

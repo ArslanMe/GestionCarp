@@ -82,7 +82,7 @@
                 <ColumnDefinition x:Name="PreviewSplitColumn" Width="0"/>
                 <ColumnDefinition x:Name="PreviewColumn" Width="0"/>
             </Grid.ColumnDefinitions>
-            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent"
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Stretch" Background="Transparent" DragCompleted="OnPreviewSplitterDragged"
                           Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}"/>
             <Border Grid.Column="2" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
                     CornerRadius="10" Padding="10" Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}">
@@ -94,7 +94,8 @@
                       EnableRowVirtualization="True" EnableColumnVirtualization="True"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.ScrollUnit="Item" ScrollViewer.CanContentScroll="True"
-                      RowHeight="26" MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnGridKeyDown">
+                      RowHeight="26" MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnGridKeyDown"
+                      PreviewMouseRightButtonDown="OnGridRightButtonDown" ContextMenuOpening="OnGridContextMenuOpening">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="{l:Tr search_open}" InputGestureText="Enter" Click="OnMenuOpen"/>

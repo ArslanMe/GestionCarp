@@ -64,6 +64,9 @@ public sealed class AppSettings
     /// <summary>Mostrar el panel de vista previa en la pestaña Buscar.</summary>
     public bool SearchPreview { get; set; }
 
+    /// <summary>Ancho del panel de vista previa de Buscar.</summary>
+    public double SearchPreviewWidth { get; set; } = 360;
+
     /// <summary>Guardar una instantánea de la carpeta en cada análisis del Explorador.</summary>
     public bool AutoSnapshots { get; set; } = true;
 

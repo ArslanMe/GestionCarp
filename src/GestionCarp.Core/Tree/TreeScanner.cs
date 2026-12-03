@@ -8,6 +8,10 @@ public static class TreeScanner
 {
     private const int ProgressInterval = 250;
 
+    // Las subcarpetas se leen en paralelo (en SSD y discos de red es bastante más rápido). Sin pasarse:
+    // en discos mecánicos demasiados hilos a la vez provocan saltos del cabezal.
+    private static readonly int MaxParallel = Math.Clamp(Environment.ProcessorCount, 2, 8);
+
     public static TreeNode Scan(string rootPath, TreeScanOptions options,
         IProgress<int>? progress = null, CancellationToken cancellationToken = default)
     {
@@ -17,7 +21,14 @@ public static class TreeScanner
 
         var state = new ScanState(options, progress, cancellationToken);
         var node = CreateDirectoryNode(root, isRoot: true);
-        ScanDirectory(root, node, depth: 1, state);
+        try
+        {
+            ScanDirectory(root, node, depth: 1, state);
+        }
+        catch (AggregateException ex) when (ex.Flatten().InnerExceptions.All(e => e is OperationCanceledException))
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
         progress?.Report(state.Count);
         return node;
     }
@@ -59,6 +70,7 @@ public static class TreeScanner
 
         var directories = new List<TreeNode>();
         var files = new List<TreeNode>();
+        var toScan = new List<(DirectoryInfo Dir, TreeNode Node)>();
 
         foreach (var entry in entries)
         {
@@ -72,11 +84,7 @@ public static class TreeScanner
                 if (subDir.Attributes.HasFlag(FileAttributes.ReparsePoint))
                     child.IsTruncated = true;
                 else
-                    ScanDirectory(subDir, child, depth + 1, state);
-
-                node.Size += child.Size;
-                node.FileCount += child.FileCount;
-                node.FolderCount += child.FolderCount + 1;
+                    toScan.Add((subDir, child));
                 directories.Add(child);
             }
             else if (entry is FileInfo file)
@@ -100,6 +108,19 @@ public static class TreeScanner
             }
 
             state.Increment();
+        }
+
+        if (toScan.Count == 1) ScanDirectory(toScan[0].Dir, toScan[0].Node, depth + 1, state);
+        else if (toScan.Count > 1)
+        {
+            Parallel.ForEach(toScan, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel, CancellationToken = state.Token },
+                item => ScanDirectory(item.Dir, item.Node, depth + 1, state));
+        }
+        foreach (var child in directories)
+        {
+            node.Size += child.Size;
+            node.FileCount += child.FileCount;
+            node.FolderCount += child.FolderCount + 1;
         }
 
         directories.Sort((a, b) => NaturalStringComparer.Instance.Compare(a.Name, b.Name));
@@ -143,12 +164,13 @@ public static class TreeScanner
         public CancellationToken Token { get; }
         public List<WildcardPattern> Exclude { get; }
         public List<WildcardPattern> Include { get; }
-        public int Count { get; private set; }
+        private int _count;
+        public int Count => Volatile.Read(ref _count);
 
         public void Increment()
         {
-            Count++;
-            if (Count % ProgressInterval == 0) Progress?.Report(Count);
+            int count = Interlocked.Increment(ref _count);
+            if (count % ProgressInterval == 0) Progress?.Report(count);
         }
     }
 }

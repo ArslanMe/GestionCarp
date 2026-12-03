@@ -52,19 +52,30 @@
             <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_ocr_opt}" IsChecked="{Binding SearchOcr}" ToolTip.Tip="{l:Tr dsearch_ocr_tip}" Margin="0,0,10,0" IsEnabled="{Binding SearchContent}"/>
             <CheckBox DockPanel.Dock="Right" Content="{l:Tr search_content_opt}" IsChecked="{Binding SearchContent}" ToolTip.Tip="{l:Tr search_content_opt_tip}" Margin="0,0,10,0"/>
             <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding IndexText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding IndexText}" Classes="hint" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding IndexTip}"/>
         </DockPanel>
 
-        <Border DockPanel.Dock="Right" Classes="card" Width="340" Margin="8,0,0,0" IsVisible="{Binding ShowPreview}">
+        <!-- Resultados | separador que se arrastra | vista previa (su ancho se recuerda) -->
+        <Grid x:Name="Body" ColumnDefinitions="*,8,340">
+        <Border Grid.Column="2" Classes="card" IsVisible="{Binding ShowPreview}">
             <c:PreviewPane FilePath="{Binding Selected.FullPath}"/>
         </Border>
+        <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Background="Transparent" ResizeDirection="Columns" IsVisible="{Binding ShowPreview}"/>
         <Border Classes="card" Padding="4">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="2*,3*,95,140" Margin="12,4,12,4">
-                    <TextBlock Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_name}"/>
-                    <TextBlock Grid.Column="1" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_path}"/>
-                    <TextBlock Grid.Column="2" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_size}" HorizontalAlignment="Right" Margin="0,0,10,0"/>
-                    <TextBlock Grid.Column="3" Classes="hint" FontWeight="SemiBold" Text="{l:Tr xl_modified}"/>
+                    <Button Classes="header" Command="{Binding SortCommand}" CommandParameter="Name">
+                        <TextBlock Classes="hint" FontWeight="SemiBold" Text="{Binding NameHeader}"/>
+                    </Button>
+                    <Button Grid.Column="1" Classes="header" Command="{Binding SortCommand}" CommandParameter="Path" Margin="8,0,0,0">
+                        <TextBlock Classes="hint" FontWeight="SemiBold" Text="{Binding PathHeader}"/>
+                    </Button>
+                    <Button Grid.Column="2" Classes="header" Command="{Binding SortCommand}" CommandParameter="Size" HorizontalContentAlignment="Right">
+                        <TextBlock Classes="hint" FontWeight="SemiBold" Text="{Binding SizeHeader}" Margin="0,0,10,0"/>
+                    </Button>
+                    <Button Grid.Column="3" Classes="header" Command="{Binding SortCommand}" CommandParameter="Modified">
+                        <TextBlock Classes="hint" FontWeight="SemiBold" Text="{Binding ModifiedHeader}"/>
+                    </Button>
                 </Grid>
                 <Grid>
                     <ListBox x:Name="Results" ContextRequested="OnResultsContext" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" DoubleTapped="OnDoubleTapped" KeyDown="OnResultsKeyDown">
@@ -104,5 +115,6 @@
                 </Grid>
             </DockPanel>
         </Border>
+        </Grid>
     </DockPanel>
 </UserControl>
