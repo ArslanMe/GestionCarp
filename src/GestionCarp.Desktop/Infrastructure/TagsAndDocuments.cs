@@ -79,6 +79,8 @@ public static class Documents
     private static readonly string CatalogPath = Path.Combine(DesktopSettings.Folder, "indices", "documentos.bin");
     private static readonly string ContentPath = Path.Combine(DesktopSettings.Folder, "indices", "contenido.bin");
     private static bool _started, _running, _again;
+    // Los cambios en disco se agrupan: los documentos se repasan como mucho cada 20 segundos.
+    private static readonly DispatcherTimer Debounce = new() { Interval = TimeSpan.FromSeconds(20) };
 
     public static DocumentCatalog Catalog { get; private set; } = new();
     public static ContentIndex Content { get; private set; } = new();
@@ -97,8 +99,12 @@ public static class Documents
         if (OcrEnabled) TextExtractor.OcrFallback = OcrService.Recognize;
         Catalog = await Task.Run(() => DocumentCatalog.Load(CatalogPath));
         if (App.Settings.SearchContent) Content = await Task.Run(() => ContentIndex.Load(ContentPath));
-        ViewModels.DesktopIndex.Changed += () => Dispatcher.UIThread.Post(() => { if (!ViewModels.DesktopIndex.IsBuilding) _ = UpdateAsync(); });
-        await UpdateAsync();
+        Debounce.Tick += (_, _) => { Debounce.Stop(); _ = UpdateAsync(); };
+        ViewModels.DesktopIndex.Changed += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (!ViewModels.DesktopIndex.IsBuilding) { Debounce.Stop(); Debounce.Start(); }
+        });
+        if (!ViewModels.DesktopIndex.IsBuilding) await UpdateAsync();
     }
 
     public static async Task SetContentAsync(bool enabled)
@@ -128,7 +134,15 @@ public static class Documents
         Changed?.Invoke();
         try
         {
-            var progress = new Progress<(int Done, int Total)>(p => { Progress = p; Changed?.Invoke(); });
+            // El progreso se muestra como mucho 4 veces por segundo (no una vez por documento).
+            var shown = System.Diagnostics.Stopwatch.StartNew();
+            var progress = new Progress<(int Done, int Total)>(p =>
+            {
+                Progress = p;
+                if (p.Done < p.Total && shown.ElapsedMilliseconds < 250) return;
+                shown.Restart();
+                Changed?.Invoke();
+            });
             var catalog = Catalog;
             if (await Task.Run(() => catalog.Update(Find(index, DocumentCatalog.Extensions, ""), progress, CancellationToken.None)) > 0)
                 await Task.Run(() => Save(() => catalog.Save(CatalogPath)));

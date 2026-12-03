@@ -67,7 +67,7 @@ public static class DesktopIndex
         var cached = await Task.Run(() => FileIndex.Load(CachePath));
         if (cached is not null)
         {
-            Use(cached);
+            await UseAsync(cached);
             _ = RebuildAsync(); // se refresca en segundo plano (pudo cambiar con la app cerrada)
         }
         else
@@ -84,8 +84,12 @@ public static class DesktopIndex
         try
         {
             var progress = new Progress<IndexProgress>(p => { Progress = p.Items; Changed?.Invoke(); });
-            var index = await Task.Run(() => FileIndex.Build(Roots(), Excludes(), includeHidden: false, ignoreAccents: true, progress));
-            Use(index);
+            var index = await Task.Factory.StartNew(() =>
+            {
+                Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; // que no entorpezca el uso del equipo
+                return FileIndex.Build(Roots(), Excludes(), includeHidden: false, ignoreAccents: true, progress);
+            }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            await UseAsync(index);
             await Task.Run(() => { try { index.Save(CachePath); } catch (IOException) { } catch (UnauthorizedAccessException) { } });
         }
         finally
@@ -95,20 +99,22 @@ public static class DesktopIndex
         }
     }
 
-    private static void Use(FileIndex index)
+    private static async Task UseAsync(FileIndex index)
     {
         _watcher?.Dispose();
+        _watcher = null;
         Index = index;
-        try
-        {
-            _watcher = new IndexWatcher(index);
-            _watcher.Changed += (_, _) => Dispatcher.UIThread.Post(() => Changed?.Invoke());
-        }
-        catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException)
-        {
-            _watcher = null;
-        }
         Changed?.Invoke();
+        // En Linux, vigilar toda la carpeta personal recorre cada subcarpeta: se hace fuera de la ventana.
+        var watcher = await Task.Run(() =>
+        {
+            try { return new IndexWatcher(index, Excludes(), skipHidden: true); }
+            catch (Exception ex) when (ex is IOException or PlatformNotSupportedException or UnauthorizedAccessException) { return null; }
+        });
+        if (watcher is null) return;
+        if (!ReferenceEquals(Index, index)) { watcher.Dispose(); return; }
+        _watcher = watcher;
+        _watcher.Changed += (_, _) => Dispatcher.UIThread.Post(() => Changed?.Invoke());
     }
 }
 
@@ -200,6 +206,7 @@ public sealed class SearchViewModel : ObservableObject
     private string _resultText = "";
     private string _indexText = "";
     private CancellationTokenSource? _cts;
+    private bool _wasBuilding;
     private string _lastQuery = "";
     private int[] _lastIds = Array.Empty<int>();
     private readonly DispatcherTimer _historyTimer = new() { Interval = TimeSpan.FromSeconds(2) };
@@ -346,7 +353,11 @@ public sealed class SearchViewModel : ObservableObject
             IndexText += " · " + (Documents.Progress.Total > 0 ? L.F("search_content_reading", Documents.Progress.Done, Documents.Progress.Total) : L.T("search_docs_checking"));
         else if (Documents.Content.Count > 0) IndexText += " · " + L.F("search_content_count", Documents.Content.WithText);
         OnPropertyChanged(nameof(HasIndex));
-        RelayCommand.RefreshAll();
+        if (_wasBuilding != DesktopIndex.IsBuilding)
+        {
+            _wasBuilding = DesktopIndex.IsBuilding;
+            RelayCommand.RefreshAll(); // solo cuando cambia (habilita «Reindexar»)
+        }
     }
 
     public void OnLanguageChanged()

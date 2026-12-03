@@ -26,7 +26,8 @@ public sealed class ContentIndex : IContentLookup
     public int Count { get { lock (_lock) return _byKey.Count; } }
 
     /// <summary>Documentos de los que se sacó algo de texto.</summary>
-    public int WithText { get { lock (_lock) return _byKey.Values.Count(id => _docs[id]!.Words.Length > 0); } }
+    public int WithText => Volatile.Read(ref _withText);
+    private int _withText;
 
     private static string Key(string path) => SearchQuery.Normalize(path).Replace('/', '\\');
 
@@ -117,6 +118,7 @@ public sealed class ContentIndex : IContentLookup
     private void Remove(string key)
     {
         if (!_byKey.Remove(key, out int id)) return;
+        if (_docs[id]!.Words.Length > 0) _withText--;
         _docs[id] = null; // las listas de cada palabra se limpian al guardar y volver a cargar
     }
 
@@ -138,6 +140,7 @@ public sealed class ContentIndex : IContentLookup
             ids.Add(w);
         }
         _docs.Add(new Doc(path, key, size, modified, ids.ToArray()));
+        if (ids.Count > 0) _withText++;
         _byKey[key] = docId;
     }
 

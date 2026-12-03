@@ -115,7 +115,15 @@ public static class DocumentIndexService
         try
         {
             var catalog = _catalog;
-            var progress = new Progress<(int Done, int Total)>(p => { Progress = p; Changed?.Invoke(null, EventArgs.Empty); });
+            // El progreso se muestra como mucho 4 veces por segundo (no una vez por documento).
+            var shown = System.Diagnostics.Stopwatch.StartNew();
+            var progress = new Progress<(int Done, int Total)>(p =>
+            {
+                Progress = p;
+                if (p.Done < p.Total && shown.ElapsedMilliseconds < 250) return;
+                shown.Restart();
+                Changed?.Invoke(null, EventArgs.Empty);
+            });
             int read = await Task.Run(() =>
             {
                 string extensions = string.Join(";", DocumentCatalog.Extensions.Select(e => e.TrimStart('.')));
