@@ -4,7 +4,7 @@ Aplicación de escritorio para Windows que sirve para **explorar carpetas, compa
 archivos por lotes**, con soporte especial para series: los subtítulos se renombran a la vez que los capítulos
 para que el reproductor los cargue solo.
 
-## Funciones (fase 1)
+## Funciones
 
 ### 🏠 Inicio
 - Panel al abrir la app: espacio de cada disco (aviso si queda poco), carpetas recientes, búsqueda rápida y favoritas,
