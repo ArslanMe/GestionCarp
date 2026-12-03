@@ -214,3 +214,39 @@ public class DuplicateCacheTests
         Assert.Equal(3, cache.Computed);
     }
 }
+
+[Collection("TextExtractor")]
+public class ContentCompactionTests
+{
+    [Fact]
+    public void RereadingDocumentsDoesNotLeaveGarbageAndSearchStillWorks()
+    {
+        using var t = new TempFolder();
+        var files = Enumerable.Range(0, 600)
+            .Select(i => t.File($"d{i}.txt", i % 2 == 0 ? $"contrato numero{i}" : $"factura numero{i}"))
+            .ToList();
+        List<(string, long, DateTime)> Snapshot(int seconds) => files.Select(f => (f, new FileInfo(f).Length, File.GetLastWriteTime(f).AddSeconds(seconds))).ToList();
+        var index = new ContentIndex();
+        index.Update(Snapshot(0));
+        index.Update(Snapshot(1)); // como si se hubieran editado todos
+
+        Assert.Equal(0, index.DeadDocuments);
+        Assert.Equal(600, index.Count);
+        Assert.Equal(600, index.WithText);
+        Assert.Equal(300, index.FindPaths("contrato").Count);
+        Assert.Equal(11, index.FindPaths("numero17").Count); // numero17 y numero170…179 (busca partes de palabra)
+    }
+
+    [Fact]
+    public void ContentSearchStillMatchesTheWholePath()
+    {
+        using var t = new TempFolder();
+        string a = t.File("uno/informe.txt", "alquiler del piso");
+        t.File("dos/informe.txt", "otra cosa");
+        var content = new ContentIndex();
+        content.Update(new[] { a, t.Combine("dos/informe.txt") }.Select(f => (f, new FileInfo(f).Length, File.GetLastWriteTime(f))).ToList());
+        var index = FileIndex.Build(new[] { t.Path });
+        var ids = index.Search(SearchQuery.Parse("contenido:alquiler", providers: new SearchProviders { Content = content }));
+        Assert.Equal(a, Assert.Single(ids.Select(id => index.Get(id).FullPath)));
+    }
+}

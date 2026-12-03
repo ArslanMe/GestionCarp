@@ -101,6 +101,7 @@ public sealed class ContentIndex : IContentLookup
             int n = Interlocked.Increment(ref done);
             if (n % 10 == 0 || n == pending.Count) progress?.Report((n, pending.Count));
         });
+        lock (_lock) CompactIfNeeded();
         return pending.Count;
     }
 
@@ -111,9 +112,33 @@ public sealed class ContentIndex : IContentLookup
         {
             var empty = _byKey.Where(p => _docs[p.Value]!.Words.Length == 0).Select(p => p.Key).ToList();
             foreach (var key in empty) Remove(key);
+            CompactIfNeeded();
             return empty.Count;
         }
     }
+
+    /// <summary>
+    /// Los documentos que se vuelven a leer o desaparecen dejan huecos (y palabras que ya nadie usa). Cuando los
+    /// huecos son muchos, se rehace todo con lo vivo para que la memoria no crezca sin parar.
+    /// </summary>
+    private void CompactIfNeeded()
+    {
+        int dead = _docs.Count - _byKey.Count;
+        if (dead < 500 || dead < _byKey.Count / 2) return;
+        var live = _docs.Where(d => d is not null).Select(d => (Doc: d!, Words: d!.Words.Select(w => _words[w]).ToArray())).ToList();
+        _vocabulary.Clear();
+        _words.Clear();
+        _postings.Clear();
+        _docs.Clear();
+        _byKey.Clear();
+        _withText = 0;
+        foreach (var (doc, words) in live) Add(doc.Path, doc.Key, doc.Size, doc.Modified, words);
+        _vocabulary.TrimExcess();
+        _byKey.TrimExcess();
+    }
+
+    /// <summary>Huecos que dejaron los documentos que se volvieron a leer o desaparecieron (para pruebas).</summary>
+    internal int DeadDocuments { get { lock (_lock) return _docs.Count - _byKey.Count; } }
 
     private void Remove(string key)
     {
