@@ -136,3 +136,33 @@ public class IndexRefreshTests
         finally { File.Delete(file); }
     }
 }
+
+public class ParallelScanTests
+{
+    [Fact]
+    public void ParallelScanKeepsTotalsAndOrder()
+    {
+        using var t = new TempFolder();
+        for (int d = 0; d < 12; d++)
+            for (int f = 0; f < 15; f++)
+                t.File($"carpeta {d}/sub {f % 3}/archivo {f}.txt", new string('x', d + f));
+        var root = GestionCarp.Core.Tree.TreeScanner.Scan(t.Path, new GestionCarp.Core.Tree.TreeScanOptions { IncludeFiles = true });
+
+        Assert.Equal(12 * 15, root.FileCount);
+        Assert.Equal(12 + 12 * 3, root.FolderCount);
+        Assert.Equal(Enumerable.Range(0, 12).Sum(d => Enumerable.Range(0, 15).Sum(f => (long)(d + f))), root.Size);
+        // Orden natural: «carpeta 2» antes que «carpeta 10».
+        Assert.Equal(Enumerable.Range(0, 12).Select(d => $"carpeta {d}"), root.Children.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void CancellingAParallelScanThrowsOperationCanceled()
+    {
+        using var t = new TempFolder();
+        for (int d = 0; d < 5; d++) t.File($"c{d}/a.txt");
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            GestionCarp.Core.Tree.TreeScanner.Scan(t.Path, new GestionCarp.Core.Tree.TreeScanOptions(), null, cts.Token));
+    }
+}
