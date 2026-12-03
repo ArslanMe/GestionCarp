@@ -94,7 +94,8 @@
                       EnableRowVirtualization="True" EnableColumnVirtualization="True"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.ScrollUnit="Item" ScrollViewer.CanContentScroll="True"
-                      RowHeight="26" MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnGridKeyDown">
+                      RowHeight="26" MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnGridKeyDown"
+                      PreviewMouseRightButtonDown="OnGridRightButtonDown" ContextMenuOpening="OnGridContextMenuOpening">
                 <DataGrid.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="{l:Tr search_open}" InputGestureText="Enter" Click="OnMenuOpen"/>

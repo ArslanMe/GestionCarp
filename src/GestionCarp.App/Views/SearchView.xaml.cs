@@ -216,6 +216,37 @@ public partial class SearchView : UserControl
         e.Column.SortDirection = vm.Descending ? System.ComponentModel.ListSortDirection.Descending : System.ComponentModel.ListSortDirection.Ascending;
     }
 
+    /// <summary>
+    /// Clic derecho: el menú actúa sobre la fila pulsada. Si ya estaba entre las seleccionadas se respeta la
+    /// selección (para abrir o copiar varias); si no, se selecciona solo esa.
+    /// </summary>
+    private void OnGridRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var row = FindRow(e.OriginalSource as DependencyObject);
+        if (row is null) return;
+        if (!row.IsSelected)
+        {
+            ResultsGrid.SelectedItems.Clear();
+            row.IsSelected = true;
+        }
+        row.Focus();
+    }
+
+    /// <summary>Sin ninguna fila (clic en una zona vacía) no se abre el menú.</summary>
+    private void OnGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (ResultsGrid.SelectedItems.Count == 0) e.Handled = true;
+    }
+
+    private static DataGridRow? FindRow(DependencyObject? source)
+    {
+        while (source is not null and not DataGridRow)
+            source = source is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        return source as DataGridRow;
+    }
+
     private void OnMenuOpen(object sender, RoutedEventArgs e) => ExecuteOnSelection(ViewModel?.OpenCommand);
     private void OnMenuOpenLocation(object sender, RoutedEventArgs e) => ExecuteOnSelection(ViewModel?.OpenLocationCommand);
     private void OnMenuCopyPath(object sender, RoutedEventArgs e) => ExecuteOnSelection(ViewModel?.CopyPathCommand);

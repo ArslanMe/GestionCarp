@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using GestionCarp.Desktop.ViewModels;
 
 namespace GestionCarp.Desktop.Views;
@@ -39,14 +40,18 @@ public partial class SearchView : UserControl
     /// <summary>Clic derecho en un resultado: abrir, mostrar en la carpeta, copiar ruta y etiquetas.</summary>
     private void OnResultsContext(object? sender, ContextRequestedEventArgs e)
     {
-        if (ViewModel is not { } vm || vm.Selected is not { } row) return;
+        if (ViewModel is not { } vm) return;
+        // El menú actúa sobre la fila pulsada (que se selecciona), no sobre la que estuviera seleccionada antes.
+        var clicked = (e.Source as Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as ResultRow;
+        if (clicked is not null) vm.Selected = clicked;
+        if ((clicked ?? vm.Selected) is not { } row) return;
         var menu = new ContextMenu();
         var open = new MenuItem { Header = GestionCarp.Core.Localization.L.T("search_open") };
-        open.Click += (_, _) => vm.OpenCommand.Execute(null);
+        open.Click += (_, _) => vm.Open(row);
         var show = new MenuItem { Header = GestionCarp.Core.Localization.L.T("search_open_location") };
-        show.Click += (_, _) => vm.OpenFolderCommand.Execute(null);
+        show.Click += (_, _) => vm.ShowInFolder(row);
         var copy = new MenuItem { Header = GestionCarp.Core.Localization.L.T("search_copy_path") };
-        copy.Click += (_, _) => vm.CopyPathCommand.Execute(null);
+        copy.Click += async (_, _) => await GestionCarp.Desktop.Infrastructure.Dialogs.CopyTextAsync(row.FullPath);
         menu.Items.Add(open);
         menu.Items.Add(show);
         menu.Items.Add(copy);

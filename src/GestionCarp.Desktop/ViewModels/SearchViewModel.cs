@@ -224,8 +224,8 @@ public sealed class SearchViewModel : ObservableObject
         });
         _refresh.Tick += (_, _) => { _refresh.Stop(); _lastIds = Array.Empty<int>(); Run(false); };
         _historyTimer.Tick += (_, _) => { _historyTimer.Stop(); Remember(); };
-        OpenCommand = new RelayCommand(() => { if (Selected is { } r) { Remember(); Platform.Open(r.FullPath); } }, () => Selected is not null);
-        OpenFolderCommand = new RelayCommand(() => { if (Selected is { } r) { Remember(); Platform.ShowInFolder(r.FullPath); } }, () => Selected is not null);
+        OpenCommand = new RelayCommand(() => { if (Selected is { } r) Open(r); }, () => Selected is not null);
+        OpenFolderCommand = new RelayCommand(() => { if (Selected is { } r) ShowInFolder(r); }, () => Selected is not null);
         CopyPathCommand = new RelayCommand(async () => { if (Selected is { } r) await Dialogs.CopyTextAsync(r.FullPath); }, () => Selected is not null);
         ReindexCommand = new RelayCommand(() => _ = DesktopIndex.RebuildAsync(), () => !DesktopIndex.IsBuilding);
         ClearCommand = new RelayCommand(() => Query = "");
@@ -298,6 +298,18 @@ public sealed class SearchViewModel : ObservableObject
             _ = Documents.SetOcrAsync(value);
             OnPropertyChanged();
         }
+    }
+
+    public void Open(ResultRow row)
+    {
+        Remember();
+        Platform.Open(row.FullPath);
+    }
+
+    public void ShowInFolder(ResultRow row)
+    {
+        Remember();
+        Platform.ShowInFolder(row.FullPath);
     }
 
     public void Apply(string query, bool? matchPath = null)
