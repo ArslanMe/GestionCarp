@@ -16,7 +16,11 @@
                     <CheckBox Content="{l:Tr watch_pause}" IsChecked="{Binding IsPaused}" Margin="0,2,18,2"/>
                     <CheckBox Content="{l:Tr watch_keep_tray}" IsChecked="{Binding KeepInTray}" ToolTip="{l:Tr watch_keep_tray_tip}" Margin="0,2,18,2"/>
                     <CheckBox Content="{l:Tr watch_startup}" IsChecked="{Binding StartWithWindows}" ToolTip="{l:Tr watch_startup_tip}" Margin="0,2,18,2"/>
-                    <CheckBox Content="{l:Tr watch_notify_opt}" IsChecked="{Binding Notify}" Margin="0,2,0,2"/>
+                    <CheckBox Content="{l:Tr watch_notify_opt}" IsChecked="{Binding Notify}" Margin="0,2,18,2"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,2" ToolTip="{l:Tr av_status_tip}">
+                        <TextBlock Text="{Binding AntivirusStatus}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        <Button Content="{l:Tr av_choose}" Command="{Binding ChooseAntivirusCommand}" Padding="8,1" Margin="8,0,0,0"/>
+                    </StackPanel>
                 </WrapPanel>
             </DockPanel>
         </Border>
@@ -96,7 +100,8 @@
                             <TextBox Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged, Delay=600}"/>
                         </DockPanel>
 
-                        <WrapPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,10">
+                        <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,10">
+                        <WrapPanel>
                             <CheckBox Content="{l:Tr lbl_subfolders}" IsChecked="{Binding IncludeSubfolders}" Margin="0,0,14,4"/>
                             <TextBlock Text="{l:Tr exp_only_files}" Style="{StaticResource FieldLabel}"/>
                             <TextBox Width="150" Text="{Binding Patterns, UpdateSourceTrigger=PropertyChanged, Delay=500}" ToolTip="{l:Tr watch_patterns_tip}" Margin="0,0,14,4"/>
@@ -104,6 +109,14 @@
                             <TextBox Width="46" Text="{Binding DelaySeconds, UpdateSourceTrigger=PropertyChanged, Delay=500}" ToolTip="{l:Tr watch_wait_tip}" Margin="0,0,4,4"/>
                             <TextBlock Text="{l:Tr watch_seconds}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,0,4"/>
                         </WrapPanel>
+                        <!-- mi-antivirus (solo si está instalado) -->
+                        <StackPanel Margin="0,4,0,0"
+                                    Visibility="{Binding DataContext.AntivirusAvailable, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+                            <CheckBox Content="{l:Tr av_scan_first}" IsChecked="{Binding ScanWithAntivirus}" ToolTip="{l:Tr av_scan_first_tip}" Margin="0,0,0,4"/>
+                            <CheckBox Content="{l:Tr av_quarantine}" IsChecked="{Binding AntivirusQuarantine}" IsEnabled="{Binding ScanWithAntivirus}" Margin="22,0,0,4"/>
+                            <TextBlock Text="{l:Tr av_same_folder_hint}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="22,0,0,0"/>
+                        </StackPanel>
+                        </StackPanel>
 
                         <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{l:Tr watch_step_rename}" Style="{StaticResource SectionTitle}"/>
                         <TextBlock Grid.Row="4" Text="{l:Tr watch_preset}" Style="{StaticResource FieldLabel}" Margin="0,0,10,10"/>
