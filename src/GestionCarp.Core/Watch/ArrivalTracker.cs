@@ -15,6 +15,7 @@ public sealed class ArrivalTracker
 
     private readonly Dictionary<string, Entry> _pending = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> _suppressed = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _attempts = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
 
     public int PendingCount { get { lock (_lock) return _pending.Count; } }
@@ -77,6 +78,33 @@ public sealed class ArrivalTracker
                 if (now >= until) _suppressed.Remove(path);
         }
         return ready;
+    }
+
+    /// <summary>
+    /// Vuelve a poner en espera un archivo que no se pudo revisar, para intentarlo a partir de <paramref name="at"/>.
+    /// Devuelve el número de intento, o 0 si ya se intentó <paramref name="maxAttempts"/> veces (entonces se deja estar).
+    /// </summary>
+    public int Retry(string path, DateTime at, int maxAttempts)
+    {
+        lock (_lock)
+        {
+            int attempt = _attempts.GetValueOrDefault(path) + 1;
+            if (attempt > maxAttempts)
+            {
+                _attempts.Remove(path);
+                return 0;
+            }
+            _attempts[path] = attempt;
+            _suppressed.Remove(path);
+            _pending[path] = new Entry { LastEvent = at, SizeSince = at };
+            return attempt;
+        }
+    }
+
+    /// <summary>El archivo ya se revisó: se olvida la cuenta de intentos.</summary>
+    public void ForgetAttempts(string path)
+    {
+        lock (_lock) _attempts.Remove(path);
     }
 
     public void Clear()

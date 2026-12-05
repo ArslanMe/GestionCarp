@@ -4,12 +4,14 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using GestionCarp.App.Services;
 using GestionCarp.Core.Common;
 using GestionCarp.Core.Localization;
 using GestionCarp.Core.Organize;
 using GestionCarp.Core.Rename;
+using GestionCarp.Core.Security;
 using GestionCarp.Core.Watch;
 
 namespace GestionCarp.App.ViewModels;
@@ -53,7 +55,46 @@ public sealed class WatchViewModel : ObservableObject
             () => Selected is { CleanupEnabled: true } s && Directory.Exists(s.Folder) && !_watcher.IsBusy);
         OpenCleanupCommand = new RelayCommand(() => { if (Selected is { } r) _sendToCleanup(r.Folder); },
             () => Selected is not null && Directory.Exists(Selected.Folder));
+        ChooseAntivirusCommand = new RelayCommand(ChooseAntivirus);
         _watcher.Apply(App.Settings.WatchRules);
+        _ = RefreshAntivirusAsync();
+    }
+
+    private string _antivirusStatus = "";
+    private bool _antivirusAvailable;
+
+    public ICommand ChooseAntivirusCommand { get; }
+
+    /// <summary>mi-antivirus está instalado y responde (se muestran sus opciones en las reglas).</summary>
+    public bool AntivirusAvailable { get => _antivirusAvailable; private set => SetProperty(ref _antivirusAvailable, value); }
+
+    public string AntivirusStatus { get => _antivirusStatus; private set => SetProperty(ref _antivirusStatus, value); }
+
+    /// <summary>Busca el antivirus y comprueba que responde («version --json»).</summary>
+    private async Task RefreshAntivirusAsync()
+    {
+        AntivirusStatus = L.T("av_checking");
+        var folder = AntivirusClient.Locate(App.Settings.AntivirusFolder);
+        var client = folder is null ? null : new AntivirusClient(folder);
+        var info = client is null ? null : await client.ProbeAsync();
+        _watcher.Antivirus = info is null ? null : client;
+        AntivirusAvailable = info is not null;
+        AntivirusStatus = info is not null ? L.F("av_ready", info.Name, info.Version)
+            : folder is null ? L.T("av_not_found") : L.T("av_not_responding");
+    }
+
+    private void ChooseAntivirus()
+    {
+        var folder = Dialogs.PickFolder(L.T("av_pick_folder"), App.Settings.AntivirusFolder is { Length: > 0 } f ? f : _watcher.Antivirus?.Folder);
+        if (folder is null) return;
+        if (!AntivirusClient.LooksInstalled(folder))
+        {
+            Dialogs.Error(L.T("av_bad_folder"));
+            return;
+        }
+        App.Settings.AntivirusFolder = folder;
+        App.Settings.Save();
+        _ = RefreshAntivirusAsync();
     }
 
     public ObservableCollection<WatchRuleViewModel> Rules { get; } = new();
@@ -211,6 +252,8 @@ public sealed class WatchViewModel : ObservableObject
         while (Log.Count > 500) Log.RemoveAt(Log.Count - 1);
         CommandManager.InvalidateRequerySuggested();
 
+        if (outcome.Detected > 0 && Notify && System.Windows.Application.Current.MainWindow is { IsVisible: false })
+            TrayService.Notify("GestionCarp", L.F("av_notify_detected", outcome.Detected));
         if (outcome.Processed > 0 && !manual && Notify && System.Windows.Application.Current.MainWindow is { IsVisible: false })
         {
             var rule = outcome.Log.FirstOrDefault()?.Rule ?? "";
@@ -267,7 +310,7 @@ public sealed class WatchViewModel : ObservableObject
         Templates = Organizer.Presets.Select(Organizer.PresetTemplate).ToList();
         OnPropertyChanged(nameof(Templates));
         foreach (var rule in Rules) rule.RefreshTexts();
-        UpdateStatus();
+        UpdateStatus(); _ = RefreshAntivirusAsync();
     }
 }
 
@@ -313,6 +356,8 @@ public sealed class WatchRuleViewModel : ObservableObject
 
     public bool IsMove { get => !IsCopy; set => IsCopy = !value; }
 
+    public bool ScanWithAntivirus { get => Rule.ScanWithAntivirus; set => Change(() => Rule.ScanWithAntivirus = value, nameof(ScanWithAntivirus)); }
+    public bool AntivirusQuarantine { get => Rule.AntivirusQuarantine; set => Change(() => Rule.AntivirusQuarantine = value, nameof(AntivirusQuarantine)); }
     public bool CleanupEnabled { get => Rule.CleanupEnabled; set => Change(() => Rule.CleanupEnabled = value, nameof(CleanupEnabled)); }
     public int CleanupDays { get => Rule.CleanupDays; set => Change(() => Rule.CleanupDays = Math.Clamp(value, 1, 3650), nameof(CleanupDays)); }
 
@@ -342,6 +387,7 @@ public sealed class WatchRuleViewModel : ObservableObject
             var parts = new List<string>();
             if (!Rule.HasAction && !Rule.CleanupEnabled) return L.T("watch_sum_nothing");
             if (Rule.CleanupEnabled) parts.Add(L.F(Rule.CleanupToRecycleBin ? "watch_sum_clean_bin" : "watch_sum_clean", Rule.CleanupDays));
+            if (Rule.ScanWithAntivirus && Rule.HasAction) parts.Add(L.T("av_sum"));
             if (Rule.RenamePreset.Length > 0) parts.Add(L.F("watch_sum_rename", Rule.RenamePreset));
             if (Rule.Organize) parts.Add(L.F(IsCopy ? "watch_sum_copy" : "watch_sum_move", Rule.Template));
             if (Rule.Patterns.Trim().Length > 0) parts.Add(Rule.Patterns.Trim());

@@ -66,6 +66,9 @@ public sealed class FolderWatchService : IDisposable
 
     public bool IsBusy => _busy;
 
+    /// <summary>mi-antivirus, si está instalado (para las reglas con «Escanear antes de procesar»).</summary>
+    public GestionCarp.Core.Security.AntivirusClient? Antivirus { get; set; }
+
     /// <summary>¿La regla se está vigilando? (false si está desactivada o su carpeta no existe).</summary>
     public bool IsWatching(WatchRule rule) => _watched.Any(w => w.Rule.Id == rule.Id);
 
@@ -153,7 +156,7 @@ public sealed class FolderWatchService : IDisposable
                 if (files.Count == 0) continue;
                 // Mientras se procesa, se ignoran los avisos de esos archivos (los genera la propia vigilancia).
                 foreach (var file in files) tracker?.Suppress(file, DateTime.Now.AddMinutes(2));
-                var outcome = await Task.Run(() => WatchProcessor.Process(rule, files, LoadPreset(rule.RenamePreset), DateTime.Now));
+                var outcome = await WatchScan.ProcessAsync(rule, files, LoadPreset(rule.RenamePreset), Antivirus, tracker);
                 foreach (var output in outcome.Outputs) tracker?.Suppress(output, DateTime.Now.AddMinutes(2));
                 foreach (var result in outcome.Results) _service.Record(result);
                 Processed?.Invoke(outcome, manual);

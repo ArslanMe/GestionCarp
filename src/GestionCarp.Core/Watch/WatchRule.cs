@@ -32,6 +32,12 @@ public sealed class WatchRule
 
     public OrganizeAction OrganizeAction { get; set; } = OrganizeAction.Move;
 
+    /// <summary>Pasar lo que llega por mi-antivirus antes de renombrarlo u organizarlo.</summary>
+    public bool ScanWithAntivirus { get; set; }
+
+    /// <summary>Que el antivirus aparte a su cuarentena lo detectado (si no, solo se deja sin tocar).</summary>
+    public bool AntivirusQuarantine { get; set; } = true;
+
     /// <summary>Limpieza programada: revisar una vez al día lo que lleva mucho sin usarse.</summary>
     public bool CleanupEnabled { get; set; }
 

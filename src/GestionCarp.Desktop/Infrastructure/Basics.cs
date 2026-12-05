@@ -126,6 +126,8 @@ public sealed class DesktopSettings
     public bool KeepInTray { get; set; } = true;
     /// <summary>Avisos del escritorio cuando se procesan archivos con la ventana oculta.</summary>
     public bool Notify { get; set; } = true;
+    /// <summary>Carpeta de mi-antivirus (vacío = buscarlo en los sitios habituales).</summary>
+    public string AntivirusFolder { get; set; } = "";
     public bool SearchContent { get; set; } = true;
     public bool SearchOcr { get; set; }
     public bool ShowPreview { get; set; } = true;

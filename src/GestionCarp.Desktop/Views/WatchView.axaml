@@ -10,7 +10,11 @@
                     <CheckBox Content="{l:Tr watch_pause}" IsChecked="{Binding IsPaused}" Margin="0,0,18,0"/>
                     <CheckBox Content="{l:Tr watch_keep_tray}" IsChecked="{Binding KeepInTray}" ToolTip.Tip="{l:Tr dwatch_keep_tray_tip}" Margin="0,0,18,0"/>
                     <CheckBox Content="{l:Tr dwatch_startup}" IsChecked="{Binding StartWithSession}" IsVisible="{Binding AutostartSupported}" ToolTip.Tip="{l:Tr dwatch_startup_tip}" Margin="0,0,18,0"/>
-                    <CheckBox Content="{l:Tr watch_notify_opt}" IsChecked="{Binding Notify}"/>
+                    <CheckBox Content="{l:Tr watch_notify_opt}" IsChecked="{Binding Notify}" Margin="0,0,18,0"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" ToolTip.Tip="{l:Tr av_status_tip}">
+                        <TextBlock Classes="hint" Text="{Binding AntivirusStatus}" VerticalAlignment="Center"/>
+                        <Button Content="{l:Tr av_choose}" Command="{Binding ChooseAntivirusCommand}" Margin="0"/>
+                    </StackPanel>
                 </WrapPanel>
             </DockPanel>
         </Border>
@@ -57,6 +61,11 @@
                             <NumericUpDown Value="{Binding DelaySeconds}" Minimum="2" Width="110" FormatString="0" Margin="0,0,4,0"/>
                             <TextBlock Classes="label" Text="{l:Tr watch_seconds}"/>
                         </WrapPanel>
+                        <StackPanel Spacing="4" IsVisible="{Binding $parent[UserControl].DataContext.AntivirusAvailable}">
+                            <CheckBox Content="{l:Tr av_scan_first}" IsChecked="{Binding ScanWithAntivirus}" ToolTip.Tip="{l:Tr av_scan_first_tip}"/>
+                            <CheckBox Content="{l:Tr av_quarantine}" IsChecked="{Binding AntivirusQuarantine}" IsEnabled="{Binding ScanWithAntivirus}" Margin="22,0,0,0"/>
+                            <TextBlock Classes="hint" Text="{l:Tr av_same_folder_hint}" TextWrapping="Wrap" Margin="22,0,0,0"/>
+                        </StackPanel>
                         <TextBlock Classes="title" Text="{l:Tr watch_step_rename}" Margin="0,6,0,0"/>
                         <DockPanel>
                             <TextBlock Classes="label" Width="80" Text="{l:Tr watch_preset}"/>

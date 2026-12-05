@@ -18,6 +18,9 @@ public sealed class WatchOutcome
     public List<string> Outputs { get; } = new();
 
     public int Processed { get; set; }
+
+    /// <summary>Archivos que el antivirus detectó (no se han tocado).</summary>
+    public int Detected { get; set; }
 }
 
 /// <summary>Aplica una regla de vigilancia a unos archivos: primero el renombrado y después el organizado.</summary>

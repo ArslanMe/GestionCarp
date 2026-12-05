@@ -46,6 +46,9 @@ public sealed class AppSettings
     /// <summary>Avisar (globo de la bandeja) cuando se procesan archivos con la ventana oculta.</summary>
     public bool WatchNotify { get; set; } = true;
 
+    /// <summary>Carpeta de mi-antivirus (vacío = buscarlo en los sitios habituales).</summary>
+    public string AntivirusFolder { get; set; } = "";
+
     /// <summary>Últimas carpetas analizadas en el Explorador (para el panel de inicio).</summary>
     public List<string> RecentFolders { get; set; } = new();
 

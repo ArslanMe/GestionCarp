@@ -15,6 +15,7 @@ using GestionCarp.Core.Localization;
 using GestionCarp.Core.Organize;
 using GestionCarp.Core.Rename;
 using GestionCarp.Core.Tree;
+using GestionCarp.Core.Security;
 using GestionCarp.Core.Watch;
 using GestionCarp.Desktop.Infrastructure;
 
@@ -439,6 +440,8 @@ public sealed class WatchRuleRow : ObservableObject
     public string Destination { get => Rule.Destination; set => Change(() => Rule.Destination = (value ?? "").Trim(), nameof(Destination)); }
     public bool IsCopy { get => Rule.OrganizeAction == OrganizeAction.Copy; set { Change(() => Rule.OrganizeAction = value ? OrganizeAction.Copy : OrganizeAction.Move, nameof(IsCopy)); OnPropertyChanged(nameof(IsMove)); } }
     public bool IsMove { get => !IsCopy; set => IsCopy = !value; }
+    public bool ScanWithAntivirus { get => Rule.ScanWithAntivirus; set => Change(() => Rule.ScanWithAntivirus = value, nameof(ScanWithAntivirus)); }
+    public bool AntivirusQuarantine { get => Rule.AntivirusQuarantine; set => Change(() => Rule.AntivirusQuarantine = value, nameof(AntivirusQuarantine)); }
     public bool CleanupEnabled { get => Rule.CleanupEnabled; set => Change(() => Rule.CleanupEnabled = value, nameof(CleanupEnabled)); }
     public int CleanupDays { get => Rule.CleanupDays; set => Change(() => Rule.CleanupDays = Math.Clamp(value, 1, 3650), nameof(CleanupDays)); }
     public bool CleanupToTrash { get => Rule.CleanupToRecycleBin; set => Change(() => Rule.CleanupToRecycleBin = value, nameof(CleanupToTrash)); }
@@ -454,6 +457,7 @@ public sealed class WatchRuleRow : ObservableObject
             if (!Rule.HasAction && !Rule.CleanupEnabled) return L.T("watch_sum_nothing");
             var parts = new List<string>();
             if (Rule.CleanupEnabled) parts.Add(L.F(Rule.CleanupToRecycleBin ? "watch_sum_clean_bin" : "watch_sum_clean", Rule.CleanupDays));
+            if (Rule.ScanWithAntivirus && Rule.HasAction) parts.Add(L.T("av_sum"));
             if (Rule.RenamePreset.Length > 0) parts.Add(L.F("watch_sum_rename", Rule.RenamePreset));
             if (Rule.Organize) parts.Add(L.F(IsCopy ? "watch_sum_copy" : "watch_sum_move", Rule.Template));
             if (!Directory.Exists(Rule.Folder)) parts.Add(L.T("watch_sum_missing"));
@@ -509,9 +513,41 @@ public sealed class WatchViewModel : ToolViewModel
         }, () => Selected is { Rule.HasAction: true } && !IsBusy);
         CheckCleanupCommand = new RelayCommand(() => { if (Selected is { } r) _ = CheckCleanupAsync(r.Rule, true); }, () => Selected is { CleanupEnabled: true } && !IsBusy);
         ClearLogCommand = new RelayCommand(() => Log.Clear());
+        ChooseAntivirusCommand = new RelayCommand(async () =>
+        {
+            var folder = await Pick("av_pick_folder");
+            if (folder is null) return;
+            if (!AntivirusClient.LooksInstalled(folder)) { await Dialogs.ErrorAsync(L.T("av_bad_folder")); return; }
+            App.Settings.AntivirusFolder = folder;
+            App.Settings.Save();
+            await RefreshAntivirusAsync();
+        });
         _timer.Tick += (_, _) => Tick();
         RefreshPresets();
         Apply();
+        _ = RefreshAntivirusAsync();
+    }
+
+    private string _antivirusStatus = "";
+    private bool _antivirusAvailable;
+
+    /// <summary>mi-antivirus, si está instalado y responde.</summary>
+    public AntivirusClient? Antivirus { get; private set; }
+
+    public ICommand ChooseAntivirusCommand { get; }
+    public bool AntivirusAvailable { get => _antivirusAvailable; private set => SetProperty(ref _antivirusAvailable, value); }
+    public string AntivirusStatus { get => _antivirusStatus; private set => SetProperty(ref _antivirusStatus, value); }
+
+    private async Task RefreshAntivirusAsync()
+    {
+        AntivirusStatus = L.T("av_checking");
+        var folder = AntivirusClient.Locate(App.Settings.AntivirusFolder);
+        var client = folder is null ? null : new AntivirusClient(folder);
+        var info = client is null ? null : await client.ProbeAsync();
+        Antivirus = info is null ? null : client;
+        AntivirusAvailable = info is not null;
+        AntivirusStatus = info is not null ? L.F("av_ready", info.Name, info.Version)
+            : folder is null ? L.T("av_not_found") : L.T("av_not_responding");
     }
 
     public ObservableCollection<WatchRuleRow> Rules { get; } = new();
@@ -614,10 +650,12 @@ public sealed class WatchViewModel : ToolViewModel
         {
             foreach (var f in files) tracker?.Suppress(f, DateTime.Now.AddMinutes(2));
             var preset = rule.RenamePreset.Length == 0 ? null : new PresetStore(AppServices.PresetsPath).Find(rule.RenamePreset) is { } p ? PresetStore.Clone(p.Rules) : null;
-            var outcome = await Task.Run(() => WatchProcessor.Process(rule, files, preset, DateTime.Now));
+            var outcome = await WatchScan.ProcessAsync(rule, files, preset, Antivirus, tracker);
             foreach (var o in outcome.Outputs) tracker?.Suppress(o, DateTime.Now.AddMinutes(2));
             foreach (var r in outcome.Results) AppServices.Record(r);
             foreach (var e in outcome.Log) Log.Insert(0, new LogEntry(e.Time, e.Rule, (e.File.Length > 0 ? e.File + ": " : "") + e.Result, e.IsError));
+            if (outcome.Detected > 0 && App.Settings.Notify && Dialogs.Owner is { IsVisible: false })
+                DesktopIntegration.Notify("GestionCarp", L.F("av_notify_detected", outcome.Detected));
             if (outcome.Processed > 0 && App.Settings.Notify && Dialogs.Owner is { IsVisible: false })
                 DesktopIntegration.Notify("GestionCarp", L.F("watch_notify", outcome.Processed, rule.Name));
             while (Log.Count > 500) Log.RemoveAt(Log.Count - 1);
@@ -667,5 +705,5 @@ public sealed class WatchViewModel : ToolViewModel
             : L.F("watch_status", _watched.Count) + (_watched.Sum(w => w.Tracker.PendingCount) is > 0 and var n ? L.F("watch_status_pending", n) : "") + (IsBusy ? L.T("watch_status_busy") : "");
     }
 
-    public void OnLanguageChanged() { foreach (var r in Rules) r.Refresh(); UpdateStatus(); }
+    public void OnLanguageChanged() { foreach (var r in Rules) r.Refresh(); UpdateStatus(); _ = RefreshAntivirusAsync(); }
 }
