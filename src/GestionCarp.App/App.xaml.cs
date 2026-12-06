@@ -13,10 +13,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         DispatcherUnhandledException += OnUnhandledException;
+        // Al cerrar la sesión o apagar Windows se sale de verdad (no se esconde en la bandeja).
+        SessionEnding += (_, _) => TrayService.IsExiting = true;
+        var args = Updater.WaitForPreviousInstance(e.Args);
 
         // Si ya hay una ventana abierta, se le pasan los argumentos y esta copia se cierra.
         bool primary = SingleInstance.TryBecomePrimary();
-        if (!primary && SingleInstance.SendToPrimary(e.Args))
+        if (!primary && SingleInstance.SendToPrimary(args))
         {
             Shutdown();
             return;
@@ -31,11 +34,11 @@ public partial class App : Application
 
         base.OnStartup(e);
 
-        var window = new MainWindow(e.Args);
+        var window = new MainWindow(args);
         MainWindow = window;
         TrayService.RefreshStartupPath();
         // Al arrancar con Windows («--bandeja») la ventana empieza oculta, vigilando desde la bandeja.
-        if (Array.IndexOf(e.Args, TrayService.TrayArgument) >= 0
+        if (Array.IndexOf(args, TrayService.TrayArgument) >= 0
             && (Settings.WatchRules.Exists(r => r.Enabled) || Settings.BackupJobs.Exists(j => j.Enabled && j.RunOnConnect)))
         {
             window.HideToTray();
@@ -46,7 +49,7 @@ public partial class App : Application
         }
 
         if (primary)
-            SingleInstance.StartListening(args => Dispatcher.BeginInvoke(() => window.HandleArguments(args)));
+            SingleInstance.StartListening(received => Dispatcher.BeginInvoke(() => window.HandleArguments(received)));
     }
 
     protected override void OnExit(ExitEventArgs e)
