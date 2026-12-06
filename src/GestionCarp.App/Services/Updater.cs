@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -68,6 +69,29 @@ public static class Updater
         }
     }
 
+    /// <summary>Argumento con el que arranca la versión nueva: «--tras-actualizar &lt;pid de la vieja&gt;».</summary>
+    public const string AfterUpdateArgument = "--tras-actualizar";
+
+    /// <summary>
+    /// Si se arrancó tras actualizar, espera a que la versión vieja termine de cerrarse y quita esos argumentos.
+    /// </summary>
+    public static string[] WaitForPreviousInstance(string[] args)
+    {
+        int i = Array.IndexOf(args, AfterUpdateArgument);
+        if (i < 0) return args;
+        if (i + 1 < args.Length && int.TryParse(args[i + 1], out int pid))
+        {
+            try
+            {
+                using var previous = Process.GetProcessById(pid);
+                previous.WaitForExit(15000);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            return args.Where((_, j) => j != i && j != i + 1).ToArray();
+        }
+        return args.Where((_, j) => j != i).ToArray();
+    }
+
     private static async Task InstallAsync(ReleaseInfo release)
     {
         string? exePath = Environment.ProcessPath;
@@ -113,9 +137,10 @@ public static class Updater
             movedCurrent = true;
             File.Move(newPath, exePath!);
 
-            Process.Start(new ProcessStartInfo(exePath!) { UseShellExecute = true });
+            // La versión nueva espera a que esta termine de cerrarse (si no, la vería abierta y se cerraría ella).
+            Process.Start(new ProcessStartInfo(exePath!) { UseShellExecute = true, Arguments = $"{AfterUpdateArgument} {Environment.ProcessId}" });
             progress.Close();
-            Application.Current.Shutdown();
+            TrayService.Exit(); // salir de verdad, aunque haya carpetas vigiladas (no esconderse en la bandeja)
         }
         catch (UnauthorizedAccessException)
         {

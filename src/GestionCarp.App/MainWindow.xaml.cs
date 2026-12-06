@@ -97,10 +97,18 @@ public partial class MainWindow : Window
     {
         if (!TrayService.IsExiting && App.Settings.WatchKeepInTray && (_viewModel.Watch.HasActiveRules || _viewModel.Backup.HasAutomaticJobs))
         {
-            e.Cancel = true;
-            SaveWindowPlacement();
-            HideToTray();
-            return;
+            try
+            {
+                e.Cancel = true;
+                SaveWindowPlacement();
+                HideToTray();
+                return;
+            }
+            catch (InvalidOperationException)
+            {
+                // La aplicación ya se está cerrando (Application.Shutdown): no se puede esconder, se cierra sin más.
+                e.Cancel = false;
+            }
         }
         SaveWindowPlacement();
         SearchIndexService.SaveIfNeeded();
